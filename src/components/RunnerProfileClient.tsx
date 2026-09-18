@@ -169,6 +169,10 @@ export default function RunnerProfileClient({
     const yearEnd = new Date(now.getFullYear(), 11, 31);
     const yearProgressPct = Math.min(100, ((now.getTime() - yearStart.getTime()) / (yearEnd.getTime() - yearStart.getTime())) * 100);
 
+    const msInWeek = 1000 * 60 * 60 * 24 * 7;
+    const remainingWeeks = Math.max(1, (yearEnd.getTime() - now.getTime()) / msInWeek);
+    const reqWeeklyMileage = Math.max(0, (annualTarget - runner.yearlyKm) / remainingWeeks);
+
     // Leaderboard gap
     const myIdx = top5Runners?.findIndex((r: any) => r.name === runner.name) ?? -1;
     let rivalGapStr = "Outside Top 5";
@@ -355,10 +359,17 @@ export default function RunnerProfileClient({
                 {/* ── CORE STATS GRID ────────────────────────────────────────── */}
                 <motion.section variants={fadeUp} className="space-y-3">
                     <SectionLabel>Field Intelligence</SectionLabel>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-2.5">
                         <StatTile
                             label="Weekly quota"
                             value={weeklyTarget > 0 ? `${fmtKm(weeklyTarget)} km` : "—"}
+                        />
+                        <StatTile
+                            label="Req. weekly"
+                            value={`${fmtKm(reqWeeklyMileage)} km`}
+                            sub="To hit annual target"
+                            accent={reqWeeklyMileage > weeklyTarget}
+                            accentColor="text-rose-400"
                         />
                         <StatTile
                             label="Avg last 4 wks"
@@ -369,15 +380,22 @@ export default function RunnerProfileClient({
                             barColor={accentBar}
                         />
                         <StatTile
-                            label="Active streak"
-                            value={`${runStreak} wks`}
-                        />
-                        <StatTile
                             label="Target hit rate"
                             value={weeklyTarget > 0 ? `${targetHitRate.toFixed(0)}%` : "—"}
                             barValue={targetHitRate}
                             barMax={100}
                             barColor={accentBar}
+                        />
+                        <StatTile
+                            label="Active streak"
+                            value={`${runStreak} wks`}
+                        />
+                        <StatTile
+                            label="Zero Weeks"
+                            value={`${zeroWeeks} wks`}
+                            sub={mafiaFine > 0 ? `Penalty: ₹${mafiaFine}` : "No fines active"}
+                            accent={mafiaFine > 0}
+                            accentColor="text-red-500"
                         />
                         <StatTile
                             label="Projected finish"
@@ -390,13 +408,6 @@ export default function RunnerProfileClient({
                             sub={daysBadge.sub}
                             accent={daysBadge.label.includes("ahead")}
                             accentColor="text-emerald-400"
-                        />
-                        <StatTile
-                            label="Zero Weeks"
-                            value={`${zeroWeeks} wks`}
-                            sub={mafiaFine > 0 ? `Penalty: ₹${mafiaFine}` : "No fines active"}
-                            accent={mafiaFine > 0}
-                            accentColor="text-red-500"
                         />
                     </div>
                 </motion.section>
