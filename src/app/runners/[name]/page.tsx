@@ -248,12 +248,14 @@ export default async function RunnerPage({ params }: { params: Promise<{ name: s
          return {
            name: String(r?.[8] ?? "").trim(),
            yearlyKm: toNum(r?.[10]),
+           completion: toPercent(r?.[11]),
            completionText: String(r?.[11] ?? ""),
            rank: String(r?.[7] ?? ""),
            weeklyTarget: toNum(r?.[12]),
            annualTarget: toNum(r?.[9]),
            rawRow: r,
-           runHistory: [],
+           runHistory: [] as any[],
+           summaryStats: null as any,
          };
       }
 

@@ -149,6 +149,11 @@ export default async function LeaderboardPage() {
           annualTarget: toNum(r?.[5]),
           zeroWeeks: 0,
           mafiaFine: 0,
+          bestWeek: 0,
+          avgWeek: 0,
+          activeWeeksCount: 0,
+          proj: 0,
+          form: [] as number[],
           runHistory: runHistory,
           summaryStats,
         };

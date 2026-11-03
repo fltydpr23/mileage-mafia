@@ -45,6 +45,13 @@ interface Runner {
     rank: number;
     weeklyTarget: number;
     annualTarget: number;
+    zeroWeeks: number;
+    mafiaFine: number;
+    bestWeek: number;
+    avgWeek: number;
+    activeWeeksCount: number;
+    proj: number;
+    form: number[];
     runHistory: any[];
 }
 

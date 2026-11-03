@@ -206,3 +206,50 @@ export async function writeSheet(rangeA1: string, values: (string | number)[][])
     console.error(`[Sheets API writeSheet Error]:`, err?.message || err);
   }
 }
+
+/**
+ * Ensures a sheet tab exists in the Google Spreadsheet and initializes its header row if empty.
+ */
+export async function ensureSheetTab(tabName: string, headers: string[]) {
+  const spreadsheetId = requiredEnv("GOOGLE_SHEETS_ID");
+  const token = await getAccessToken();
+
+  const checkUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(`${tabName}!A1:Z1`)}`;
+  const checkRes = await fetch(checkUrl, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+
+  if (!checkRes.ok) {
+    // Tab likely doesn't exist yet — create it via batchUpdate
+    const createUrl = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`;
+    const createRes = await fetch(createUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        requests: [{ addSheet: { properties: { title: tabName } } }],
+      }),
+      cache: "no-store",
+    });
+
+    if (!createRes.ok) {
+      const errText = await createRes.text();
+      // Ignore if another concurrent request already created the tab
+      if (!errText.includes("already exists")) {
+        throw new Error(`Failed to create sheet tab "${tabName}": ${errText}`);
+      }
+    }
+
+    await writeSheet(`${tabName}!A1`, [headers]);
+    return;
+  }
+
+  const json = await checkRes.json();
+  const existingHeaders = json.values?.[0];
+  if (!existingHeaders || existingHeaders.length === 0) {
+    await writeSheet(`${tabName}!A1`, [headers]);
+  }
+}
