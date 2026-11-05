@@ -1,5 +1,13 @@
 import { NextResponse } from "next/server";
-import { appendRow, ensureSheetTab, getSheet } from "@/lib/sheets";
+import { appendRowStrict, ensureSheetTab, getSheet } from "@/lib/sheets";
+import {
+  ENTRY_FEE,
+  MAX_PLEDGE_KM,
+  MIN_PLEDGE_KM,
+  RULES,
+  getRegistrationStatus,
+} from "@/lib/registration";
+import { getWaitingRoomData } from "@/lib/waitingRoom";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,37 +19,78 @@ const SHEET_HEADERS = [
   "Annual Pledge (km)",
   "Weekly Target (km)",
   "Monthly Target (km)",
-  "Oath Accepted",
+  "Rules Accepted",
   "Buy-In Amount (INR)",
   "Payment Status",
+  "5K PB",
+  "10K PB",
+  "Category",
 ];
+
+function normName(v: unknown) {
+  return String(v ?? "").trim().toLowerCase();
+}
+
+export async function GET() {
+  try {
+    const summary = await getWaitingRoomData();
+    return NextResponse.json({ ok: true, ...summary });
+  } catch (err) {
+    console.error("[GET /api/onboarding-2027]", err);
+    return NextResponse.json(
+      { ok: false, error: "Could not load waiting room roster." },
+      { status: 500 }
+    );
+  }
+}
 
 export async function POST(req: Request) {
   try {
+    if (getRegistrationStatus() === "closed") {
+      return NextResponse.json(
+        { ok: false, error: "Registration closed on 8 January 2027." },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json().catch(() => ({}));
 
     const name = String(body.name ?? "").trim();
-    const pledgeKm = Number(body.pledge);
-    const oathAccepted = Boolean(body.oathAccepted);
+    const pledgeKm = Math.floor(Number(body.pledge));
+    const acceptedRules = Number(body.acceptedRules);
+    const isVeteran = Boolean(body.isVeteran);
+    const pb5k = String(body.pb5k ?? "").trim().slice(0, 20);
+    const pb10k = String(body.pb10k ?? "").trim().slice(0, 20);
 
-    if (!name) {
+    if (!name || name.length > 40) {
       return NextResponse.json(
-        { ok: false, error: "Runner name is required" },
+        { ok: false, error: "Enter a name of up to 40 characters." },
         { status: 400 }
       );
     }
 
-    if (!Number.isFinite(pledgeKm) || pledgeKm < 800) {
+    if (!Number.isFinite(pledgeKm) || pledgeKm < MIN_PLEDGE_KM || pledgeKm > MAX_PLEDGE_KM) {
       return NextResponse.json(
-        { ok: false, error: "Minimum annual pledge is 800 km" },
+        { ok: false, error: `Enter a yearly target between ${MIN_PLEDGE_KM} and ${MAX_PLEDGE_KM} km.` },
         { status: 400 }
       );
     }
 
-    if (!oathAccepted) {
+    if (acceptedRules !== RULES.length) {
       return NextResponse.json(
-        { ok: false, error: "All rules must be accepted" },
+        { ok: false, error: "Accept every rule to continue." },
         { status: 400 }
+      );
+    }
+
+    await ensureSheetTab(SHEET_TAB, SHEET_HEADERS);
+
+    const existing = await getSheet(`${SHEET_TAB}!B2:B500`);
+    const wanted = normName(name);
+    if ((existing ?? []).some((r) => normName(r?.[0]) === wanted)) {
+      return NextResponse.json(
+        { ok: false, error: "That name is already registered. Use a different name or ask an admin." },
+        { status: 409 }
       );
     }
 
@@ -50,67 +99,48 @@ export async function POST(req: Request) {
     const timestamp = new Date().toLocaleString("en-IN", {
       timeZone: "Asia/Kolkata",
       dateStyle: "medium",
-      timeStyle: "medium",
+      timeStyle: "short",
     });
 
-    await ensureSheetTab(SHEET_TAB, SHEET_HEADERS);
+    const categoryLabel = isVeteran ? "Veteran" : "Debutant";
 
-    await appendRow(`${SHEET_TAB}!A:H`, [
+    const range = await appendRowStrict(`${SHEET_TAB}!A:K`, [
       timestamp,
       name,
       pledgeKm,
       weeklyTarget,
       monthlyTarget,
-      "YES (9/9 Rules)",
-      1499,
+      `YES (${RULES.length}/${RULES.length} rules)`,
+      ENTRY_FEE,
       "PENDING_VERIFICATION",
+      pb5k || "—",
+      pb10k || "—",
+      categoryLabel,
     ]);
+
+    // "Onboarding_2027!A5:K5" -> row 5 -> entry no. 4 (row 1 is the header)
+    const m = range.match(/!A(\d+):/);
+    const entryNo = m ? Number(m[1]) - 1 : null;
 
     return NextResponse.json({
       ok: true,
       entry: {
-        timestamp,
+        entryNo,
         name,
         pledgeKm,
         weeklyTarget,
         monthlyTarget,
-        paymentStatus: "PENDING_VERIFICATION",
+        timestamp,
+        isVeteran,
+        pb5k: pb5k || null,
+        pb10k: pb10k || null,
       },
     });
   } catch (err: any) {
     console.error("[Onboarding 2027 API Error]:", err);
     return NextResponse.json(
-      {
-        ok: false,
-        error: err?.message || "Failed to save onboarding entry",
-      },
+      { ok: false, error: "Unable to save your entry. Check your connection and try again." },
       { status: 500 }
     );
   }
 }
-
-export async function GET() {
-  try {
-    const rows = await getSheet(`${SHEET_TAB}!A2:H500`);
-    const entries = (rows ?? [])
-      .filter((r) => r?.[1])
-      .map((r) => ({
-        timestamp: String(r?.[0] ?? ""),
-        name: String(r?.[1] ?? ""),
-        pledgeKm: Number(r?.[2] ?? 0),
-        weeklyTarget: Number(r?.[3] ?? 0),
-        monthlyTarget: Number(r?.[4] ?? 0),
-        oathAccepted: String(r?.[5] ?? ""),
-        buyInAmount: Number(r?.[6] ?? 1499),
-        paymentStatus: String(r?.[7] ?? "PENDING_VERIFICATION"),
-      }));
-
-    return NextResponse.json({ ok: true, entries });
-  } catch (err: any) {
-    return NextResponse.json(
-      { ok: false, entries: [], error: err?.message || "Failed to load entries" },
-      { status: 500 }
-    );
-  }
-}
-

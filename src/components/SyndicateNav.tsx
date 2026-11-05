@@ -21,8 +21,9 @@ export default function SyndicateNav({ currentMode, onModeSelect }: SyndicateNav
     const navItems = [
         { label: "TELEMETRY", href: "/leaderboard", icon: "🏎️", mode: "track" as const },
         { label: "STANDINGS", href: "/leaderboard", icon: "🏆", mode: "stats" as const },
+        { label: "WAITING ROOM", href: "/waiting-room", icon: "🚦" },
         { label: "FINES & POT", href: "/pot", icon: "💸" },
-        { label: "SYNDICATE RULES", href: "/contracts", icon: "📜" },
+        { label: "CLUB RULES", href: "/rules", icon: "📜" },
         { label: "UPCOMING RACES", href: "/races", icon: "🏁" },
     ];
 
@@ -49,13 +50,19 @@ export default function SyndicateNav({ currentMode, onModeSelect }: SyndicateNav
             {/* Desktop Navigation Links */}
             <nav className="hidden lg:flex items-center gap-1">
                 <Link
+                    href="/waiting-room"
+                    className="px-3 py-1.5 text-[10px] font-mono font-bold tracking-widest text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 rounded-lg transition-all"
+                >
+                    🚦 2027 GRID
+                </Link>
+                <Link
                     href="/pot"
                     className="px-3 py-1.5 text-[10px] font-mono font-bold tracking-widest text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 rounded-lg transition-all"
                 >
                     💸 FINES
                 </Link>
                 <Link
-                    href="/contracts"
+                    href="/rules"
                     className="px-3 py-1.5 text-[10px] font-mono font-bold tracking-widest text-zinc-400 hover:text-white hover:bg-white/5 border border-transparent hover:border-white/10 rounded-lg transition-all"
                 >
                     📜 RULES
@@ -91,7 +98,7 @@ export default function SyndicateNav({ currentMode, onModeSelect }: SyndicateNav
                                 <div className="flex items-center justify-between pb-5 border-b border-white/10">
                                     <div>
                                         <div className="text-base font-black italic tracking-widest text-white leading-none">MILEAGE<span className="text-red-600">MAFIA</span></div>
-                                        <div className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest mt-1">Syndicate Command</div>
+                                        <div className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest mt-1">Club Menu</div>
                                     </div>
                                     <button
                                         onClick={() => setMenuOpen(false)}

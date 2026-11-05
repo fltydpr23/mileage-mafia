@@ -176,6 +176,39 @@ export async function appendRow(rangeA1: string, values: (string | number)[]) {
 }
 
 /**
+ * Append a single row and return the range Sheets wrote it to (e.g. "Tab!A5:H5").
+ * Unlike appendRow, this THROWS on failure so callers can tell the user the truth.
+ */
+export async function appendRowStrict(rangeA1: string, values: (string | number)[]): Promise<string> {
+  const spreadsheetId = requiredEnv("GOOGLE_SHEETS_ID");
+  const token = await getAccessToken();
+
+  const updatedRange = await fetchWithRetry(async () => {
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/${encodeURIComponent(rangeA1)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ values: [values] }),
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Sheets API Append (${res.status}): ${errText}`);
+    }
+
+    const json = await res.json();
+    return String(json?.updates?.updatedRange ?? "");
+  });
+
+  clearSheetCache();
+  return updatedRange;
+}
+
+/**
  * Overwrite a range with the given 2D array of values.
  */
 export async function writeSheet(rangeA1: string, values: (string | number)[][]) {
