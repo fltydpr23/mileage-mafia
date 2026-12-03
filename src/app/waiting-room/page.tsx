@@ -26,7 +26,7 @@ export default async function WaitingRoomPage() {
       </StepHeading>
 
       <p className="reg-copy mb-8">
-        Every runner locked in for the 2027 season so far. Targets remain adjustable until registration closes on 8 January 2027.
+        Every runner locked in for the 2027 season so far. Targets remain adjustable until registration closes on Friday, 15 January 2027.
       </p>
 
       <WaitingRoom initialData={data} />

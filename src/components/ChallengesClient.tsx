@@ -103,7 +103,11 @@ export default function ChallengesClient({
               Challenges
             </h1>
             <p className="text-neutral-400 text-sm max-w-2xl pt-1">
-              Every split resets streaks, bounties, and fines to zero — settle on Audit Day ({splitEval.split.auditDateLabel}), then start fresh next split.
+              Every split resets streaks, bounties, and fines to zero — settle on Deadline Day (
+              <span className="font-bold text-cyan-200 underline decoration-cyan-400/80 decoration-2 underline-offset-4">
+                {splitEval.split.auditDateLabel}
+              </span>
+              ), then start fresh next split.
             </p>
           </div>
 
@@ -599,7 +603,7 @@ export default function ChallengesClient({
                     <th className="py-3.5 px-3 text-right">Split Bonus SP</th>
                     <th className="py-3.5 px-3 text-right">Earned</th>
                     <th className="py-3.5 px-3 text-right">Split Fines</th>
-                    <th className="py-3.5 pl-3 pr-5 text-right">Audit Net</th>
+                    <th className="py-3.5 pl-3 pr-5 text-right">Deadline Net</th>
                   </tr>
                 </thead>
                 <tbody>

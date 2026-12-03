@@ -8,7 +8,8 @@ import NowPlaying from "@/components/NowPlaying";
 
 export default function AudioRoot({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const hideAudioPill = pathname?.startsWith("/onboarding-2027");
+  const hideAudioPill =
+    pathname?.startsWith("/onboarding-2027") || pathname?.startsWith("/waiting-room");
 
   return (
     <AudioProvider>

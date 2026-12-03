@@ -95,11 +95,14 @@ async function fetchWithRetry<T>(operation: () => Promise<T>, maxRetries = 3): P
 /**
  * Read values from a Google Sheet range.
  */
-export async function getSheet(rangeA1: string): Promise<any[][]> {
+export async function getSheet(
+  rangeA1: string,
+  options?: { bypassCache?: boolean }
+): Promise<any[][]> {
   const now = Date.now();
   const cached = cache.get(rangeA1);
 
-  if (cached && now - cached.timestamp < CACHE_TTL_MS) {
+  if (!options?.bypassCache && cached && now - cached.timestamp < CACHE_TTL_MS) {
     return cached.data;
   }
 

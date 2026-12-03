@@ -40,7 +40,7 @@ export const SPLITS_2027: readonly SplitDefinition[] = [
     regularStartWeek: 1,
     regularEndWeek: 16,
     playoffWeek: 17,
-    auditDateLabel: "30 Apr 2027",
+    auditDateLabel: "April 30, 2027",
   },
   {
     id: 2,
@@ -50,7 +50,7 @@ export const SPLITS_2027: readonly SplitDefinition[] = [
     regularStartWeek: 18,
     regularEndWeek: 33,
     playoffWeek: 34,
-    auditDateLabel: "31 Aug 2027",
+    auditDateLabel: "August 31, 2027",
   },
   {
     id: 3,
@@ -60,7 +60,7 @@ export const SPLITS_2027: readonly SplitDefinition[] = [
     regularStartWeek: 35,
     regularEndWeek: 51,
     playoffWeek: 52,
-    auditDateLabel: "31 Dec 2027",
+    auditDateLabel: "December 31, 2027",
   },
 ] as const;
 
@@ -324,7 +324,8 @@ export function evaluateSplit(
 
     for (let w = split.regularStartWeek; w <= regularWeeksCap; w++) {
       const km = Math.max(0, r.weeklyKms[w - 1] ?? 0);
-      regularSplitKm += km;
+      // Whole points only: each week's distance is floored (14.7 km counts as 14).
+      regularSplitKm += Math.floor(km + 1e-9);
       if (km > 0 && bonusThresholdKm > 0 && round1(km) >= bonusThresholdKm) {
         bonusWeeksHit += 1;
       }

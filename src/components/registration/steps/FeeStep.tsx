@@ -7,6 +7,27 @@ import { CLUB_SHARE, ENTRY_FEE, POT_SHARE } from "@/lib/registration";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
+const UPI_ID = process.env.NEXT_PUBLIC_UPI_ID ?? "adhityan.rajendran97@okicici";
+const UPI_PAYEE = "Mileage Mafia";
+
+function upiQuery(note: string) {
+  const p = new URLSearchParams({
+    pa: UPI_ID,
+    pn: UPI_PAYEE,
+    am: String(ENTRY_FEE),
+    cu: "INR",
+    tn: note,
+  });
+  return p.toString();
+}
+
+const APP_LINKS = [
+  { label: "GPay", build: (q: string) => `gpay://upi/pay?${q}` },
+  { label: "PhonePe", build: (q: string) => `phonepe://pay?${q}` },
+  { label: "Paytm", build: (q: string) => `paytmmp://pay?${q}` },
+  { label: "Other UPI app", build: (q: string) => `upi://pay?${q}` },
+] as const;
+
 export default function FeeStep({
   name,
   submitting,
@@ -24,6 +45,7 @@ export default function FeeStep({
 }) {
   const note = `${name.trim()} 2027`;
   const [copied, setCopied] = useState(false);
+  const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
     if (!copied) return;
@@ -51,18 +73,63 @@ export default function FeeStep({
       </p>
 
       <div className="reg-left mx-auto grid max-w-2xl gap-8 md:grid-cols-[248px_1fr] md:items-center">
-        <div className="mx-auto w-full max-w-[248px] border border-[var(--reg-field)] bg-[var(--reg-surface)] p-3">
-          <div className="bg-white p-2.5">
+        <div className="mx-auto w-full max-w-[280px] border border-[var(--reg-field)] bg-[var(--reg-surface)] p-3 md:max-w-[248px]">
+          <button
+            type="button"
+            onClick={() => setRevealed(true)}
+            disabled={revealed}
+            aria-label={revealed ? "UPI payment QR code" : "Reveal UPI payment QR code"}
+            className="relative block w-full overflow-hidden bg-white p-2.5 text-left disabled:cursor-default"
+          >
             <Image
-              src="/gpay-qr-2.jpeg"
-              alt="UPI payment QR code for Mileage Mafia"
+              src="/gpay-qr-clean.png"
+              alt={revealed ? "UPI payment QR code for Mileage Mafia" : ""}
               width={976}
-              height={1062}
+              height={905}
               className="h-auto w-full outline outline-1 -outline-offset-1 outline-black/10"
+              style={{
+                filter: revealed ? "none" : "blur(18px)",
+                transform: revealed ? "scale(1)" : "scale(1.04)",
+                transition: "filter 450ms cubic-bezier(0.2,0,0,1), transform 450ms cubic-bezier(0.2,0,0,1)",
+              }}
               priority
             />
-          </div>
+            <span
+              className="absolute inset-0 flex items-center justify-center"
+              style={{
+                opacity: revealed ? 0 : 1,
+                pointerEvents: "none",
+                transition: "opacity 250ms ease-out",
+              }}
+            >
+              <span className="rounded-full bg-black/80 px-3.5 py-1.5 text-xs font-semibold text-white">
+                Tap to reveal QR
+              </span>
+            </span>
+          </button>
           <p className="reg-label mt-2.5 text-center text-[10px]">Scan with any UPI app</p>
+
+          <a
+            href="/gpay-qr-clean.png"
+            download="mileage-mafia-upi-qr.png"
+            className="reg-chip mt-3 flex min-h-[44px] w-full items-center justify-center"
+          >
+            Download QR
+          </a>
+
+          <p className="reg-label mb-2 mt-4 text-center text-[10px]">Or pay in your app</p>
+          <div className="grid grid-cols-2 gap-2">
+            {APP_LINKS.map((app) => (
+              <a
+                key={app.label}
+                href={app.build(upiQuery(note))}
+                className="reg-chip flex min-h-[44px] items-center justify-center text-center"
+              >
+                {app.label}
+              </a>
+            ))}
+          </div>
+          <p className="mt-2 text-center text-[10px] text-neutral-500">App buttons work on your phone.</p>
         </div>
 
         <div className="flex flex-col gap-6">
@@ -84,10 +151,10 @@ export default function FeeStep({
           <div>
             <p className="reg-label mb-2">Required UPI note</p>
             <div className="flex items-center gap-2.5">
-              <code className="reg-num flex-1 break-all border border-[var(--reg-field)] bg-[var(--reg-surface)] px-3.5 py-3 text-sm text-[var(--reg-fg)]">
+              <code className="reg-num min-w-0 flex-1 break-all border border-[var(--reg-field)] bg-[var(--reg-surface)] px-3.5 py-3 text-sm text-[var(--reg-fg)]">
                 {note}
               </code>
-              <button type="button" onClick={copy} className="reg-chip min-h-[46px]">
+              <button type="button" onClick={copy} className="reg-chip min-h-[46px] shrink-0">
                 {copied ? "Copied" : "Copy"}
               </button>
             </div>

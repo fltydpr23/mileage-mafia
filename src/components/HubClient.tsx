@@ -7,6 +7,7 @@ import SyndicateNav from "@/components/SyndicateNav";
 import PotBreakdownModal from "@/components/PotBreakdownModal";
 import NowPlaying from "@/components/NowPlaying";
 import ShareButton from "@/components/ShareButton";
+import WelcomeTourModal from "@/components/WelcomeTourModal";
 import LeagueTelemetryDashboard from "@/components/LeagueTelemetryDashboard";
 import {
   DossierAtmosphere,
@@ -30,6 +31,7 @@ export default function HubClient({
 }: HubClientProps) {
   const [activeDivision, setActiveDivision] = useState<LeagueTier>("LEAGUE_1");
   const [showPotModal, setShowPotModal] = useState(false);
+  const [tourForceOpen, setTourForceOpen] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -84,6 +86,14 @@ export default function HubClient({
               </div>
 
               <div className="flex items-center gap-2 md:hidden">
+                <button
+                  type="button"
+                  onClick={() => setTourForceOpen(true)}
+                  className="px-2.5 py-1.5 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 text-[10px] font-black uppercase tracking-wider cursor-pointer"
+                  aria-label="How 2027 works"
+                >
+                  ?
+                </button>
                 <ShareButton
                   title={`Mileage Mafia · ${divLabel}`}
                   text={
@@ -142,6 +152,13 @@ export default function HubClient({
               >
                 Races
               </Link>
+              <button
+                type="button"
+                onClick={() => setTourForceOpen(true)}
+                className="px-3.5 py-1.5 rounded-full bg-cyan-950/50 border border-cyan-500/30 hover:border-cyan-400/60 text-cyan-300 hover:text-cyan-200 text-[10px] font-black uppercase tracking-[0.16em] transition-colors cursor-pointer"
+              >
+                ? How It Works
+              </button>
               <ShareButton
                 title={`Mileage Mafia · ${divLabel}`}
                 text={
@@ -214,6 +231,10 @@ export default function HubClient({
         isOpen={showPotModal}
         onClose={() => setShowPotModal(false)}
         globalStats={globalStats}
+      />
+      <WelcomeTourModal
+        forceOpen={tourForceOpen}
+        onCloseForce={() => setTourForceOpen(false)}
       />
     </main>
   );

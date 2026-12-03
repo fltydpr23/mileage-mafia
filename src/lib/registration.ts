@@ -4,7 +4,7 @@
  * Consumed by onboarding, waiting room, /rules, /pot, and the league engine.
  */
 
-export const REGISTRATION_CLOSES_AT = "2027-01-08T23:59:59+05:30";
+export const REGISTRATION_CLOSES_AT = "2027-01-15T23:59:59+05:30";
 export const CLOSING_SOON_DAYS = 7;
 
 export const ENTRY_FEE = 1299;
@@ -20,7 +20,7 @@ export const LEAGUE_1_BONUS_FLOOR_KM = 22;
 export const ZERO_WEEK_FINE = 250;
 export const RELEGATION_FINE = 250;
 export const PODIUM_BONUSES = [5000, 3000, 2000] as const;
-export const AUDIT_DATES = ["30 Apr", "31 Aug", "31 Dec"] as const;
+export const AUDIT_DATES = ["April 30", "August 31", "December 31"] as const;
 
 export type RegistrationStatus = "open" | "closing-soon" | "closed";
 
@@ -44,7 +44,7 @@ export function getTimeLeft(now: number = Date.now()) {
 }
 
 export function formatClosingDate() {
-  return "8 January 2027, 11:59 pm IST";
+  return "Friday, 15 January 2027, 11:59 pm IST";
 }
 
 export type DobValidation =
@@ -170,6 +170,7 @@ export type RuleItem = {
   category: string;
   title: string;
   desc: string;
+  tooltip?: string;
 };
 
 export const RULES: RuleItem[] = [
@@ -187,7 +188,7 @@ export const RULES: RuleItem[] = [
   {
     category: "Activity & Tracking",
     title: "Pace cutoff",
-    desc: "Flat runs slower than 9:15/km won't count. For runs with ≥ 350m elevation gain or designated trail runs, the pace cutoff is relaxed to 12:00/km.",
+    desc: "Flat runs slower than 9:15/km won't count. For runs with ≥ 250m elevation gain or designated trail runs, the pace cutoff is relaxed to 12:00/km.",
   },
 
   // II. Two-League Format & 4-Month Splits
@@ -195,11 +196,13 @@ export const RULES: RuleItem[] = [
     category: "Two-League Format & Splits",
     title: "Premier League & Challengers",
     desc: "The 2026 Top 6 start in the Premier League (strictly 6 seats all year). Returning #7+ veterans and all 2027 debutants start in Challengers.",
+    tooltip:
+      "2026 Cutoff: Runners who logged more than 1,200 km or hit ≥ 50% of their yearly target in 2026 made the Premier League cut.",
   },
   {
     category: "Two-League Format & Splits",
     title: "Hybrid Split Points",
-    desc: `Across three 4-month splits (Jan–Apr, May–Aug, Sep–Dec), every valid km earns 1 pt, plus +${WEEKLY_BONUS_POINTS} bonus pts each week you hit your weekly target (${LEAGUE_1_BONUS_FLOOR_KM} km/wk minimum floor in Premier League).`,
+    desc: `Across three 4-month splits (Jan–Apr, May–Aug, Sep–Dec), every valid kilometer earns 1 split point + ${WEEKLY_BONUS_POINTS} bonus split points each week you hit your weekly target. The league table is ranked by split points: the more you collect, the higher you climb. Points are whole numbers: each week's distance is rounded down, so 14.7 km counts as 14.`,
   },
   {
     category: "Two-League Format & Splits",
@@ -211,7 +214,7 @@ export const RULES: RuleItem[] = [
   {
     category: "Registration & Commitment",
     title: "Locked 52-week target",
-    desc: `Entries close on ${formatClosingDate()}. Once registration closes, your yearly target (min ${MIN_PLEDGE_KM} km) is locked for all 52 weeks and cannot be lowered mid-season.`,
+    desc: `Entries close on ${formatClosingDate()}. Every run from 1 January 2027 counts, even if you register later. Until the cutoff, any changes to your details can be requested in the official WhatsApp group. Once registration closes, your yearly target (min ${MIN_PLEDGE_KM} km) is locked for all 52 weeks and cannot be lowered mid-season.`,
   },
 
   // IV. Buy-In, Fines & Prize Pot
@@ -222,8 +225,8 @@ export const RULES: RuleItem[] = [
   },
   {
     category: "Buy-In, Fines & Prize Pot",
-    title: "₹250 fines & Audit Days",
-    desc: `Logging two consecutive 0 km weeks triggers a ₹${ZERO_WEEK_FINE} fine, and getting relegated from the Premier League triggers a ₹${RELEGATION_FINE} relegation fine + Badge of Shame — settled on Audit Days (Apr 30, Aug 31, and Dec 31).`,
+    title: "₹250 fines & Deadline Days",
+    desc: `Logging two consecutive 0 km weeks triggers a ₹${ZERO_WEEK_FINE} fine, and getting relegated from the Premier League triggers a ₹${RELEGATION_FINE} relegation fine + Badge of Shame. All fines must be settled in full on Deadline Days: April 30, August 31, and December 31. Your fine is someone else's reward. It funds the yearly/monthly challenges, birthday run bonuses, weekly streak bonuses etc - so please settle on Deadline Day.`,
   },
   {
     category: "Buy-In, Fines & Prize Pot",

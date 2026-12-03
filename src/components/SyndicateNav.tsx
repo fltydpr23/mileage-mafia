@@ -121,10 +121,12 @@ export default function SyndicateNav({
 
                   <div className="mt-auto pt-5 border-t border-white/[0.07] space-y-1.5">
                     <div className="text-[9px] font-black text-cyan-400 uppercase tracking-[0.22em]">
-                      Season 2027 · Audit Days
+                      Season 2027 · Deadline Days
                     </div>
                     <div className="text-[11px] text-neutral-400 leading-relaxed">
-                      Apr 30 · Aug 31 · Dec 31 — ₹{ZERO_WEEK_FINE} B2B zero-week &amp; ₹{RELEGATION_FINE} relegation fines.
+                      <span className="font-bold text-cyan-200 underline decoration-cyan-400/75 underline-offset-2">April 30</span> ·{" "}
+                      <span className="font-bold text-cyan-200 underline decoration-cyan-400/75 underline-offset-2">August 31</span> ·{" "}
+                      <span className="font-bold text-cyan-200 underline decoration-cyan-400/75 underline-offset-2">December 31</span> — ₹{ZERO_WEEK_FINE} B2B zero-week &amp; ₹{RELEGATION_FINE} relegation fines.
                     </div>
                   </div>
                 </motion.div>

@@ -24,7 +24,7 @@ import {
 export const metadata: Metadata = {
   title: "Club Dossier & Rules · Mileage Mafia",
   description:
-    "How Mileage Mafia 2027 works: Premier League vs Challengers, Hybrid Split Points, Playoff Weeks, ₹250 Audit Day fines, and pace cutoffs.",
+    "How Mileage Mafia 2027 works: Premier League vs Challengers, Hybrid Split Points, Playoff Weeks, ₹250 Deadline Day fines, and pace cutoffs.",
 };
 
 const RULE_METADATA: Record<
@@ -50,14 +50,14 @@ const RULE_METADATA: Record<
     pill: "bg-amber-900/50 text-amber-200 border-amber-700/35",
     highlight: "9:15 /km · 12:00 trails",
     context:
-      "Flat road runs slower than 9:15/km are automatically filtered out. Runs with ≥ 350m elevation gain or designated trail runs relax to 12:00/km.",
+      "Flat road runs slower than 9:15/km are automatically filtered out. Runs with ≥ 250m elevation gain or designated trail runs relax to 12:00/km.",
   },
   "Premier League & Challengers": {
     tag: "Divisions",
     pill: "bg-rose-950/80 text-rose-200 border-rose-700/35",
     highlight: `${LEAGUE_1_SIZE} Fixed Seats`,
     context:
-      "2026 Top 6 (PCD, Loaf, SD, Kushal, Raja, Adhi) open in the Premier League. If a Top-6 vet skips 2027, #7+ moves up so the Premier League always launches with 6 runners.",
+      "2026 Cutoff: Runners who logged more than 1,200 km or hit ≥ 50% of their yearly target in 2026 (PCD, Loaf, SD, Kushal, Raja, Adhi) qualified for the Premier League.",
   },
   "Hybrid Split Points": {
     tag: "Scoring",
@@ -77,7 +77,7 @@ const RULE_METADATA: Record<
     pill: "bg-neutral-800/80 text-neutral-200 border-neutral-600/35",
     highlight: `Closes ${formatClosingDate()}`,
     context:
-      "Adjust your target freely until 8 January 2027. After cutoff, targets lock for all 52 weeks and dropping out forfeits pot eligibility.",
+      "Adjust your target freely until Friday, 15 January 2027. After cutoff, targets lock for all 52 weeks and dropping out forfeits pot eligibility.",
   },
   "The entry fee": {
     tag: "Buy-In",
@@ -85,12 +85,12 @@ const RULE_METADATA: Record<
     highlight: `₹${ENTRY_FEE.toLocaleString("en-IN")} Total`,
     context: `₹${POT_SHARE.toLocaleString("en-IN")} goes 100% into the base finisher pot, and ₹${CLUB_SHARE} covers domain hosting and site upkeep.`,
   },
-  "₹250 fines & Audit Days": {
+  "₹250 fines & Deadline Days": {
     tag: "Penalties",
     pill: "bg-rose-950/80 text-rose-200 border-rose-700/35",
     highlight: `₹${ZERO_WEEK_FINE} B2B · ₹${RELEGATION_FINE} Relegation`,
     context:
-      "Relegation Day doubles as Audit Day (Apr 30, Aug 31, Dec 31). Relegated runners also wear the ↓ Relegated badge for the entire next split.",
+      "All fines must be settled in full on Deadline Days: April 30, August 31, and December 31. Your fine is someone else's reward: it funds the yearly/monthly challenges, birthday run bonuses, weekly streak bonuses etc. Relegated runners also wear the ↓ Relegated badge for the entire next split.",
   },
   "Base pot & Premier League podium": {
     tag: "Podium Guardrail",
@@ -167,7 +167,7 @@ export default function RulesPage() {
                 {MIN_PLEDGE_KM} km
               </div>
               <div className="text-[10.5px] text-neutral-500 font-mono">
-                Locked 8 Jan 2027
+                Locked 15 Jan 2027
               </div>
             </div>
 
@@ -179,7 +179,7 @@ export default function RulesPage() {
                 9:15 /km
               </div>
               <div className="text-[10.5px] text-neutral-500 font-mono">
-                12:00/km trails &amp; ≥350m
+                12:00/km trails &amp; ≥250m
               </div>
             </div>
 
@@ -371,7 +371,7 @@ export default function RulesPage() {
                   <span className="text-amber-200">Playoff Wk {s.playoffWeek}</span>
                 </div>
                 <div className="text-[10.5px] font-mono text-neutral-500">
-                  Audit &amp; Relegation: {s.auditDateLabel}
+                  Deadline Day: {s.auditDateLabel}
                 </div>
               </div>
             ))}
@@ -397,7 +397,7 @@ export default function RulesPage() {
                   Ranked by Full-Year Target % Among Split 3 Premier League Survivors
                 </h3>
                 <p className="text-xs text-neutral-400 mt-1">
-                  Funded by Audit Day fines (₹{ZERO_WEEK_FINE} B2B zero weeks + ₹{RELEGATION_FINE} relegations).
+                  Funded by Deadline Day fines (₹{ZERO_WEEK_FINE} B2B zero weeks + ₹{RELEGATION_FINE} relegations).
                 </p>
               </div>
               <span className="px-3 py-1 rounded-full text-[9.5px] font-black uppercase tracking-widest bg-rose-950/80 text-rose-200 border border-rose-700/35">

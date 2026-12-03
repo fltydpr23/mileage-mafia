@@ -110,7 +110,7 @@ export default function PotBreakdownModal({
               <div className="flex items-center justify-between p-3.5 rounded-xl bg-black/40 border border-white/5">
                 <div>
                   <div className="text-xs font-black uppercase tracking-wider text-white">
-                    Audit Day Fines
+                    Deadline Day Fines
                   </div>
                   <div className="text-[10px] font-mono text-neutral-500 mt-0.5">
                     B2B 0-km &amp; Relegation penalties

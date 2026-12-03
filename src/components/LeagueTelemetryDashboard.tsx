@@ -962,12 +962,29 @@ export default function LeagueTelemetryDashboard({
               ? "Season 2027 Macro Timeline"
               : `${selectedSplitEval.split.label} (${selectedSplitEval.split.months})`}
           </DossierSectionLabel>
-          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-neutral-400">
-            {horizon === "FULL_YEAR"
-              ? "Final Audit · 31 Dec 2027"
-              : isCompletedSplit
-              ? `Settled · ${selectedSplitEval.split.auditDateLabel}`
-              : `Audit & Relegation Day · ${selectedSplitEval.split.auditDateLabel}`}
+          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">
+            {horizon === "FULL_YEAR" ? (
+              <>
+                Final Deadline Day ·{" "}
+                <span className="underline decoration-cyan-400 decoration-2 underline-offset-4">
+                  December 31, 2027
+                </span>
+              </>
+            ) : isCompletedSplit ? (
+              <>
+                Settled ·{" "}
+                <span className="underline decoration-cyan-400 decoration-2 underline-offset-4">
+                  {selectedSplitEval.split.auditDateLabel}
+                </span>
+              </>
+            ) : (
+              <>
+                Deadline Day · Relegation ·{" "}
+                <span className="underline decoration-cyan-400 decoration-2 underline-offset-4">
+                  {selectedSplitEval.split.auditDateLabel}
+                </span>
+              </>
+            )}
           </span>
         </div>
 

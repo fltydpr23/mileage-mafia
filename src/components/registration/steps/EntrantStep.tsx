@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import StepHeading from "../StepHeading";
 import { validateDob, validatePbTime } from "@/lib/registration";
 
@@ -9,6 +9,8 @@ export type DobParts = {
   mm: string;
   yyyy: string;
 };
+
+const EXAMPLE_NAMES = ["Kilian Jornet", "David Goggins", "Mark Dowdle", "Andreas Almgren"];
 
 export default function EntrantStep({
   name,
@@ -37,6 +39,13 @@ export default function EntrantStep({
   onContinue: () => void;
   focusOnMount: boolean;
 }) {
+  const [exampleIdx, setExampleIdx] = useState(0);
+  useEffect(() => {
+    if (name) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => setExampleIdx((i) => (i + 1) % EXAMPLE_NAMES.length), 2200);
+    return () => window.clearInterval(id);
+  }, [name]);
   const ddRef = useRef<HTMLInputElement>(null);
   const mmRef = useRef<HTMLInputElement>(null);
   const yyyyRef = useRef<HTMLInputElement>(null);
@@ -127,7 +136,7 @@ export default function EntrantStep({
             maxLength={40}
             autoComplete="nickname"
             enterKeyHint="next"
-            placeholder="e.g. Adhi"
+            placeholder={`e.g. ${EXAMPLE_NAMES[exampleIdx]}`}
             aria-describedby="reg-name-hint"
             className="reg-input !text-left block"
             autoFocus={!focusOnMount}
@@ -254,7 +263,7 @@ export default function EntrantStep({
               role="radio"
               aria-checked={isVeteran === true}
               onClick={() => setIsVeteran(true)}
-              className={`flex min-h-[56px] flex-col items-center justify-center border px-4 py-3 transition-colors ${
+              className={`flex min-h-[56px] flex-col items-center justify-center border px-2.5 py-3 transition-colors sm:px-4 ${
                 isVeteran === true
                   ? "border-[var(--reg-fg)] bg-[var(--reg-fg)] text-[var(--reg-bg)]"
                   : "border-[var(--reg-line)] bg-[var(--reg-surface)] text-[var(--reg-muted)] hover:border-[var(--reg-field)] hover:text-[var(--reg-fg)]"
@@ -269,7 +278,7 @@ export default function EntrantStep({
               role="radio"
               aria-checked={isVeteran === false}
               onClick={() => setIsVeteran(false)}
-              className={`flex min-h-[56px] flex-col items-center justify-center border px-4 py-3 transition-colors ${
+              className={`flex min-h-[56px] flex-col items-center justify-center border px-2.5 py-3 transition-colors sm:px-4 ${
                 isVeteran === false
                   ? "border-[var(--reg-fg)] bg-[var(--reg-fg)] text-[var(--reg-bg)]"
                   : "border-[var(--reg-line)] bg-[var(--reg-surface)] text-[var(--reg-muted)] hover:border-[var(--reg-field)] hover:text-[var(--reg-fg)]"

@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   try {
     if (getRegistrationStatus() === "closed") {
       return NextResponse.json(
-        { ok: false, error: "Registration closed on 8 January 2027." },
+        { ok: false, error: "Registration closed on Friday, 15 January 2027." },
         { status: 403 }
       );
     }
@@ -103,7 +103,8 @@ export async function POST(req: Request) {
 
     await ensureSheetTab(SHEET_TAB, SHEET_HEADERS);
 
-    const existing = await getSheet(`${SHEET_TAB}!B2:B500`);
+    // Always read live from Sheets before rejecting duplicate names
+    const existing = await getSheet(`${SHEET_TAB}!B2:B500`, { bypassCache: true });
     const wanted = normName(name);
     if ((existing ?? []).some((r) => normName(r?.[0]) === wanted)) {
       return NextResponse.json(

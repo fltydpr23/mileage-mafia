@@ -100,7 +100,7 @@ export default function TargetStep({
       </div>
 
       <p id="reg-target-hint" className="reg-copy mt-3">
-        Minimum {MIN_PLEDGE_KM} km. Locked after 8 January 2027.
+        Minimum {MIN_PLEDGE_KM} km. Locked after Friday, 15 January 2027.
       </p>
       {!valid ? (
         <p id="reg-target-error" className="mt-2 font-mono text-xs font-semibold text-[var(--reg-signal)]">

@@ -10,7 +10,7 @@ export default function ClosedNotice({ serverNow }: { serverNow: number }) {
       </StepHeading>
 
       <p className="reg-copy mb-8">
-        Entries for the 2027 season closed on 8 January 2027.
+        Entries for the 2027 season closed on Friday, 15 January 2027.
       </p>
 
       <Link href="/leaderboard" className="reg-btn">

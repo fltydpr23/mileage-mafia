@@ -14,7 +14,7 @@ import {
   validatePbTime,
 } from "./registration.ts";
 
-const close = Date.parse("2027-01-08T23:59:59+05:30");
+const close = Date.parse("2027-01-15T23:59:59+05:30");
 const DAY = 86_400_000;
 
 test("open well before the cutoff", () => {

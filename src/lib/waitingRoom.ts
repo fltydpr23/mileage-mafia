@@ -43,7 +43,7 @@ function toNum(v: unknown): number {
 
 export async function getWaitingRoomData(): Promise<WaitingRoomSummary> {
   const [onboardingRows, leaderboardRows] = await Promise.all([
-    getSheet("Onboarding_2027!A2:L500").catch(() => []),
+    getSheet("Onboarding_2027!A2:L500", { bypassCache: true }).catch(() => []),
     getSheet("Leaderboard!A2:P200").catch(() => []),
   ]);
 

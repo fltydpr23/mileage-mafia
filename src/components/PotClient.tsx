@@ -266,9 +266,25 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
           </div>
 
           <div className="text-[11px] font-mono text-neutral-500">
-            {activeTab === "BASE_POT"
-              ? "100% protected · Split equally by all 100% finishers in both leagues"
-              : `Funded by ₹${RELEGATION_FINE} relegation & ₹${ZERO_WEEK_FINE} B2B zero-week fines`}
+            {activeTab === "BASE_POT" ? (
+              "100% protected · Split equally by all 100% finishers in both leagues"
+            ) : (
+              <>
+                Settled on Deadline Days (
+                <span className="text-cyan-200 underline decoration-cyan-400/75 underline-offset-2">
+                  April 30
+                </span>{" "}
+                ·{" "}
+                <span className="text-cyan-200 underline decoration-cyan-400/75 underline-offset-2">
+                  August 31
+                </span>{" "}
+                ·{" "}
+                <span className="text-cyan-200 underline decoration-cyan-400/75 underline-offset-2">
+                  December 31
+                </span>
+                ) · ₹{RELEGATION_FINE} relegation &amp; ₹{ZERO_WEEK_FINE} B2B zero-week fines
+              </>
+            )}
           </div>
         </motion.section>
 
@@ -554,7 +570,7 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
             <section className="space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <DossierSectionLabel>
-                  Audit Day Fines &amp; Bounty Settlement Ledger
+                  Deadline Day Fines &amp; Bounty Settlement Ledger
                 </DossierSectionLabel>
 
                 <div className="inline-flex items-center p-1 rounded-xl bg-black/40 border border-white/[0.07] self-start shrink-0">

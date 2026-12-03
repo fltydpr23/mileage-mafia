@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "2027 entry · Mileage Mafia",
-  description: "Register for the 2027 Mileage Mafia season. Registration closes 8 January 2027.",
+  description: "Register for the 2027 Mileage Mafia season. Registration closes Friday, 15 January 2027.",
 };
 
 export default function Onboarding2027Page() {
