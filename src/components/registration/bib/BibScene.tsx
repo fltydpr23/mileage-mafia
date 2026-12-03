@@ -5,8 +5,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { BIB_H, BIB_W, drawBib, type BibData, type BibFonts } from "./drawBib";
 
-/** Width of the centered form column in RegistrationShell (max-w-[880px]). */
-const COLUMN_PX = 880;
+/** Width of the centered form column in RegistrationShell (max-w-[860px]). */
+const COLUMN_PX = 860;
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -70,7 +70,7 @@ function Bib({ data, reduced, celebrate }: Props) {
     const style = root ? getComputedStyle(root) : getComputedStyle(document.body);
     const display =
       style.getPropertyValue("--font-reg-numeral").trim() ||
-      style.getPropertyValue("--font-reg-display").trim() ||
+      style.getPropertyValue("--font-reg-sans").trim() ||
       "system-ui, sans-serif";
     const mono =
       style.getPropertyValue("--font-reg-mono").trim() ||
@@ -194,9 +194,9 @@ export default function BibScene(props: Props) {
         style={{ pointerEvents: "none" }}
         onCreated={() => setReady(true)}
       >
-        <ambientLight intensity={0.85} />
-        <directionalLight position={[3, 4, 6]} intensity={1.4} />
-        <pointLight position={[-5, -3, 4]} intensity={36} color="#ff4d00" />
+        <ambientLight intensity={0.9} />
+        <directionalLight position={[3, 4, 6]} intensity={1.35} />
+        <pointLight position={[-5, -3, 4]} intensity={18} color="#e8e5dd" />
         <Bib {...props} />
       </Canvas>
     </div>

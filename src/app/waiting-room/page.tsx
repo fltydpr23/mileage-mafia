@@ -3,6 +3,7 @@ import Link from "next/link";
 import RegistrationShell from "@/components/registration/RegistrationShell";
 import StepHeading from "@/components/registration/StepHeading";
 import WaitingRoom from "@/components/registration/WaitingRoom";
+import ShareButton from "@/components/ShareButton";
 import { getRegistrationStatus } from "@/lib/registration";
 import { getWaitingRoomData } from "@/lib/waitingRoom";
 
@@ -36,11 +37,17 @@ export default async function WaitingRoomPage() {
             Register for 2027
           </Link>
         ) : null}
+        <ShareButton
+          title="Mileage Mafia · 2027 Starting Grid"
+          text="Lock in your 2027 Mileage Mafia target on the Season 3 Starting Grid."
+          label="Share Grid"
+          className="!min-h-[46px] !px-6"
+        />
         <Link href="/rules" className="reg-btn reg-btn-ghost">
           Club rules
         </Link>
         <Link href="/leaderboard" className="reg-btn reg-btn-ghost">
-          2026 leaderboard
+          Standings
         </Link>
       </div>
     </RegistrationShell>

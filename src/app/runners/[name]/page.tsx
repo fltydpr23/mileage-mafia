@@ -3,6 +3,8 @@ import WeeklyBars from "@/components/WeeklyBars";
 import RunnerCharts from "@/components/RunnerCharts";
 import RunnerProfileClient from "@/components/RunnerProfileClient";
 import { getSheet } from "@/lib/sheets";
+import { loadSeasonBundle } from "@/lib/seasonData";
+import { resolveCanonicalId } from "@/lib/league2027";
 
 export const dynamic = "force-dynamic";
 
@@ -606,6 +608,10 @@ export default async function RunnerPage({ params }: { params: Promise<{ name: s
     }
     const zeroWeeks = zeroWeekCount;
 
+    const bundle = await loadSeasonBundle().catch(() => null);
+    const challengeSummary =
+      bundle?.challenges.byRunnerId[resolveCanonicalId(runner.name)] ?? null;
+
     const safeProps = JSON.parse(JSON.stringify({
       runner,
       level,
@@ -631,6 +637,7 @@ export default async function RunnerPage({ params }: { params: Promise<{ name: s
       summaryStats: runner.summaryStats ?? null,
       zeroWeeks,
       mafiaFine,
+      challengeSummary,
       serverTime: today.getTime()
     }));
 

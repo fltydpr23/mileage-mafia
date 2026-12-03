@@ -2,7 +2,12 @@
 
 import type { FormEvent } from "react";
 import StepHeading from "../StepHeading";
-import { MAX_PLEDGE_KM, MIN_PLEDGE_KM } from "@/lib/registration";
+import {
+  LEAGUE_1_BONUS_FLOOR_KM,
+  MAX_PLEDGE_KM,
+  MIN_PLEDGE_KM,
+  WEEKLY_BONUS_POINTS,
+} from "@/lib/registration";
 
 const PRESETS = [800, 1000, 1200, 1500, 2000];
 const STEP_KM = 50;
@@ -98,7 +103,7 @@ export default function TargetStep({
         Minimum {MIN_PLEDGE_KM} km. Locked after 8 January 2027.
       </p>
       {!valid ? (
-        <p id="reg-target-error" className="mt-2 text-sm font-bold text-[var(--reg-accent)]">
+        <p id="reg-target-error" className="mt-2 font-mono text-xs font-semibold text-[var(--reg-signal)]">
           Enter a target between {MIN_PLEDGE_KM} and {MAX_PLEDGE_KM} km.
         </p>
       ) : null}
@@ -129,6 +134,11 @@ export default function TargetStep({
           <dd className="reg-scoreboard mt-1 text-2xl font-black">
             {(value / 12).toFixed(1)} <span className="reg-muted font-mono text-xs font-normal">km</span>
           </dd>
+        </div>
+        <div className="col-span-2 px-4 py-2.5 text-center">
+          <p className="reg-label text-[10px]">
+            Sunday bonus: hit {(value / 52).toFixed(1)} km/wk for +{WEEKLY_BONUS_POINTS} split pts ({LEAGUE_1_BONUS_FLOOR_KM} km/wk floor in Premier League)
+          </p>
         </div>
       </dl>
 

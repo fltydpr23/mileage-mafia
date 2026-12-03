@@ -2,11 +2,15 @@ import { NextResponse } from "next/server";
 import { appendRowStrict, ensureSheetTab, getSheet } from "@/lib/sheets";
 import {
   ENTRY_FEE,
+  LEAGUE_1_SIZE,
   MAX_PLEDGE_KM,
   MIN_PLEDGE_KM,
   RULES,
   getRegistrationStatus,
+  validateDob,
+  validatePbTime,
 } from "@/lib/registration";
+import { get2026SeedRank, type LeagueTier } from "@/lib/league2027";
 import { getWaitingRoomData } from "@/lib/waitingRoom";
 
 export const runtime = "nodejs";
@@ -22,9 +26,10 @@ const SHEET_HEADERS = [
   "Rules Accepted",
   "Buy-In Amount (INR)",
   "Payment Status",
-  "5K PB",
-  "10K PB",
+  "2026 5K PB",
+  "2026 10K PB",
   "Category",
+  "DOB (YYYY-MM-DD)",
 ];
 
 function normName(v: unknown) {
@@ -59,14 +64,27 @@ export async function POST(req: Request) {
     const pledgeKm = Math.floor(Number(body.pledge));
     const acceptedRules = Number(body.acceptedRules);
     const isVeteran = Boolean(body.isVeteran);
-    const pb5k = String(body.pb5k ?? "").trim().slice(0, 20);
-    const pb10k = String(body.pb10k ?? "").trim().slice(0, 20);
 
     if (!name || name.length > 40) {
       return NextResponse.json(
         { ok: false, error: "Enter a name of up to 40 characters." },
         { status: 400 }
       );
+    }
+
+    const dobCheck = validateDob(body.dob);
+    if (!dobCheck.ok) {
+      return NextResponse.json({ ok: false, error: dobCheck.error }, { status: 400 });
+    }
+
+    const pb5Check = validatePbTime(body.pb5k, "5k");
+    if (!pb5Check.ok) {
+      return NextResponse.json({ ok: false, error: pb5Check.error }, { status: 400 });
+    }
+
+    const pb10Check = validatePbTime(body.pb10k, "10k");
+    if (!pb10Check.ok) {
+      return NextResponse.json({ ok: false, error: pb10Check.error }, { status: 400 });
     }
 
     if (!Number.isFinite(pledgeKm) || pledgeKm < MIN_PLEDGE_KM || pledgeKm > MAX_PLEDGE_KM) {
@@ -103,8 +121,10 @@ export async function POST(req: Request) {
     });
 
     const categoryLabel = isVeteran ? "Veteran" : "Debutant";
+    const pb5k = pb5Check.formatted;
+    const pb10k = pb10Check.formatted;
 
-    const range = await appendRowStrict(`${SHEET_TAB}!A:K`, [
+    const range = await appendRowStrict(`${SHEET_TAB}!A:L`, [
       timestamp,
       name,
       pledgeKm,
@@ -113,14 +133,19 @@ export async function POST(req: Request) {
       `YES (${RULES.length}/${RULES.length} rules)`,
       ENTRY_FEE,
       "PENDING_VERIFICATION",
-      pb5k || "—",
-      pb10k || "—",
+      pb5k ?? "—",
+      pb10k ?? "—",
       categoryLabel,
+      dobCheck.iso,
     ]);
 
-    // "Onboarding_2027!A5:K5" -> row 5 -> entry no. 4 (row 1 is the header)
+    // "Onboarding_2027!A5:L5" -> row 5 -> entry no. 4 (row 1 is the header)
     const m = range.match(/!A(\d+):/);
     const entryNo = m ? Number(m[1]) - 1 : null;
+
+    const seed2026 = get2026SeedRank(name);
+    const openingTier: LeagueTier =
+      seed2026 != null && seed2026 <= LEAGUE_1_SIZE ? "LEAGUE_1" : "SUB_LEAGUE";
 
     return NextResponse.json({
       ok: true,
@@ -132,8 +157,10 @@ export async function POST(req: Request) {
         monthlyTarget,
         timestamp,
         isVeteran,
-        pb5k: pb5k || null,
-        pb10k: pb10k || null,
+        pb5k,
+        pb10k,
+        seed2026,
+        openingTier,
       },
     });
   } catch (err: any) {

@@ -23,11 +23,16 @@ export default function StepHeading({
 
   return (
     <div className="mb-8">
-      <p className="reg-label mb-4">[ {eyebrow} ]</p>
+      <div className="mb-3.5 inline-flex items-center gap-2.5">
+        <span aria-hidden="true" className="h-[1px] w-4 bg-white/15" />
+        <p className="text-[10px] font-black uppercase tracking-[0.25em] text-cyan-400">
+          {eyebrow.replace(/\s*\/\s*/g, " · ")}
+        </p>
+        <span aria-hidden="true" className="h-[1px] w-4 bg-white/15" />
+      </div>
       <h1 ref={ref} tabIndex={-1} className="reg-display">
         {children}
       </h1>
     </div>
   );
 }
-

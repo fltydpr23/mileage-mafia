@@ -80,7 +80,7 @@ export default function NowPlaying() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="h-10 rounded-full bg-neutral-900/60 backdrop-blur-md border border-white/10 flex items-center justify-between cursor-pointer w-[280px] p-1 shadow-lg group hover:border-white/20 transition-colors"
+              className="h-10 rounded-full bg-neutral-900/60 backdrop-blur-md border border-white/10 flex items-center justify-between cursor-pointer w-[260px] sm:w-[280px] max-w-[calc(100vw-2rem)] p-1 shadow-lg group hover:border-white/20 transition-colors"
               onClick={() => setExpanded(true)}
               key="mini"
             >
@@ -120,7 +120,7 @@ export default function NowPlaying() {
             // EXPANDED STATE
             <motion.div
               layoutId="player-base"
-              className="w-[280px] flex flex-col rounded-2xl bg-neutral-900/90 backdrop-blur-xl border border-white/10 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.5)]"
+              className="w-[280px] max-w-[calc(100vw-2rem)] flex flex-col rounded-2xl bg-neutral-900/90 backdrop-blur-xl border border-white/10 overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.5)]"
               key="expanded"
             >
               <div className="p-5 flex flex-col gap-4">

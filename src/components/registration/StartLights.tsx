@@ -8,9 +8,8 @@ export const LIGHT_STEP_MS = 240;
 export const LIGHTS_TOTAL_MS = LIGHT_COUNT * LIGHT_STEP_MS;
 
 /**
- * Five lights come on one by one while the entry saves, then go out together
- * when it's confirmed. It is the loading state and the page's one celebratory
- * moment, so the animation is tied to something real instead of decoration.
+ * Five starting lights come on one by one while the entry saves, then go out
+ * together when confirmed.
  */
 export default function StartLights({
   status,
@@ -31,8 +30,8 @@ export default function StartLights({
 
   return (
     <div className="flex min-h-[360px] flex-col items-center justify-center gap-8 text-center">
-      <p role="status" className="reg-label">
-        [ {status === "out" ? "Entry received" : "Saving your entry"} ]
+      <p role="status" className="reg-label tracking-[0.18em] text-[var(--reg-fg)]">
+        {status === "out" ? "Lights out — entry locked" : "Recording 2027 entry"}
       </p>
       <ol className="flex gap-3 sm:gap-4" aria-hidden="true">
         {Array.from({ length: LIGHT_COUNT }, (_, i) => (
@@ -42,4 +41,3 @@ export default function StartLights({
     </div>
   );
 }
-

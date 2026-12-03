@@ -17,15 +17,29 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Mileage Mafia",
-  description: "Mileage Mafia leaderboard + runner pages",
+  title: "Mileage Mafia · Premier League & Challengers",
+  description:
+    "Mileage Mafia running syndicate: Premier League vs Challengers standings, 4-month splits, streaks, bounties, and Runner Dossiers.",
+  openGraph: {
+    title: "Mileage Mafia · Premier League & Challengers",
+    description:
+      "Track live Premier League & Challengers mileage standings, Split Points, streaks, and Runner Dossiers.",
+    type: "website",
+    siteName: "Mileage Mafia",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mileage Mafia · Syndicate Standings",
+    description:
+      "Premier League vs Challengers running club standings, streaks, and payouts.",
+  },
 };
 
 export const viewport = {
-  width: 'device-width',
+  width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  viewportFit: "cover" as const,
+  themeColor: "#0a0a0a",
 };
 
 export default function RootLayout({

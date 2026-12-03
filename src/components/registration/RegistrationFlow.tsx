@@ -9,7 +9,7 @@ import StageBoundary from "./StageBoundary";
 import StartLights, { LIGHTS_TOTAL_MS } from "./StartLights";
 import StepRail from "./StepRail";
 import { useStage3D } from "./useStage3D";
-import EntrantStep from "./steps/EntrantStep";
+import EntrantStep, { type DobParts } from "./steps/EntrantStep";
 import TargetStep from "./steps/TargetStep";
 import RulesStep from "./steps/RulesStep";
 import FeeStep from "./steps/FeeStep";
@@ -44,6 +44,7 @@ export default function RegistrationFlow({
   const [step, setStep] = useState(1);
   const [navigated, setNavigated] = useState(false);
   const [name, setName] = useState("");
+  const [dob, setDob] = useState<DobParts>({ dd: "", mm: "", yyyy: "" });
   const [isVeteran, setIsVeteran] = useState<boolean | null>(null);
   const [pb5k, setPb5k] = useState("");
   const [pb10k, setPb10k] = useState("");
@@ -71,13 +72,14 @@ export default function RegistrationFlow({
     setLights("counting");
 
     try {
-      // The lights run for a minimum time so the sequence always reads, even on a fast network.
+      const dobString = `${dob.yyyy}-${dob.mm}-${dob.dd}`;
       const [res] = await Promise.all([
         fetch("/api/onboarding-2027", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             name: name.trim(),
+            dob: dobString,
             pledge: pledgeValue,
             acceptedRules: accepted.filter(Boolean).length,
             isVeteran: isVeteran ?? false,
@@ -90,7 +92,6 @@ export default function RegistrationFlow({
       const data = await res.json().catch(() => ({}));
 
       if (res.status === 403) {
-        // Cutoff passed while the form was open: let the server render the closed page.
         router.refresh();
       }
       if (!res.ok || !data.ok) {
@@ -122,6 +123,7 @@ export default function RegistrationFlow({
         summary={{ name, pledge: pledgeValue }}
         stepRail={<StepRail current={step} />}
         stage3d={stage.enabled}
+        stepIndex={step - 1}
       >
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={lights ? "lights" : step} {...stepMotion}>
@@ -133,6 +135,8 @@ export default function RegistrationFlow({
                   <EntrantStep
                     name={name}
                     setName={setName}
+                    dob={dob}
+                    setDob={setDob}
                     isVeteran={isVeteran}
                     setIsVeteran={setIsVeteran}
                     pb5k={pb5k}

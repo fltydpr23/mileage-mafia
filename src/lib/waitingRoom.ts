@@ -1,5 +1,10 @@
 import { getSheet } from "@/lib/sheets";
-import { POT_SHARE } from "@/lib/registration";
+import { getRegistrationStatus, LEAGUE_1_SIZE, POT_SHARE } from "@/lib/registration";
+import {
+  assignOpeningTiers,
+  matchRunnerNames,
+  type LeagueTier,
+} from "@/lib/league2027";
 
 export type WaitingRoomEntrant = {
   entryNo: number;
@@ -14,6 +19,8 @@ export type WaitingRoomEntrant = {
   isVet: boolean;
   km2026: number | null;
   target2026: number | null;
+  seed2026: number | null;
+  openingTier: LeagueTier;
 };
 
 export type WaitingRoomSummary = {
@@ -21,6 +28,9 @@ export type WaitingRoomSummary = {
   totalEntrants: number;
   vetCount: number;
   rookieCount: number;
+  league1Count: number;
+  league1Capacity: number;
+  subLeagueCount: number;
   totalPotInr: number;
   totalPledgedKm: number;
   avgPledgeKm: number;
@@ -31,39 +41,9 @@ function toNum(v: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-function norm(v: unknown): string {
-  return String(v ?? "")
-    .trim()
-    .toLowerCase()
-    .replace(/[\u200B-\u200D\uFEFF]/g, "");
-}
-
-const ALIASES: Record<string, string[]> = {
-  pcd: ["pcd", "parikshit", "parikshit d", "p.c.d.", "p.c.d", "p c d", "parikshit choudhary", "pari"],
-  boba: ["boba", "boba fett"],
-  raja: ["raja", "rajasharavana"],
-  sd: ["sd", "shreyas", "shreyas d"],
-  loaf: ["loaf", "loafcat"],
-};
-
-function normMatch(a: string, b: string): boolean {
-  const na = norm(a);
-  const nb = norm(b);
-  if (!na || !nb) return false;
-  if (na === nb) return true;
-  for (const list of Object.values(ALIASES)) {
-    const nList = list.map(norm);
-    if (nList.includes(na) && nList.includes(nb)) return true;
-  }
-  if (na.length >= 3 && nb.length >= 3) {
-    if (na.startsWith(nb) || nb.startsWith(na)) return true;
-  }
-  return false;
-}
-
 export async function getWaitingRoomData(): Promise<WaitingRoomSummary> {
   const [onboardingRows, leaderboardRows] = await Promise.all([
-    getSheet("Onboarding_2027!A2:K500").catch(() => []),
+    getSheet("Onboarding_2027!A2:L500").catch(() => []),
     getSheet("Leaderboard!A2:P200").catch(() => []),
   ]);
 
@@ -77,7 +57,7 @@ export async function getWaitingRoomData(): Promise<WaitingRoomSummary> {
     vets2026.push({ name: nameStr, targetKm, loggedKm });
   }
 
-  const entrants: WaitingRoomEntrant[] = [];
+  const baseEntrants: Omit<WaitingRoomEntrant, "seed2026" | "openingTier">[] = [];
   const rawRows = onboardingRows ?? [];
 
   for (let i = 0; i < rawRows.length; i++) {
@@ -93,10 +73,10 @@ export async function getWaitingRoomData(): Promise<WaitingRoomSummary> {
     const pb10k = String(row?.[9] ?? "").trim() || null;
     const categoryRaw = String(row?.[10] ?? "").trim().toLowerCase();
 
-    const matchedVet = vets2026.find((v) => normMatch(v.name, name));
+    const matchedVet = vets2026.find((v) => matchRunnerNames(v.name, name));
     const isVet = categoryRaw === "veteran" || (categoryRaw === "" && Boolean(matchedVet));
 
-    entrants.push({
+    baseEntrants.push({
       entryNo: i + 1,
       timestamp: String(row?.[0] ?? "").trim(),
       name,
@@ -112,9 +92,16 @@ export async function getWaitingRoomData(): Promise<WaitingRoomSummary> {
     });
   }
 
+  const isClosed = getRegistrationStatus() === "closed";
+  const entrants: WaitingRoomEntrant[] = assignOpeningTiers(baseEntrants, {
+    finalizeCallups: isClosed,
+  });
+
   const totalEntrants = entrants.length;
   const vetCount = entrants.filter((e) => e.isVet).length;
   const rookieCount = totalEntrants - vetCount;
+  const league1Count = entrants.filter((e) => e.openingTier === "LEAGUE_1").length;
+  const subLeagueCount = totalEntrants - league1Count;
   const totalPotInr = totalEntrants * POT_SHARE;
   const totalPledgedKm = entrants.reduce((sum, e) => sum + e.pledgeKm, 0);
   const avgPledgeKm = totalEntrants > 0 ? Math.round(totalPledgedKm / totalEntrants) : 0;
@@ -124,9 +111,11 @@ export async function getWaitingRoomData(): Promise<WaitingRoomSummary> {
     totalEntrants,
     vetCount,
     rookieCount,
+    league1Count,
+    league1Capacity: LEAGUE_1_SIZE,
+    subLeagueCount,
     totalPotInr,
     totalPledgedKm,
     avgPledgeKm,
   };
 }
-

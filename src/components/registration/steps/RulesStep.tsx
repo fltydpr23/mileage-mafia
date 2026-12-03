@@ -27,12 +27,13 @@ export default function RulesStep({
       </StepHeading>
 
       <p className="reg-copy mb-6">
-        Read each rule and tick it so everyone starts on the same page.
+        Read every clause and check it off so the whole starting grid runs under the same terms.
       </p>
 
-      <div className="mx-auto mb-6 max-w-2xl border border-[var(--reg-accent)] bg-[var(--reg-surface)] px-4 py-3">
-        <p className="text-xs font-bold uppercase tracking-[0.06em] sm:text-sm">
-          Registration closes {formatClosingDate()}
+      <div className="mx-auto mb-6 flex max-w-2xl items-center justify-between gap-3 border border-[var(--reg-field)] bg-[var(--reg-surface)] px-4 py-3 text-left">
+        <span className="reg-label text-[10px] text-[var(--reg-fg)]">Cutoff</span>
+        <p className="font-mono text-xs font-semibold uppercase tracking-[0.08em] text-[var(--reg-fg)]">
+          Closes {formatClosingDate()}
         </p>
       </div>
 
@@ -42,8 +43,10 @@ export default function RulesStep({
           return (
             <li key={rule.title}>
               {showCategory ? (
-                <div className="reg-scan reg-line-b px-4 py-2">
-                  <span className="reg-label font-bold text-[var(--reg-accent)]">[ {rule.category} ]</span>
+                <div className="reg-bar reg-line-b px-4 py-2.5">
+                  <span className="reg-label text-[10px] font-bold text-[var(--reg-fg)]">
+                    // {rule.category}
+                  </span>
                 </div>
               ) : null}
               <label className="flex min-h-[64px] cursor-pointer items-start gap-4 p-4 transition-colors hover:bg-[var(--reg-elevated)]">
@@ -55,19 +58,19 @@ export default function RulesStep({
                 />
                 <span
                   aria-hidden="true"
-                  className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center border text-xs font-bold peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--reg-accent)] ${
+                  className={`mt-0.5 flex h-5 w-5 flex-none items-center justify-center border font-mono text-xs font-bold peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--reg-fg)] ${
                     accepted[i]
-                      ? "border-[var(--reg-accent)] bg-[var(--reg-accent)] text-[#111210]"
-                      : "border-[var(--reg-field)]"
+                      ? "border-[var(--reg-fg)] bg-[var(--reg-fg)] text-[var(--reg-bg)]"
+                      : "border-[var(--reg-field)] bg-transparent"
                   }`}
                 >
                   {accepted[i] ? "✓" : ""}
                 </span>
                 <span className="flex flex-col gap-1">
-                  <span className="reg-num text-sm font-bold uppercase tracking-[0.06em]">
-                    {String(i + 1).padStart(2, "0")} {rule.title}
+                  <span className="font-mono text-xs font-bold uppercase tracking-[0.08em] text-[var(--reg-fg)] sm:text-sm">
+                    {String(i + 1).padStart(2, "0")} · {rule.title}
                   </span>
-                  <span className="reg-copy">{rule.desc}</span>
+                  <span className="reg-copy text-[13px]">{rule.desc}</span>
                 </span>
               </label>
             </li>
@@ -90,4 +93,3 @@ export default function RulesStep({
     </div>
   );
 }
-

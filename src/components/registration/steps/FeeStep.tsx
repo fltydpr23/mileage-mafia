@@ -7,10 +7,6 @@ import { CLUB_SHARE, ENTRY_FEE, POT_SHARE } from "@/lib/registration";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
-function Corner({ className }: { className: string }) {
-  return <span aria-hidden="true" className={`absolute h-3 w-3 border-[var(--reg-accent)] ${className}`} />;
-}
-
 export default function FeeStep({
   name,
   submitting,
@@ -46,21 +42,17 @@ export default function FeeStep({
 
   return (
     <div>
-      <StepHeading eyebrow="04 / Entry fee" focusOnMount={focusOnMount}>
+      <StepHeading eyebrow="04 / Buy-in" focusOnMount={focusOnMount}>
         Entry <span className="reg-accent">fee</span>
       </StepHeading>
 
       <p className="reg-copy mb-8">
-        Pay {inr(ENTRY_FEE)} by UPI to secure your place. Put your name in the payment note so we can match it.
+        Pay {inr(ENTRY_FEE)} via UPI to lock your spot on the 2027 grid. Add your payment note below so we can verify your transfer.
       </p>
 
-      <div className="reg-left mx-auto grid max-w-2xl gap-8 md:grid-cols-[260px_1fr] md:items-center">
-        <div className="relative mx-auto w-full max-w-[260px] p-3">
-          <Corner className="left-0 top-0 border-l-2 border-t-2" />
-          <Corner className="right-0 top-0 border-r-2 border-t-2" />
-          <Corner className="bottom-0 left-0 border-b-2 border-l-2" />
-          <Corner className="bottom-0 right-0 border-b-2 border-r-2" />
-          <div className="bg-white p-3">
+      <div className="reg-left mx-auto grid max-w-2xl gap-8 md:grid-cols-[248px_1fr] md:items-center">
+        <div className="mx-auto w-full max-w-[248px] border border-[var(--reg-field)] bg-[var(--reg-surface)] p-3">
+          <div className="bg-white p-2.5">
             <Image
               src="/gpay-qr-2.jpeg"
               alt="UPI payment QR code for Mileage Mafia"
@@ -70,41 +62,44 @@ export default function FeeStep({
               priority
             />
           </div>
+          <p className="reg-label mt-2.5 text-center text-[10px]">Scan with any UPI app</p>
         </div>
 
         <div className="flex flex-col gap-6">
           <dl>
-            <div className="flex items-baseline justify-between gap-4 py-2 reg-line-b">
+            <div className="flex items-baseline justify-between gap-4 py-2.5 reg-line-b">
               <dt className="reg-label">Prize pot</dt>
-              <dd className="reg-num text-sm font-bold">{inr(POT_SHARE)}</dd>
+              <dd className="reg-num text-sm font-bold text-[var(--reg-fg)]">{inr(POT_SHARE)}</dd>
             </div>
-            <div className="flex items-baseline justify-between gap-4 py-2 reg-line-b">
+            <div className="flex items-baseline justify-between gap-4 py-2.5 reg-line-b">
               <dt className="reg-label">Hosting & upkeep</dt>
-              <dd className="reg-num text-sm font-bold">{inr(CLUB_SHARE)}</dd>
+              <dd className="reg-num text-sm font-bold text-[var(--reg-fg)]">{inr(CLUB_SHARE)}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-4 py-3">
-              <dt className="reg-label">Total due</dt>
-              <dd className="reg-num text-2xl font-bold">{inr(ENTRY_FEE)}</dd>
+              <dt className="reg-label text-[var(--reg-fg)]">Total buy-in</dt>
+              <dd className="reg-num text-2xl font-bold text-[var(--reg-fg)]">{inr(ENTRY_FEE)}</dd>
             </div>
           </dl>
 
           <div>
-            <p className="reg-label mb-2">Payment note</p>
-            <div className="flex items-center gap-3">
-              <code className="reg-num flex-1 break-all border border-[var(--reg-field)] bg-[var(--reg-surface)] px-3 py-3 text-sm">{note}</code>
-              <button type="button" onClick={copy} className="reg-chip">
-                Copy
+            <p className="reg-label mb-2">Required UPI note</p>
+            <div className="flex items-center gap-2.5">
+              <code className="reg-num flex-1 break-all border border-[var(--reg-field)] bg-[var(--reg-surface)] px-3.5 py-3 text-sm text-[var(--reg-fg)]">
+                {note}
+              </code>
+              <button type="button" onClick={copy} className="reg-chip min-h-[46px]">
+                {copied ? "Copied" : "Copy"}
               </button>
             </div>
-            <p role="status" className="reg-label mt-2 min-h-[1.4em] text-[var(--reg-accent)]">
-              {copied ? "Copied" : ""}
-            </p>
           </div>
         </div>
       </div>
 
       {error ? (
-        <p role="alert" className="mx-auto mt-8 max-w-xl border border-[var(--reg-accent)] bg-[var(--reg-surface)] p-4 text-sm font-bold">
+        <p
+          role="alert"
+          className="mx-auto mt-8 max-w-xl border border-[var(--reg-signal)] bg-[var(--reg-surface)] p-4 font-mono text-xs font-semibold text-[var(--reg-fg)]"
+        >
           {error}
         </p>
       ) : null}
@@ -114,10 +109,9 @@ export default function FeeStep({
           Back
         </button>
         <button type="button" onClick={onSubmit} disabled={submitting} className="reg-btn reg-btn-primary">
-          {submitting ? "Saving…" : "Submit entry"}
+          {submitting ? "Recording…" : "Submit entry"}
         </button>
       </div>
     </div>
   );
 }
-

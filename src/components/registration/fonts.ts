@@ -1,29 +1,26 @@
-import { Azeret_Mono, Big_Shoulders, Unbounded } from "next/font/google";
+import { Big_Shoulders, Geist, Geist_Mono } from "next/font/google";
 
-/** Macro display face for architectural step titles (basement.studio neo-brutalist wide grotesk). */
-export const displayFont = Unbounded({
+/** Variable Swiss neo-grotesk (100–900) for tight 900-weight 247/SAYSKY headlines & crisp body copy. */
+export const sansFont = Geist({
   subsets: ["latin"],
-  weight: ["800", "900"],
-  variable: "--font-reg-display",
+  variable: "--font-reg-sans",
   display: "swap",
 });
 
-/** Tall, compressed race-timing & marathon bib numerals. */
+/** Tall, compressed athletic numerals for marathon bibs, countdowns, and target distances. */
 export const numeralFont = Big_Shoulders({
   subsets: ["latin"],
   weight: ["800", "900"],
   variable: "--font-reg-numeral",
   display: "swap",
+  adjustFontFallback: false,
 });
 
-/** Industrial punch-card monospace for telemetry labels, inputs, and rules. */
-export const monoFont = Azeret_Mono({
+/** Utilitarian garment-label monospace strictly for telemetry tags, splits, dates, and times. */
+export const monoFont = Geist_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-reg-mono",
   display: "swap",
 });
 
-export const regFontVariables = `${displayFont.variable} ${numeralFont.variable} ${monoFont.variable}`;
-
-
+export const regFontVariables = `${sansFont.variable} ${numeralFont.variable} ${monoFont.variable}`;

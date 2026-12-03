@@ -6,137 +6,164 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface PotBreakdownModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    globalStats: {
-        totalPot: number;
-        oathPot: number;
-        penaltyFund: number;
-        zeroKmFinesTotal?: number;
-    };
+  isOpen: boolean;
+  onClose: () => void;
+  globalStats: {
+    totalRunners?: number;
+    totalPot: number;
+    oathPot: number;
+    penaltyFund: number;
+    zeroKmFinesTotal?: number;
+    bountiesEarnedTotal?: number;
+  };
 }
 
-export default function PotBreakdownModal({ isOpen, onClose, globalStats }: PotBreakdownModalProps) {
-    const [mounted, setMounted] = useState(false);
+export default function PotBreakdownModal({
+  isOpen,
+  onClose,
+  globalStats,
+}: PotBreakdownModalProps) {
+  const [mounted, setMounted] = useState(false);
 
-    useEffect(() => {
-        setMounted(true);
-    }, []);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-    if (!mounted) return null;
+  if (!mounted) return null;
 
-    const zeroKmFines = globalStats.zeroKmFinesTotal ?? 19500;
-    const briberyPenalties = 1000;
-    const oathPot = globalStats.oathPot ?? 12000;
-    const totalPot = globalStats.totalPot ?? (oathPot + zeroKmFines + briberyPenalties);
+  const zeroKmFines = globalStats.zeroKmFinesTotal ?? 0;
+  const briberyPenalties = 1000;
+  const oathPot = globalStats.oathPot ?? 0;
+  const bountiesCredited = globalStats.bountiesEarnedTotal ?? 0;
+  const totalPot = globalStats.totalPot ?? oathPot + zeroKmFines + briberyPenalties;
+  const runnerCount = globalStats.totalRunners ?? Math.round(oathPot / 1000);
 
-    return createPortal(
-        <AnimatePresence>
-            {isOpen && (
-                <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 pointer-events-auto">
-                    {/* Backdrop */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        onClick={onClose}
-                        className="absolute inset-0 bg-black/80 backdrop-blur-xl"
-                    />
+  return createPortal(
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 pointer-events-auto">
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="absolute inset-0 bg-black/80 backdrop-blur-xl"
+          />
 
-                    {/* Popover Card */}
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.9, y: 15 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9, y: 15 }}
-                        transition={{ type: "spring", stiffness: 350, damping: 28 }}
-                        className="relative w-full max-w-sm bg-[#0c0c0e] border border-white/15 rounded-3xl p-6 shadow-2xl overflow-hidden"
-                    >
-                        {/* Subtle Glow */}
-                        <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-                        <div className="absolute bottom-0 left-0 w-32 h-32 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
-
-                        {/* Modal Header */}
-                        <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                            <div>
-                                <div className="text-[10px] font-mono text-amber-400 font-bold uppercase tracking-widest">SYNDICATE TREASURY</div>
-                                <h3 className="text-xl font-black text-white font-mono mt-0.5">Pot Breakdown</h3>
-                            </div>
-                            <button
-                                onClick={onClose}
-                                className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-zinc-300 hover:text-white font-mono font-bold transition-colors"
-                            >
-                                ✕
-                            </button>
-                        </div>
-
-                        {/* Total Highlight */}
-                        <div className="my-5 p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-red-500/5 to-transparent border border-amber-500/20 flex items-center justify-between">
-                            <div>
-                                <div className="text-[9px] font-mono text-zinc-400 uppercase tracking-widest">Total Prize Pool</div>
-                                <div className="text-2xl font-black font-mono text-amber-400 mt-0.5">
-                                    ₹{totalPot.toLocaleString()}
-                                </div>
-                            </div>
-                            <div className="text-2xl">💰</div>
-                        </div>
-
-                        {/* Splits List */}
-                        <div className="space-y-3">
-                            <div className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/5">
-                                <div className="flex items-center gap-2.5">
-                                    <span className="text-base">🛡️</span>
-                                    <div>
-                                        <div className="text-xs font-mono font-bold text-white">Oath Fund</div>
-                                        <div className="text-[9px] font-mono text-zinc-400">₹1,000 × 12 Runners</div>
-                                    </div>
-                                </div>
-                                <div className="text-sm font-black font-mono text-emerald-400">
-                                    ₹{oathPot.toLocaleString()}
-                                </div>
-                            </div>
-
-                            <div className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/5">
-                                <div className="flex items-center gap-2.5">
-                                    <span className="text-base">⚠️</span>
-                                    <div>
-                                        <div className="text-xs font-mono font-bold text-white">Zero-KM Fines</div>
-                                        <div className="text-[9px] font-mono text-zinc-400">2+ B2B zero weeks</div>
-                                    </div>
-                                </div>
-                                <div className="text-sm font-black font-mono text-red-400">
-                                    ₹{zeroKmFines.toLocaleString()}
-                                </div>
-                            </div>
-
-                            <div className="flex items-center justify-between p-3 rounded-xl bg-white/[0.03] border border-white/5">
-                                <div className="flex items-center gap-2.5">
-                                    <span className="text-base">🚨</span>
-                                    <div>
-                                        <div className="text-xs font-mono font-bold text-white">Disorderly Conduct</div>
-                                        <div className="text-[9px] font-mono text-zinc-400">Bribery Penalties</div>
-                                    </div>
-                                </div>
-                                <div className="text-sm font-black font-mono text-amber-400">
-                                    ₹{briberyPenalties.toLocaleString()}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* CTA Link */}
-                        <div className="mt-6 pt-4 border-t border-white/10">
-                            <Link
-                                href="/pot"
-                                onClick={onClose}
-                                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-mono font-black text-xs tracking-widest uppercase transition-all shadow-lg shadow-amber-500/20 active:scale-[0.98]"
-                            >
-                                <span>VIEW ITEMIZATION LEDGER</span>
-                                <span>→</span>
-                            </Link>
-                        </div>
-                    </motion.div>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94, y: 12 }}
+            transition={{ type: "spring", stiffness: 320, damping: 26 }}
+            className="relative w-full max-w-sm bg-[#0b0b0c] border border-white/10 rounded-2xl p-6 shadow-2xl overflow-hidden text-white"
+          >
+            {/* Header */}
+            <div className="flex items-start justify-between pb-4 border-b border-white/[0.07]">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                  <span className="text-[9.5px] font-black uppercase tracking-[0.22em] text-cyan-400">
+                    Syndicate Treasury
+                  </span>
                 </div>
-            )}
-        </AnimatePresence>,
-        document.body
-    );
+                <h3 className="text-2xl font-black uppercase tracking-tight text-white mt-1">
+                  Pot Breakdown
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Hero Total */}
+            <div className="my-5 p-4 rounded-xl bg-amber-900/15 border border-amber-500/25 flex items-center justify-between">
+              <div>
+                <div className="text-[9.5px] font-black text-amber-200/80 uppercase tracking-[0.2em]">
+                  Total Prize Pool
+                </div>
+                <div className="text-3xl font-black tracking-tight tabular-nums text-amber-200 mt-0.5">
+                  ₹{totalPot.toLocaleString("en-IN")}
+                </div>
+              </div>
+            </div>
+
+            {/* Breakdown Tiles */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-black/40 border border-white/5">
+                <div>
+                  <div className="text-xs font-black uppercase tracking-wider text-white">
+                    Base Finisher Pot
+                  </div>
+                  <div className="text-[10px] font-mono text-neutral-500 mt-0.5">
+                    ₹1,000 × {runnerCount} runners · Open to both leagues
+                  </div>
+                </div>
+                <div className="text-sm font-black tabular-nums text-emerald-200">
+                  ₹{oathPot.toLocaleString("en-IN")}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-black/40 border border-white/5">
+                <div>
+                  <div className="text-xs font-black uppercase tracking-wider text-white">
+                    Audit Day Fines
+                  </div>
+                  <div className="text-[10px] font-mono text-neutral-500 mt-0.5">
+                    B2B 0-km &amp; Relegation penalties
+                  </div>
+                </div>
+                <div className="text-sm font-black tabular-nums text-rose-200">
+                  ₹{zeroKmFines.toLocaleString("en-IN")}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-black/40 border border-white/5">
+                <div>
+                  <div className="text-xs font-black uppercase tracking-wider text-white">
+                    Streak Bounties
+                  </div>
+                  <div className="text-[10px] font-mono text-neutral-500 mt-0.5">
+                    Auto-credited from Penalty Pool
+                  </div>
+                </div>
+                <div className="text-sm font-black tabular-nums text-cyan-200">
+                  −₹{bountiesCredited.toLocaleString("en-IN")}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between p-3.5 rounded-xl bg-black/40 border border-white/5">
+                <div>
+                  <div className="text-xs font-black uppercase tracking-wider text-white">
+                    Disorderly Conduct
+                  </div>
+                  <div className="text-[10px] font-mono text-neutral-500 mt-0.5">
+                    Enforced syndicate penalties
+                  </div>
+                </div>
+                <div className="text-sm font-black tabular-nums text-amber-200">
+                  ₹{briberyPenalties.toLocaleString("en-IN")}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-white/[0.07]">
+              <Link
+                href="/pot"
+                onClick={onClose}
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-white hover:bg-neutral-200 text-neutral-950 font-black text-[11px] tracking-[0.16em] uppercase transition-colors"
+              >
+                <span>Open Full Treasury Dossier</span>
+                <span>→</span>
+              </Link>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body
+  );
 }

@@ -9,19 +9,9 @@ import { Environment, Tube, Float } from "@react-three/drei";
 import * as THREE from "three";
 import { useAudio } from "@/components/AudioProvider";
 import InfiniteNightTrack from "./InfiniteNightTrack";
+import RadioWheel, { WHEEL_OPTIONS } from "./RadioWheel";
 
 const dotGothic = DotGothic16({ subsets: ["latin"], weight: "400" });
-
-const RUNNER_NAMES = [
-    "Adhi", "Loaf", "SD", "Raja", "Kushal",
-    "Sanjay", "Sai", "Bhat", "Kumar", "Boba", "Rishi",
-];
-
-const RADIO_STATIONS = [
-    { id: "techno", label: "TECHNO BNKR" },
-    { id: "tamil", label: "TAMIL HEAT" },
-    { id: "hiphop", label: "BEAST MODE HIP HOP" },
-];
 
 function clsx(...xs: Array<string | false | null | undefined>) {
     return xs.filter(Boolean).join(" ");
@@ -45,23 +35,8 @@ export default function UnifiedGateway() {
     const [stamping, setStamping] = useState(false);
     const [flashing, setFlashing] = useState(false);
 
-    // Flow State
-    const [runnerIdx, setRunnerIdx] = useState(0);
+    // Flow State (0: Password, 3: Audio Wheel, 4: Booting)
     const [stationIdx, setStationIdx] = useState(0);
-    const [runner, setRunner] = useState("");
-
-    const scrollRef = useRef<HTMLDivElement>(null);
-
-    // Keep active item in view (for keyboards or external scroll)
-    useEffect(() => {
-        if (!scrollRef.current) return;
-        if (step === 1 || step === 3) {
-            const activeItem = scrollRef.current.children[step === 1 ? runnerIdx : stationIdx] as HTMLElement;
-            if (activeItem) {
-                activeItem.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-            }
-        }
-    }, [runnerIdx, stationIdx, step]);
 
     useEffect(() => {
         if (step === 0 && pwRef.current) {
@@ -74,16 +49,13 @@ export default function UnifiedGateway() {
         if (searchParams.get("success") === "1") {
             const runnerParam = searchParams.get("runner");
             if (runnerParam) {
-                setRunner(runnerParam);
                 try {
                     localStorage.setItem("mm_runner_name", runnerParam);
                     sessionStorage.setItem("mm_pw_ok", "1");
                     localStorage.setItem("mm_initiation_done", "1");
                 } catch {}
             }
-            // Wipe the search params from URL so refreshing doesn't loop us
             window.history.replaceState({}, "", "/");
-            // Jump straight to the dashboard; initiation is complete
             router.push("/leaderboard");
         }
     }, [searchParams, router]);
@@ -120,11 +92,11 @@ export default function UnifiedGateway() {
             }
 
             try { sessionStorage.setItem("mm_pw_ok", "1"); } catch {}
-            // Stamp ceremony before proceeding
+            // Stamp ceremony before proceeding straight to radio selection
             setStamping(true);
             setTimeout(() => {
                 setStamping(false);
-                setStep(1);
+                setStep(3);
             }, 900);
         } finally {
             setSubmitting(false);
@@ -132,42 +104,30 @@ export default function UnifiedGateway() {
     };
 
     const handleKeyNav = (e: React.KeyboardEvent) => {
-        if (step === 1) {
-            if (e.key === "ArrowUp") setRunnerIdx(p => (p > 0 ? p - 1 : RUNNER_NAMES.length - 1));
-            if (e.key === "ArrowDown") setRunnerIdx(p => (p < RUNNER_NAMES.length - 1 ? p + 1 : 0));
-            if (e.key === "Enter") {
-                setRunner(RUNNER_NAMES[runnerIdx]);
-                localStorage.setItem("mm_runner_name", RUNNER_NAMES[runnerIdx]);
-                setStep(2);
-            }
-        } else if (step === 3) {
-            if (e.key === "ArrowUp") setStationIdx(p => (p > 0 ? p - 1 : RADIO_STATIONS.length - 1));
-            if (e.key === "ArrowDown") setStationIdx(p => (p < RADIO_STATIONS.length - 1 ? p + 1 : 0));
-            if (e.key === "Enter") handleRadioSelect();
+        if (step === 3) {
+            if (e.key === "ArrowUp") setStationIdx(0);
+            if (e.key === "ArrowRight") setStationIdx(1);
+            if (e.key === "ArrowDown") setStationIdx(2);
+            if (e.key === "ArrowLeft") setStationIdx(3);
+            if (e.key === "Enter") handleRadioSelect(stationIdx);
         }
     };
 
-    const handleStravaSelect = (connect: boolean) => {
-        if (connect && runner) {
-            window.location.href = `/api/strava/runner-connect?runner=${encodeURIComponent(runner)}&returnTo=landing`;
-        } else {
-            setStep(3); // Skip straight to radio
-        }
-    };
-
-    const handleRadioSelect = () => {
-        const stationId = RADIO_STATIONS[stationIdx].id as import("@/components/AudioProvider").StationId;
-        localStorage.setItem("mm_radio_station", stationId);
+    const handleRadioSelect = (index: number = stationIdx) => {
+        const chosen = WHEEL_OPTIONS[index] ?? WHEEL_OPTIONS[0];
         localStorage.setItem("mm_initiation_done", "1");
         setStep(4);
-        startStation(stationId).catch(() => {});
+        if (chosen.id !== "off") {
+            localStorage.setItem("mm_radio_station", chosen.id);
+            startStation(chosen.id).catch(() => {});
+        }
         setTimeout(() => {
             router.push("/leaderboard");
-        }, 1500);
+        }, 1200);
     };
 
     return (
-        <main className="relative w-full min-h-[100dvh] bg-[#050505] overflow-hidden flex items-center justify-center font-mono select-none" onKeyDown={handleKeyNav} tabIndex={0}>
+        <main className="relative w-full min-h-[100dvh] bg-[#050505] overflow-hidden flex items-center justify-center px-3 sm:px-4 font-mono select-none" onKeyDown={handleKeyNav} tabIndex={0}>
             {/* 3D Background */}
             <InfiniteNightTrack />
 
@@ -185,7 +145,7 @@ export default function UnifiedGateway() {
                     "relative z-20 w-full",
                     step === 0
                         ? "max-w-[540px]"
-                        : "max-w-[500px] bg-neutral-950/80 backdrop-blur-xl border border-white/10 p-8 shadow-[0_0_50px_rgba(220,38,38,0.05)]"
+                        : "max-w-[500px] bg-neutral-950/80 backdrop-blur-xl border border-white/10 p-5 sm:p-8 shadow-[0_0_50px_rgba(220,38,38,0.05)]"
                 )}
             >
                 {/* Header Sequence — hidden on step 0 (The Door uses full-bleed) */}
@@ -295,88 +255,24 @@ export default function UnifiedGateway() {
                             </motion.div>
                         )}
 
-                        {/* STEP 1: ALIAS IDENTIFICATION */}
-                        {step === 1 && (
-                            <motion.div
-                                key="alias"
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: 20 }}
-                                className="flex flex-col h-full gap-4"
-                            >
-                                <div className="text-[10px] text-zinc-500 tracking-[0.2em] uppercase font-bold text-center border-b border-white/10 pb-2">Select Operative Alias</div>
-                                <div ref={scrollRef} className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-4 pt-2 -mx-4 px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-                                    {RUNNER_NAMES.map((name, i) => (
-                                        <motion.button 
-                                            key={name} 
-                                            whileTap={{ scale: 0.95 }}
-                                            onClick={() => { setRunnerIdx(i); setRunner(name); localStorage.setItem("mm_runner_name", name); setStep(2); }}
-                                            className={clsx(
-                                                "shrink-0 w-28 py-4 border uppercase transition-all flex flex-col justify-center items-center rounded-md snap-center",
-                                                i === runnerIdx 
-                                                    ? "bg-red-600 border-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.4)] relative z-10" 
-                                                    : "bg-black/50 border-white/5 text-zinc-500 active:bg-white/10"
-                                            )}
-                                        >
-                                            <span className="text-xs font-bold tracking-[0.15em]">{name}</span>
-                                        </motion.button>
-                                    ))}
-                                </div>
-                                <div className="text-[8px] text-zinc-600 text-center uppercase tracking-widest pt-1">Swipe & select to proceed</div>
-                            </motion.div>
-                        )}
-
-                        {/* STEP 2: STRAVA UPLINK */}
-                        {step === 2 && (
-                            <motion.div
-                                key="strava"
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: 20 }}
-                                className="flex flex-col justify-center items-center h-[200px] gap-6 text-center"
-                            >
-                                <div className="space-y-2">
-                                    <div className="text-sm font-bold text-red-500 tracking-widest uppercase animate-pulse">Telemetry Required</div>
-                                    <div className="text-xs text-zinc-400 tracking-widest uppercase leading-loose max-w-[300px]">Link Strava to sync mileage data with the syndicate network.</div>
-                                </div>
-                                <div className="flex gap-4 w-full justify-center">
-                                    <button onClick={() => handleStravaSelect(false)} className="px-6 py-2 border border-neutral-700 text-zinc-400 text-xs tracking-widest hover:bg-neutral-800 transition-colors uppercase">Skip</button>
-                                    <button onClick={() => handleStravaSelect(true)} className="px-6 py-2 bg-red-600 text-white font-bold text-xs tracking-widest hover:bg-red-500 transition-colors uppercase">Connect</button>
-                                </div>
-                            </motion.div>
-                        )}
-
-                        {/* STEP 3: AUDIO PROTOCOL */}
+                        {/* STEP 3: GTA-STYLE RADIAL RADIO WHEEL */}
                         {step === 3 && (
                             <motion.div
                                 key="audio"
-                                initial={{ opacity: 0, x: -20 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                exit={{ opacity: 0, x: 20 }}
-                                className="flex flex-col h-full gap-4"
+                                initial={{ opacity: 0, scale: 0.94 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.96 }}
+                                transition={{ duration: 0.25 }}
+                                className="flex flex-col items-center gap-3"
                             >
-                                <div className="text-[10px] text-zinc-500 tracking-[0.2em] uppercase font-bold text-center border-b border-white/10 pb-2">Select Audio Protocol</div>
-                                <div ref={scrollRef} className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4 pt-2 -mx-4 px-4 sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-                                    {RADIO_STATIONS.map((s, i) => (
-                                        <motion.button 
-                                            key={s.id} 
-                                            whileTap={{ scale: 0.95 }}
-                                            onClick={() => { setStationIdx(i); handleRadioSelect(); }}
-                                            className={clsx(
-                                                "shrink-0 w-40 h-24 border transition-all flex flex-col justify-center items-center rounded-lg snap-center",
-                                                i === stationIdx 
-                                                    ? "bg-cyan-900/40 border-cyan-400 text-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.3)] relative z-10" 
-                                                    : "bg-black/50 border-white/5 text-zinc-500 active:bg-white/10"
-                                            )}
-                                        >
-                                            <span className={clsx("text-xl mb-1", i === stationIdx ? "opacity-100" : "opacity-50")}>
-                                                {s.id === 'techno' ? '🔊' : s.id === 'tamil' ? '🔥' : '💥'}
-                                            </span>
-                                            <span className="text-[10px] font-bold tracking-[0.15em] uppercase text-center px-2">{s.label}</span>
-                                        </motion.button>
-                                    ))}
+                                <div className="w-full text-[10px] text-zinc-500 tracking-[0.25em] uppercase font-bold text-center border-b border-white/10 pb-2">
+                                    Select Radio Station
                                 </div>
-                                <div className="text-[8px] text-zinc-600 text-center uppercase tracking-widest pt-1">Swipe & select to proceed</div>
+                                <RadioWheel
+                                    selectedIndex={stationIdx}
+                                    onSelectIndex={setStationIdx}
+                                    onConfirm={handleRadioSelect}
+                                />
                             </motion.div>
                         )}
 

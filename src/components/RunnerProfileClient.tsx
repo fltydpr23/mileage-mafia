@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { motion, useInView } from "framer-motion";
 import ProgressRing from "@/components/ProgressRing";
 import WeeklyBars from "@/components/WeeklyBars";
@@ -9,6 +10,7 @@ import ActivityMatrix from "@/components/ActivityMatrix";
 import PaceScatterMap from "@/components/PaceScatterMap";
 import HRCybernetics from "@/components/HRCybernetics";
 import NowPlaying from "@/components/NowPlaying";
+import ShareButton from "@/components/ShareButton";
 
 // ─── Utils ───────────────────────────────────────────────────────────────────
 function fmtKm(n: number) {
@@ -160,6 +162,7 @@ export default function RunnerProfileClient({
     summaryStats,
     zeroWeeks,
     mafiaFine,
+    challengeSummary,
     serverTime,
 }: any) {
 
@@ -213,11 +216,11 @@ export default function RunnerProfileClient({
                 variants={stagger}
                 initial="hidden"
                 animate="show"
-                className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-20 space-y-6"
+                className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-[calc(6rem+env(safe-area-inset-bottom))] space-y-6"
             >
                 {/* ── HEADER ─────────────────────────────────────────────────── */}
-                <motion.header variants={fadeUp} className="flex items-start justify-between gap-4">
-                    <div className="space-y-1.5">
+                <motion.header variants={fadeUp} className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                    <div className="space-y-1.5 min-w-0">
                         <div className="flex items-center gap-2">
                             <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
                             <span className="text-[9px] font-black uppercase tracking-[0.25em] text-cyan-400">Runner Dossier</span>
@@ -264,8 +267,20 @@ export default function RunnerProfileClient({
                         </div>
                     </div>
 
-                    {/* Right: Rank */}
-                    <div className="flex flex-col items-end gap-4 shrink-0">
+                    {/* Right: Share + Back link + Rank */}
+                    <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-3 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t border-white/5 sm:border-t-0">
+                        <div className="flex items-center gap-2">
+                            <ShareButton
+                                title={`${runner.name} · Mileage Mafia Dossier`}
+                                text={`${runner.name} — ${fmtKm(runner.yearlyKm)} km (${runner.completion.toFixed(1)}% of ${fmtKm(annualTarget)} km) · Rank #${runner.rank || "—"}`}
+                            />
+                            <Link
+                                href="/leaderboard"
+                                className="px-3.5 py-1.5 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-[10px] font-black uppercase tracking-[0.18em] text-neutral-300 hover:text-white transition-colors"
+                            >
+                                ← Standings
+                            </Link>
+                        </div>
                         <div className="text-right">
                             <div className="text-[9px] font-black text-neutral-500 uppercase tracking-widest mb-0.5">Syndicate Rank</div>
                             <div className="text-4xl font-black tabular-nums">{String(runner.rank || "—").padStart(2, "0")}</div>
@@ -411,6 +426,70 @@ export default function RunnerProfileClient({
                         />
                     </div>
                 </motion.section>
+
+                {/* ── BADGES & BOUNTIES SHELF ────────────────────────────────── */}
+                {challengeSummary && (
+                    <motion.section variants={fadeUp} className="space-y-3">
+                        <SectionLabel>Badges &amp; Bounties · Account Wallet</SectionLabel>
+                        <div className="rounded-xl bg-black/30 border border-white/5 p-5 space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-4">
+                                <div className="flex flex-wrap items-center gap-6">
+                                    <div>
+                                        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">Net Wallet</div>
+                                        <div className={`text-2xl font-black tabular-nums ${challengeSummary.netWalletInr >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
+                                            {challengeSummary.netWalletInr >= 0 ? "+" : "−"}₹{Math.abs(challengeSummary.netWalletInr).toLocaleString("en-IN")}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">Bounties Earned</div>
+                                        <div className="text-lg font-black tabular-nums text-white">
+                                            +₹{challengeSummary.totalCashEarnedInr.toLocaleString("en-IN")}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">Challenge SP</div>
+                                        <div className="text-lg font-black tabular-nums text-cyan-400">
+                                            +{challengeSummary.totalBonusPoints} pts
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">Target Streak</div>
+                                        <div className="text-lg font-black tabular-nums text-white">
+                                            {challengeSummary.currentTargetStreak} wks
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <Link
+                                    href="/challenges"
+                                    className="px-3.5 py-1.5 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-[10px] font-black uppercase tracking-[0.16em] text-cyan-400 hover:text-cyan-300 transition-colors"
+                                >
+                                    All Challenges →
+                                </Link>
+                            </div>
+
+                            {challengeSummary.unlocked?.length > 0 ? (
+                                <div className="flex flex-wrap gap-2 pt-2 border-t border-white/5">
+                                    {challengeSummary.unlocked.map((u: any, i: number) => (
+                                        <div
+                                            key={`${u.challengeId}-${i}`}
+                                            title={u.detail}
+                                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/50 border border-emerald-700/35 text-[10px] font-black uppercase tracking-wider text-emerald-200"
+                                        >
+                                            <span>{u.badgeLabel}</span>
+                                            {u.cashInr > 0 && <span className="text-white/80">₹{u.cashInr}</span>}
+                                            {u.splitPoints > 0 && <span className="text-cyan-300">+{u.splitPoints} SP</span>}
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-xs text-neutral-500 font-mono pt-1">
+                                    No badges unlocked yet — hit your weekly target 2 weeks in a row to claim Double Tap (+₹100).
+                                </p>
+                            )}
+                        </div>
+                    </motion.section>
+                )}
 
                 {/* ── SEASON TIMELINE ────────────────────────────────────────── */}
                 <motion.section variants={fadeUp}

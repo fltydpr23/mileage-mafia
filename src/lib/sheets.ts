@@ -282,7 +282,7 @@ export async function ensureSheetTab(tabName: string, headers: string[]) {
 
   const json = await checkRes.json();
   const existingHeaders = json.values?.[0];
-  if (!existingHeaders || existingHeaders.length === 0) {
+  if (!existingHeaders || existingHeaders.length < headers.length) {
     await writeSheet(`${tabName}!A1`, [headers]);
   }
 }

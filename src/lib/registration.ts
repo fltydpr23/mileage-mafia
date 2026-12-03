@@ -1,6 +1,7 @@
 /**
- * Single source of truth for 2027 registration: cutoff, fees, and rules.
- * Used by the page, the countdown, and the API route so they can't drift.
+ * Single source of truth for 2027 registration, two-tier league parameters,
+ * fines, audit dates, and club rules.
+ * Consumed by onboarding, waiting room, /rules, /pot, and the league engine.
  */
 
 export const REGISTRATION_CLOSES_AT = "2027-01-08T23:59:59+05:30";
@@ -11,6 +12,15 @@ export const POT_SHARE = 1000;
 export const CLUB_SHARE = 299;
 export const MIN_PLEDGE_KM = 800;
 export const MAX_PLEDGE_KM = 10000;
+
+// 2027 Two-Tier League & Penalty Economy Constants
+export const LEAGUE_1_SIZE = 6;
+export const WEEKLY_BONUS_POINTS = 10;
+export const LEAGUE_1_BONUS_FLOOR_KM = 22;
+export const ZERO_WEEK_FINE = 250;
+export const RELEGATION_FINE = 250;
+export const PODIUM_BONUSES = [5000, 3000, 2000] as const;
+export const AUDIT_DATES = ["30 Apr", "31 Aug", "31 Dec"] as const;
 
 export type RegistrationStatus = "open" | "closing-soon" | "closed";
 
@@ -37,6 +47,125 @@ export function formatClosingDate() {
   return "8 January 2027, 11:59 pm IST";
 }
 
+export type DobValidation =
+  | { ok: true; iso: string }
+  | { ok: false; error: string };
+
+/**
+ * Validates a runner's Date of Birth ("YYYY-MM-DD" or "DD/MM/YYYY") and
+ * normalizes to ISO "YYYY-MM-DD". Enforces real calendar dates and a sensible
+ * age range (13–90 years as of the 2027 season start).
+ */
+export function validateDob(raw: unknown): DobValidation {
+  const s = String(raw ?? "").trim();
+  if (!s) {
+    return { ok: false, error: "Enter your date of birth." };
+  }
+
+  let year = 0;
+  let month = 0;
+  let day = 0;
+
+  const isoMatch = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const dmyMatch = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+
+  if (isoMatch) {
+    year = Number(isoMatch[1]);
+    month = Number(isoMatch[2]);
+    day = Number(isoMatch[3]);
+  } else if (dmyMatch) {
+    day = Number(dmyMatch[1]);
+    month = Number(dmyMatch[2]);
+    year = Number(dmyMatch[3]);
+  } else {
+    return { ok: false, error: "Enter a complete date of birth (DD / MM / YYYY)." };
+  }
+
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return { ok: false, error: "Enter a valid calendar date." };
+  }
+
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (
+    d.getUTCFullYear() !== year ||
+    d.getUTCMonth() !== month - 1 ||
+    d.getUTCDate() !== day
+  ) {
+    return { ok: false, error: "That calendar date does not exist." };
+  }
+
+  const minBirthDate = Date.UTC(1937, 0, 1);
+  const maxBirthDate = Date.UTC(2014, 0, 1); // At least 13 by Jan 1, 2027
+  if (d.getTime() < minBirthDate || d.getTime() > maxBirthDate) {
+    return { ok: false, error: "Enter a birth year between 1937 and 2013." };
+  }
+
+  const iso = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return { ok: true, iso };
+}
+
+export type PbValidation =
+  | { ok: true; formatted: string | null }
+  | { ok: false; error: string };
+
+/**
+ * Validates an optional 2026 5K or 10K PB string ("MM:SS" or "H:MM:SS").
+ * Blank strings return `{ ok: true, formatted: null }`.
+ */
+export function validatePbTime(raw: unknown, distance: "5k" | "10k"): PbValidation {
+  const s = String(raw ?? "").trim();
+  if (!s || s === "—" || s === "-") {
+    return { ok: true, formatted: null };
+  }
+
+  const mmss = s.match(/^(\d{1,3}):([0-5]\d)$/);
+  const hmmss = s.match(/^(\d):([0-5]\d):([0-5]\d)$/);
+
+  let totalSec = 0;
+  let formatted = "";
+
+  if (mmss) {
+    const mins = Number(mmss[1]);
+    const secs = Number(mmss[2]);
+    totalSec = mins * 60 + secs;
+    if (mins >= 60) {
+      const h = Math.floor(mins / 60);
+      const remM = mins % 60;
+      formatted = `${h}:${String(remM).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    } else {
+      formatted = `${mins}:${String(secs).padStart(2, "0")}`;
+    }
+  } else if (hmmss) {
+    const hrs = Number(hmmss[1]);
+    const mins = Number(hmmss[2]);
+    const secs = Number(hmmss[3]);
+    totalSec = hrs * 3600 + mins * 60 + secs;
+    formatted = hrs > 0
+      ? `${hrs}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`
+      : `${mins}:${String(secs).padStart(2, "0")}`;
+  } else {
+    return {
+      ok: false,
+      error:
+        distance === "5k"
+          ? "Enter 2026 5K PB as MM:SS (e.g. 24:30), or leave blank."
+          : "Enter 2026 10K PB as MM:SS or H:MM:SS (e.g. 51:00 or 1:04:30), or leave blank.",
+    };
+  }
+
+  if (distance === "5k") {
+    if (totalSec < 12 * 60 + 30 || totalSec > 60 * 60) {
+      return { ok: false, error: "2026 5K PB must be between 12:30 and 60:00." };
+    }
+  } else {
+    if (totalSec < 26 * 60 || totalSec > 2 * 3600) {
+      return { ok: false, error: "2026 10K PB must be between 26:00 and 2:00:00." };
+    }
+  }
+
+  return { ok: true, formatted };
+}
+
 export type RuleItem = {
   category: string;
   title: string;
@@ -48,12 +177,12 @@ export const RULES: RuleItem[] = [
   {
     category: "Activity & Tracking",
     title: "Strava only",
-    desc: "If a run isn't logged on Strava, it doesn't count. No manual entries or untracked kilometers.",
+    desc: "Runs must be recorded and synced on Strava before Sunday 11:59 pm IST to count for that week. No manual entries or late-week ambushes.",
   },
   {
     category: "Activity & Tracking",
     title: "Running only",
-    desc: "Cycling, football, and gym sessions don't count toward your mileage. Only runs and trail runs count.",
+    desc: "Cycling, football, walks, and gym sessions don't count toward your mileage. Only runs and trail runs count.",
   },
   {
     category: "Activity & Tracking",
@@ -61,45 +190,51 @@ export const RULES: RuleItem[] = [
     desc: "Flat runs slower than 9:15/km won't count. For runs with ≥ 350m elevation gain or designated trail runs, the pace cutoff is relaxed to 12:00/km.",
   },
 
-  // II. Registration & Commitment
+  // II. Two-League Format & 4-Month Splits
   {
-    category: "Registration & Commitment",
-    title: "Registration window",
-    desc: `Entries close on ${formatClosingDate()}. You can adjust your yearly target anytime until this cutoff. After the window closes, no new entries or target changes are accepted.`,
+    category: "Two-League Format & Splits",
+    title: "Premier League & Challengers",
+    desc: "The 2026 Top 6 start in the Premier League (strictly 6 seats all year). Returning #7+ veterans and all 2027 debutants start in Challengers.",
   },
   {
-    category: "Registration & Commitment",
-    title: "Target is locked",
-    desc: "Your target is locked once registration closes on 8 January 2027. You can't lower it mid-season to avoid penalties.",
+    category: "Two-League Format & Splits",
+    title: "Hybrid Split Points",
+    desc: `Across three 4-month splits (Jan–Apr, May–Aug, Sep–Dec), every valid km earns 1 pt, plus +${WEEKLY_BONUS_POINTS} bonus pts each week you hit your weekly target (${LEAGUE_1_BONUS_FLOOR_KM} km/wk minimum floor in Premier League).`,
   },
   {
-    category: "Registration & Commitment",
-    title: "Full-year commitment",
-    desc: "Once you're in for 2027, you're in for all 52 weeks.",
+    category: "Two-League Format & Splits",
+    title: "Relegation & Playoff Week",
+    desc: "Every 4 months, #6 in the Premier League is automatically relegated and #1 in Challengers is promoted. #5 in Premier League faces #2 in Challengers in a 1-week sudden-death km shootout.",
   },
 
-  // III. Buy-In, Fines & Prize Pot
+  // III. Registration & Commitment
+  {
+    category: "Registration & Commitment",
+    title: "Locked 52-week target",
+    desc: `Entries close on ${formatClosingDate()}. Once registration closes, your yearly target (min ${MIN_PLEDGE_KM} km) is locked for all 52 weeks and cannot be lowered mid-season.`,
+  },
+
+  // IV. Buy-In, Fines & Prize Pot
   {
     category: "Buy-In, Fines & Prize Pot",
     title: "The entry fee",
-    desc: "Joining for the year is a one-time ₹1,299 buy-in. ₹1,000 goes directly into the prize pot, and ₹299 covers domain hosting and site upkeep.",
+    desc: `Joining for 2027 is a one-time ₹${ENTRY_FEE.toLocaleString("en-IN")} buy-in: ₹${POT_SHARE.toLocaleString("en-IN")} goes straight into the base finisher pot, and ₹${CLUB_SHARE} covers domain hosting and site upkeep.`,
   },
   {
     category: "Buy-In, Fines & Prize Pot",
-    title: "No back-to-back zero weeks",
-    desc: "Missing a week happens. Missing two in a row incurs a ₹500 fine, settled at the end of each quarter (March 31, June 30, September 30, and December 31) into the penalty pool.",
+    title: "₹250 fines & Audit Days",
+    desc: `Logging two consecutive 0 km weeks triggers a ₹${ZERO_WEEK_FINE} fine, and getting relegated from the Premier League triggers a ₹${RELEGATION_FINE} relegation fine + Badge of Shame — settled on Audit Days (Apr 30, Aug 31, and Dec 31).`,
   },
   {
     category: "Buy-In, Fines & Prize Pot",
-    title: "Splitting the pot",
-    desc: "All runners who hit their target split the base entry pot equally. The penalty pool funds year-end podium bonuses (₹5k for 1st, ₹3k for 2nd, ₹2k for 3rd) and in-season streak challenges.",
+    title: "Base pot & Premier League podium",
+    desc: "Every runner in either league who reaches 100% of their yearly target splits the base pot equally. Year-end podium bonuses (₹5k / ₹3k / ₹2k, ranked by full-year target %) are reserved strictly for runners finishing Split 3 in the Premier League.",
   },
 
-  // IV. Governance
+  // V. Governance
   {
     category: "Governance",
     title: "Group votes",
-    desc: "If a grey area or rule question comes up during the year, we put it to a group vote and go with the majority.",
+    desc: "If a grey area, disputed run, or rule question comes up during the year, we put it to a group vote and go with the majority.",
   },
 ];
-

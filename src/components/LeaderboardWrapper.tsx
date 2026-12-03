@@ -2,29 +2,25 @@
 
 import React from "react";
 import HubClient from "./HubClient";
-
-interface Runner {
-    name: string;
-    yearlyKm: number;
-    completion: number;
-    rank: number;
-    weeklyTarget: number;
-    annualTarget: number;
-    zeroWeeks: number;
-    mafiaFine: number;
-    bestWeek: number;
-    avgWeek: number;
-    activeWeeksCount: number;
-    proj: number;
-    form: number[];
-    runHistory: any[];
-}
+import type { EnrichedRunner, LeaderboardGlobalStats } from "@/app/leaderboard/page";
+import type { SeasonSimulationResult } from "@/lib/league2027";
 
 interface LeaderboardWrapperProps {
-    runners: Runner[];
-    globalStats: any;
+  runners: EnrichedRunner[];
+  simulation: SeasonSimulationResult;
+  globalStats: LeaderboardGlobalStats;
 }
 
-export default function LeaderboardWrapper({ runners, globalStats }: LeaderboardWrapperProps) {
-    return <HubClient runners={runners} globalStats={globalStats} />;
+export default function LeaderboardWrapper({
+  runners,
+  simulation,
+  globalStats,
+}: LeaderboardWrapperProps) {
+  return (
+    <HubClient
+      runners={runners}
+      simulation={simulation}
+      globalStats={globalStats}
+    />
+  );
 }
