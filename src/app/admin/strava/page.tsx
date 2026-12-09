@@ -70,13 +70,23 @@ export default function StravaAdminPage() {
         fetchStatus();
     }, [authed, fetchStatus]);
 
-    function handleAuth(e: React.FormEvent) {
+    async function handleAuth(e: React.FormEvent) {
         e.preventDefault();
-        if (password === "fearnone") {
-            setAuthed(true);
-            setAuthError("");
-        } else {
-            setAuthError("Wrong password");
+        setAuthError("");
+        try {
+            const res = await fetch("/api/auth", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password }),
+            });
+            const data = await res.json();
+            if (data.ok) {
+                setAuthed(true);
+            } else {
+                setAuthError("Wrong password");
+            }
+        } catch {
+            setAuthError("Auth check failed");
         }
     }
 

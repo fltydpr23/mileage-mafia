@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSheet } from "@/lib/sheets";
+import { getServerDataSource } from "@/lib/dataSourceServer";
 
 function normName(v: any) {
   return String(v ?? "").trim();
@@ -7,9 +8,10 @@ function normName(v: any) {
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const isManual = process.env.STATS_SOURCE === "MANUAL";
+    const source = await getServerDataSource(req.nextUrl.searchParams.get("source"));
+    const isManual = source === "sheets";
     const raw = await getSheet(isManual ? "Leaderboard!A2:M200" : "API_Leaderboard!A2:A200");
     const nameIdx = isManual ? 8 : 0;
     

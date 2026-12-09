@@ -1,10 +1,9 @@
-import ProgressRing from "@/components/ProgressRing";
-import WeeklyBars from "@/components/WeeklyBars";
-import RunnerCharts from "@/components/RunnerCharts";
 import RunnerProfileClient from "@/components/RunnerProfileClient";
 import { getSheet } from "@/lib/sheets";
 import { loadSeasonBundle } from "@/lib/seasonData";
-import { resolveCanonicalId } from "@/lib/league2027";
+import { matchRunnerNames, resolveCanonicalId } from "@/lib/league2027";
+import { ZERO_WEEK_FINE } from "@/lib/registration";
+import { buildRunnerProfile2027 } from "@/lib/runnerProfile2027";
 
 export const dynamic = "force-dynamic";
 
@@ -231,58 +230,44 @@ function fmtAcceptedTs(ts: string) {
   });
 }
 
-export default async function RunnerPage({ params }: { params: Promise<{ name: string }> }) {
+export default async function RunnerPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ name: string }>;
+  searchParams?: Promise<{ source?: string }>;
+}) {
   try {
     const { name } = await params;
+    void searchParams;
+    // Google Sheets only (Strava parked for now)
+    const source = "sheets" as const;
 
     const urlName = decodeURIComponent(name);
     const routeName = norm(urlName);
 
-    // A Name | B Yearly KM | C Completion % | D Rank | E Weekly Target | F Annual Target | G RunHistory JSON
-    // We're setting Strava aside for now; exclusively use Google Sheets as the data source
-    const isManual = true; 
-    const raw = await getSheet(isManual ? "Leaderboard!A2:Z200" : "API_Leaderboard!A2:H200");
-    
+    const [raw, onboardingRaw] = await Promise.all([
+      getSheet("Leaderboard!A2:ZZ200"),
+      getSheet("Onboarding_2027!A2:L500").catch(() => []),
+    ]);
+
     const rows = (raw ?? []).map((r) => {
-      if (isManual) {
-         // Manual Table Mapping: 
-         // H (7) Rank | I (8) Name | J (9) Annual | K (10) Yearly | L (11) % | M (12) Weekly
-         return {
-           name: String(r?.[8] ?? "").trim(),
-           yearlyKm: toNum(r?.[10]),
-           completion: toPercent(r?.[11]),
-           completionText: String(r?.[11] ?? ""),
-           rank: String(r?.[7] ?? ""),
-           weeklyTarget: toNum(r?.[12]),
-           annualTarget: toNum(r?.[9]),
-           rawRow: r,
-           runHistory: [] as any[],
-           summaryStats: null as any,
-         };
-      }
-
-      let runHistory = [];
-      let summaryStats = null;
-      try {
-        if (r?.[6]) runHistory = JSON.parse(String(r[6]));
-      } catch (err) {}
-      try {
-        if (r?.[7]) summaryStats = JSON.parse(String(r[7]));
-      } catch {}
-
+      // Manual / Sheets Leaderboard Table Mapping:
+      // H (7) Rank | I (8) Name | J (9) Annual | K (10) Yearly | L (11) % | M (12) Weekly
+      const runnerName = String(r?.[8] ?? "").trim();
       return {
-        name: String(r?.[0] ?? ""),
-        yearlyKm: toNum(r?.[1]),
-        completion: toPercent(r?.[2]),
-        completionText: String(r?.[2] ?? ""),
-        rank: String(r?.[3] ?? ""),
-        weeklyTarget: toNum(r?.[4]),
-        annualTarget: toNum(r?.[5]),
+        name: runnerName,
+        yearlyKm: toNum(r?.[10]),
+        completion: toPercent(r?.[11]),
+        completionText: String(r?.[11] ?? ""),
+        rank: String(r?.[7] ?? ""),
+        weeklyTarget: toNum(r?.[12]),
+        annualTarget: toNum(r?.[9]),
         rawRow: r,
-        runHistory,
-        summaryStats,
+        runHistory: [] as any[],
+        summaryStats: null as any,
       };
-    });
+    }).filter((r) => r.name.length > 0);
 
     const runner = rows.find((r) => normMatch(r.name, urlName) || normMatch(r.name, routeName));
 
@@ -601,16 +586,89 @@ export default async function RunnerPage({ params }: { params: Promise<{ name: s
         zeroWeekCount++;
         consecutiveZeros++;
         if (consecutiveZeros === 2) {
-          mafiaFine += 500;
+          mafiaFine += ZERO_WEEK_FINE;
           consecutiveZeros = 0;
         }
       }
     }
     const zeroWeeks = zeroWeekCount;
 
-    const bundle = await loadSeasonBundle().catch(() => null);
+    const bundle = await loadSeasonBundle(source).catch(() => null);
+    const canonicalId = resolveCanonicalId(runner.name);
+    const bundleRunner =
+      bundle?.runners.find(
+        (r) => r.id === canonicalId || matchRunnerNames(r.name, runner.name)
+      ) ?? null;
+
+    if (bundleRunner) {
+      mafiaFine = bundleRunner.mafiaFine;
+    }
+
     const challengeSummary =
-      bundle?.challenges.byRunnerId[resolveCanonicalId(runner.name)] ?? null;
+      bundle?.challenges.byRunnerId[canonicalId] ?? null;
+
+    const onboardingRow = (onboardingRaw ?? []).find((row) =>
+      matchRunnerNames(String(row?.[1] ?? "").trim(), runner.name)
+    );
+    const categoryRaw = String(onboardingRow?.[10] ?? "").trim().toLowerCase();
+    const dobCandidate = String(onboardingRow?.[11] ?? "").trim();
+    const dobIso =
+      /^\d{4}-\d{2}-\d{2}$/.test(dobCandidate)
+        ? dobCandidate
+        : bundleRunner?.dobIso ?? null;
+
+    const weeklyKms52 =
+      bundleRunner?.weeklyKms && bundleRunner.weeklyKms.length > 0
+        ? bundleRunner.weeklyKms
+        : (() => {
+            const arr = new Array<number>(52).fill(0);
+            for (const w of weekly) {
+              if (w.weekNum >= 1 && w.weekNum <= 52) {
+                arr[w.weekNum - 1] = w.km;
+              }
+            }
+            return arr;
+          })();
+
+    const currentWeekForProfile =
+      bundle?.globalStats.currentWeek ?? Math.max(1, Math.min(52, weeksElapsed || 1));
+    const projectedFinishKm =
+      bundleRunner?.proj && bundleRunner.proj > 0
+        ? bundleRunner.proj
+        : runner.yearlyKm + kmPerDay * Math.max(0, totalDaysNow - doyNow);
+
+    const overallPeers = sortedRows.map((r, i) => ({
+      name: r.name,
+      yearlyKm: r.yearlyKm,
+      annualTarget: r.annualTarget,
+      completion: toPercent(r.completionText),
+      rank: Number(r.rank) || i + 1,
+    }));
+
+    const profile2027 = buildRunnerProfile2027({
+      runnerName: runner.name,
+      annualTargetKm: annualTarget,
+      yearlyKm: runner.yearlyKm,
+      completionPct: runner.completion,
+      weeklyKms: weeklyKms52,
+      currentWeek: currentWeekForProfile,
+      zeroWeekFinesInr: mafiaFine,
+      projectedFinishKm,
+      overallPeers,
+      simulation: bundle?.simulation ?? null,
+      challenges: bundle?.challenges ?? null,
+      onboardingMeta: {
+        isVet:
+          categoryRaw === "veteran" ||
+          (categoryRaw !== "debutant" && bundleRunner?.seed2026 != null),
+        seed2026: bundleRunner?.seed2026 ?? null,
+        km2026: null,
+        pb5k: String(onboardingRow?.[8] ?? "").trim() || null,
+        pb10k: String(onboardingRow?.[9] ?? "").trim() || null,
+        dobIso,
+      },
+      nowMs: today.getTime(),
+    });
 
     const safeProps = JSON.parse(JSON.stringify({
       runner,
@@ -634,10 +692,10 @@ export default async function RunnerPage({ params }: { params: Promise<{ name: s
       weeklyBars,
       chartData,
       top5Runners,
-      summaryStats: runner.summaryStats ?? null,
-      zeroWeeks,
+      zeroWeeks: bundleRunner ? bundleRunner.zeroWeeks : zeroWeeks,
       mafiaFine,
       challengeSummary,
+      profile2027,
       serverTime: today.getTime()
     }));
 

@@ -1,5 +1,6 @@
 import LeaderboardWrapper from "@/components/LeaderboardWrapper";
 import { simulateSeason2027, type SeasonSimulationResult } from "@/lib/league2027";
+import { getServerDataSource } from "@/lib/dataSourceServer";
 import {
   loadSeasonBundle,
   type EnrichedRunner,
@@ -12,9 +13,16 @@ export type { EnrichedRunner, LeaderboardGlobalStats };
 
 const EMPTY_SIMULATION: SeasonSimulationResult = simulateSeason2027([], 1);
 
-export default async function LeaderboardPage() {
+export default async function LeaderboardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ source?: string }>;
+}) {
+  const sp = searchParams ? await searchParams : undefined;
+  const source = await getServerDataSource(sp?.source);
+
   try {
-    const bundle = await loadSeasonBundle();
+    const bundle = await loadSeasonBundle(source);
     return (
       <LeaderboardWrapper
         runners={JSON.parse(JSON.stringify(bundle.runners))}
@@ -42,7 +50,8 @@ export default async function LeaderboardPage() {
           zeroKmFinesTotal: 0,
           relegationFinesTotal: 0,
           bountiesEarnedTotal: 0,
-          isManual: true,
+          isManual: source === "sheets",
+          dataSource: source,
         }}
       />
     );

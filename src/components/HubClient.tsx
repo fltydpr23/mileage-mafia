@@ -1,20 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { motion } from "framer-motion";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
 import SyndicateNav from "@/components/SyndicateNav";
+import LeaderboardBackdrop from "@/components/LeaderboardBackdrop";
 import PotBreakdownModal from "@/components/PotBreakdownModal";
 import NowPlaying from "@/components/NowPlaying";
-import ShareButton from "@/components/ShareButton";
 import WelcomeTourModal from "@/components/WelcomeTourModal";
-import LeagueTelemetryDashboard from "@/components/LeagueTelemetryDashboard";
-import {
-  DossierAtmosphere,
-  DossierDivider,
-  dossierFadeUp,
-  dossierStagger,
-} from "@/components/DossierPrimitives";
+import ShareStandingsModal from "@/components/ShareStandingsModal";
+import LeagueTelemetryDashboard, {
+  type SplitHorizon,
+} from "@/components/LeagueTelemetryDashboard";
 import type { EnrichedRunner, LeaderboardGlobalStats } from "@/app/leaderboard/page";
 import type { LeagueTier, SeasonSimulationResult } from "@/lib/league2027";
 
@@ -24,14 +20,44 @@ interface HubClientProps {
   globalStats: LeaderboardGlobalStats;
 }
 
+function CountUpInr({ value }: { value: number }) {
+  const reduceMotion = useReducedMotion();
+  const [display, setDisplay] = useState(reduceMotion ? value : 0);
+  const animatedOnce = useRef(false);
+
+  useEffect(() => {
+    if (reduceMotion || animatedOnce.current) {
+      setDisplay(value);
+      return;
+    }
+    animatedOnce.current = true;
+    const duration = 750;
+    const start = performance.now();
+    let raf = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(Math.round(value * eased));
+      if (t < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, reduceMotion]);
+
+  return <>₹{display.toLocaleString("en-IN")}</>;
+}
+
 export default function HubClient({
   runners,
   simulation,
   globalStats,
 }: HubClientProps) {
   const [activeDivision, setActiveDivision] = useState<LeagueTier>("LEAGUE_1");
+  const [horizon, setHorizon] = useState<SplitHorizon>(simulation.activeSplit.split.id);
   const [showPotModal, setShowPotModal] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
   const [tourForceOpen, setTourForceOpen] = useState(false);
+  const [showStickyBar, setShowStickyBar] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -39,6 +65,18 @@ export default function HubClient({
     if (div === "challengers" || div === "sub_league") {
       setActiveDivision("SUB_LEAGUE");
     }
+    if (params.get("tour") === "1") {
+      setTourForceOpen(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowStickyBar(window.scrollY > 190);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   const handleDivisionChange = (tier: LeagueTier) => {
@@ -53,183 +91,284 @@ export default function HubClient({
     }
   };
 
-  // Soft Dossier pastel top aura shifts gently between Premier League (#fecdd3) and Challengers (#a7f3d0)
-  const auraColor = activeDivision === "LEAGUE_1" ? "#fecdd3" : "#a7f3d0";
-  const divLabel = activeDivision === "LEAGUE_1" ? "Premier League" : "Challengers";
-  const activeLeader =
-    activeDivision === "LEAGUE_1"
-      ? simulation.activeSplit.league1[0]
-      : simulation.activeSplit.subLeague[0];
+  const runnerMap = useMemo(() => {
+    const m = new Map<string, EnrichedRunner>();
+    for (const r of runners) {
+      m.set(r.name.trim().toLowerCase(), r);
+    }
+    return m;
+  }, [runners]);
+
+  const selectedSplitEval =
+    horizon === "FULL_YEAR"
+      ? simulation.activeSplit
+      : simulation.splits[horizon - 1] ?? simulation.activeSplit;
+
+  const shareRows = useMemo(() => {
+    const base =
+      activeDivision === "LEAGUE_1"
+        ? selectedSplitEval.league1
+        : selectedSplitEval.subLeague;
+    if (horizon !== "FULL_YEAR") return base;
+
+    const split3OrActive =
+      globalStats.currentWeek >= 35 ? simulation.splits[2] : simulation.activeSplit;
+    const list =
+      activeDivision === "LEAGUE_1"
+        ? split3OrActive.league1
+        : split3OrActive.subLeague;
+
+    return [...list]
+      .map((row) => {
+        const full = runnerMap.get(row.name.trim().toLowerCase());
+        return {
+          ...row,
+          yearlyKmToDate: full?.yearlyKm ?? row.yearlyKmToDate,
+          annualCompletionPct: full?.completion ?? row.annualCompletionPct,
+        };
+      })
+      .sort((a, b) =>
+        b.annualCompletionPct !== a.annualCompletionPct
+          ? b.annualCompletionPct - a.annualCompletionPct
+          : b.yearlyKmToDate - a.yearlyKmToDate
+      )
+      .map((row, idx) => ({ ...row, position: idx + 1 }));
+  }, [activeDivision, horizon, selectedSplitEval, simulation, globalStats.currentWeek, runnerMap]);
+
+  const isPremier = activeDivision === "LEAGUE_1";
+  const accentHex = isPremier ? "#d4af37" : "#2dd4bf";
+  const activeDeadline = selectedSplitEval.split.auditDateLabel.replace(", 2027", "");
+  const horizonLabel =
+    horizon === "FULL_YEAR"
+      ? "Full Year Target %"
+      : `Split 0${selectedSplitEval.split.id} (${selectedSplitEval.split.months})`;
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] text-white relative overflow-x-hidden selection:bg-cyan-500/25">
-      <DossierAtmosphere auraColor={auraColor} />
+    <main className="relative min-h-screen overflow-x-hidden bg-[#08090a] text-[#f7f8f8] selection:bg-white/15">
+      <LeaderboardBackdrop activeDivision={activeDivision} />
 
-      <motion.div
-        variants={dossierStagger}
-        initial="hidden"
-        animate="show"
-        className="relative z-10 max-w-[1360px] mx-auto px-4 sm:px-8 pt-6 sm:pt-10 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pb-24 space-y-6"
+      {/* ── STICKY COMPACT BAR ON SCROLL ── */}
+      <div
+        className={`fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-[#0a0b0e]/88 backdrop-blur-xl transition-[transform,opacity] duration-200 ${
+          showStickyBar
+            ? "translate-y-0 opacity-100"
+            : "pointer-events-none -translate-y-full opacity-0"
+        }`}
       >
-        {/* ── DOSSIER HEADER ── */}
-        <motion.header
-          variants={dossierFadeUp}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-5"
-        >
-          <div className="space-y-2 min-w-0">
-            <div className="flex items-center justify-between md:justify-start gap-4">
-              <div className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
-                <span className="text-[10px] font-black uppercase tracking-[0.25em] text-cyan-400">
-                  Mileage Mafia · Syndicate Standings
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-4 py-2.5 sm:px-8">
+          <div className="inline-flex rounded-xl border border-white/[0.08] bg-white/[0.03] p-0.5">
+            <button
+              type="button"
+              onClick={() => handleDivisionChange("LEAGUE_1")}
+              className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                isPremier ? "bg-white/[0.11] text-white" : "text-[#8a8f98] hover:text-white"
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#d4af37]" />
+              <span>Premier</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDivisionChange("SUB_LEAGUE")}
+              className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                !isPremier ? "bg-white/[0.11] text-white" : "text-[#8a8f98] hover:text-white"
+              }`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-[#2dd4bf]" />
+              <span>Challengers</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowShareModal(true)}
+              aria-label="Share standings card"
+              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-[#d0d6e0] transition-[background-color,transform] duration-150 hover:bg-white/[0.08] hover:text-white active:scale-[0.96]"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M8 2.5V10.5M8 2.5L4.75 5.75M8 2.5L11.25 5.75M3 10.5V12.25C3 12.9404 3.55964 13.5 4.25 13.5H11.75C12.4404 13.5 13 12.9404 13 12.25V10.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span className="hidden sm:inline">Share</span>
+            </button>
+
+            <SyndicateNav
+              activeDivision={activeDivision}
+              onDivisionSelect={handleDivisionChange}
+              onOpenHowItWorks={() => setTourForceOpen(true)}
+              initialDataSource={globalStats.dataSource}
+              compact
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* ── MAIN PAGE CONTAINER ── */}
+      <div className="relative z-10 mx-auto max-w-[1280px] px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-8 sm:pb-24 sm:pt-9">
+        {/* ── CLEAN BROADCAST HEADER (Logo / Meta + Prize Pool + Share + Menu) ── */}
+        <header className="flex flex-col gap-5 border-b border-white/[0.08] pb-6 md:flex-row md:items-end md:justify-between">
+          <div className="min-w-0">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#8a8f98]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#d0d6e0]">
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full transition-colors duration-500"
+                    style={{ backgroundColor: accentHex }}
+                  />
+                  Season 03
+                </span>
+                <span className="text-[#62666d]">·</span>
+                <span className="tabular-nums">Updated through Wk {globalStats.currentWeek}</span>
+                <span className="text-[#62666d]">·</span>
+                <span>
+                  Deadline{" "}
+                  <span className="font-medium text-amber-200 underline decoration-amber-400/60 underline-offset-2">
+                    {activeDeadline}
+                  </span>
                 </span>
               </div>
 
+              {/* Mobile Share + Hamburger right in top row */}
               <div className="flex items-center gap-2 md:hidden">
                 <button
                   type="button"
-                  onClick={() => setTourForceOpen(true)}
-                  className="px-2.5 py-1.5 rounded-full bg-cyan-950/50 border border-cyan-500/30 text-cyan-300 text-[10px] font-black uppercase tracking-wider cursor-pointer"
-                  aria-label="How 2027 works"
+                  onClick={() => setShowShareModal(true)}
+                  aria-label="Share standings card"
+                  className="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-2 text-xs font-medium text-[#f7f8f8] transition-[background-color,transform] duration-150 hover:bg-white/[0.08] active:scale-[0.96]"
                 >
-                  ?
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M8 2.5V10.5M8 2.5L4.75 5.75M8 2.5L11.25 5.75M3 10.5V12.25C3 12.9404 3.55964 13.5 4.25 13.5H11.75C12.4404 13.5 13 12.9404 13 12.25V10.5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </button>
-                <ShareButton
-                  title={`Mileage Mafia · ${divLabel}`}
-                  text={
-                    activeLeader
-                      ? `Mileage Mafia ${divLabel} Standings — ${activeLeader.name} leads with ${activeLeader.splitPoints.toFixed(1)} pts`
-                      : `Mileage Mafia ${divLabel} Standings`
-                  }
-                  urlPath={`/leaderboard?division=${activeDivision === "SUB_LEAGUE" ? "challengers" : "premier"}`}
-                />
                 <SyndicateNav
                   activeDivision={activeDivision}
                   onDivisionSelect={handleDivisionChange}
+                  onOpenHowItWorks={() => setTourForceOpen(true)}
+                  initialDataSource={globalStats.dataSource}
                 />
               </div>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter uppercase leading-none text-white">
-              Leaderboard
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
+              Mileage Mafia
             </h1>
+          </div>
 
-            {/* Clean Dossier Pill Navigation */}
-            <div className="hidden md:flex flex-wrap items-center gap-2 pt-1.5">
-              <Link
-                href="/onboarding-2027"
-                className="px-3.5 py-1.5 rounded-full bg-white text-neutral-950 text-[10px] font-black uppercase tracking-[0.16em] hover:bg-neutral-200 transition-colors"
-              >
-                2027 Registration →
-              </Link>
-              <Link
-                href="/waiting-room"
-                className="px-3.5 py-1.5 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-neutral-300 hover:text-white text-[10px] font-black uppercase tracking-[0.16em] transition-colors"
-              >
-                Starting Grid
-              </Link>
-              <Link
-                href="/challenges"
-                className="px-3.5 py-1.5 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-neutral-300 hover:text-white text-[10px] font-black uppercase tracking-[0.16em] transition-colors"
-              >
-                Challenges
-              </Link>
-              <Link
-                href="/rules"
-                className="px-3.5 py-1.5 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-neutral-300 hover:text-white text-[10px] font-black uppercase tracking-[0.16em] transition-colors"
-              >
-                Rulebook
-              </Link>
-              <Link
-                href="/pot"
-                className="px-3.5 py-1.5 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-neutral-300 hover:text-white text-[10px] font-black uppercase tracking-[0.16em] transition-colors"
-              >
-                Pot &amp; Fines
-              </Link>
-              <Link
-                href="/races"
-                className="px-3.5 py-1.5 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-neutral-300 hover:text-white text-[10px] font-black uppercase tracking-[0.16em] transition-colors"
-              >
-                Races
-              </Link>
+          {/* Right Cluster: Prize Pool + Desktop Share Card + Desktop Hamburger */}
+          <div className="flex items-center justify-between gap-5 md:justify-end">
+            <button
+              type="button"
+              onClick={() => setShowPotModal(true)}
+              title="Open prize pool & fine ledger breakdown"
+              className="group cursor-pointer text-left transition-transform duration-150 active:scale-[0.98] md:text-right"
+            >
+              <div className="text-[11px] font-medium text-[#8a8f98] group-hover:text-[#d0d6e0]">
+                Club Prize Pool ↗
+              </div>
+              <div className="text-2xl font-semibold tracking-tight tabular-nums text-white sm:text-3xl">
+                <CountUpInr value={globalStats.totalPot} />
+              </div>
+              <div className="text-[11px] tabular-nums text-[#62666d]">
+                ₹{globalStats.oathPot.toLocaleString("en-IN")} base + ₹
+                {globalStats.penaltyFund.toLocaleString("en-IN")} fine pool
+              </div>
+            </button>
+
+            <div className="hidden items-center gap-2.5 md:flex">
               <button
                 type="button"
-                onClick={() => setTourForceOpen(true)}
-                className="px-3.5 py-1.5 rounded-full bg-cyan-950/50 border border-cyan-500/30 hover:border-cyan-400/60 text-cyan-300 hover:text-cyan-200 text-[10px] font-black uppercase tracking-[0.16em] transition-colors cursor-pointer"
+                onClick={() => setShowShareModal(true)}
+                className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 hover:bg-white/[0.08] active:scale-[0.96]"
               >
-                ? How It Works
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M8 2.5V10.5M8 2.5L4.75 5.75M8 2.5L11.25 5.75M3 10.5V12.25C3 12.9404 3.55964 13.5 4.25 13.5H11.75C12.4404 13.5 13 12.9404 13 12.25V10.5"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span>Share Card</span>
               </button>
-              <ShareButton
-                title={`Mileage Mafia · ${divLabel}`}
-                text={
-                  activeLeader
-                    ? `Mileage Mafia ${divLabel} Standings — ${activeLeader.name} leads with ${activeLeader.splitPoints.toFixed(1)} pts`
-                    : `Mileage Mafia ${divLabel} Standings`
-                }
-                urlPath={`/leaderboard?division=${activeDivision === "SUB_LEAGUE" ? "challengers" : "premier"}`}
+
+              <SyndicateNav
+                activeDivision={activeDivision}
+                onDivisionSelect={handleDivisionChange}
+                onOpenHowItWorks={() => setTourForceOpen(true)}
+                initialDataSource={globalStats.dataSource}
               />
             </div>
           </div>
+        </header>
 
-          {/* Right: Syndicate Prize Pool Readout (Mirrors Dossier Header Right Column) */}
-          <div className="flex items-center justify-between md:flex-col md:items-end gap-2 shrink-0">
-            <div className="md:text-right">
-              <div className="text-[9.5px] font-black text-neutral-500 uppercase tracking-[0.22em] mb-0.5">
-                Syndicate Prize Pool
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowPotModal(true)}
-                className="group inline-flex items-baseline gap-2 cursor-pointer text-left md:text-right"
-                title="Open Syndicate Treasury Breakdown"
-              >
-                <span className="text-3xl sm:text-4xl font-black tracking-tight tabular-nums text-white group-hover:text-cyan-200 transition-colors">
-                  ₹{globalStats.totalPot.toLocaleString("en-IN")}
-                </span>
-              </button>
-              <div className="text-[10px] font-mono text-neutral-500 mt-0.5">
-                ₹{globalStats.oathPot.toLocaleString("en-IN")} base + ₹
-                {globalStats.penaltyFund.toLocaleString("en-IN")} fines
-              </div>
-            </div>
+        {/* ── STANDINGS HERO & PODIUM ── */}
+        <div className="mt-6">
+          <LeagueTelemetryDashboard
+            activeDivision={activeDivision}
+            onDivisionChange={handleDivisionChange}
+            horizon={horizon}
+            onHorizonChange={setHorizon}
+            runners={runners}
+            simulation={simulation}
+            globalStats={globalStats}
+            onOpenPotModal={() => setShowPotModal(true)}
+          />
+        </div>
+      </div>
 
-            <Link
-              href="/onboarding-2027"
-              className="md:hidden px-3.5 py-2 rounded-full bg-white text-neutral-950 text-[10px] font-black uppercase tracking-[0.15em]"
-            >
-              2027 Entry →
-            </Link>
-          </div>
-        </motion.header>
-
-        <DossierDivider />
-
-        {/* ── TWO-LEAGUE FULL-STAT STANDINGS ── */}
-        <LeagueTelemetryDashboard
-          activeDivision={activeDivision}
-          onDivisionChange={handleDivisionChange}
-          runners={runners}
-          simulation={simulation}
-          globalStats={globalStats}
-          onOpenPotModal={() => setShowPotModal(true)}
-        />
-      </motion.div>
-
-      {/* ── FLOATING RADIO PLAYER (IDENTICAL TO RUNNER DOSSIER) ── */}
-      <motion.div
-        initial={{ opacity: 0, y: 80 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: "spring", stiffness: 100, damping: 20, delay: 0.6 }}
-        className="fixed bottom-4 left-0 right-0 sm:left-auto sm:right-6 sm:bottom-6 z-[100] flex justify-center sm:block pointer-events-none"
-      >
-        <div className="pointer-events-auto bg-black/60 backdrop-blur-xl border border-white/10 rounded-full p-1 shadow-2xl hover:border-white/20 transition-colors">
+      {/* Desktop-only Floating Radio Player (mobile uses AudioRoot's single centered pill) */}
+      <div className="pointer-events-none fixed bottom-6 right-6 z-[90] hidden sm:block">
+        <div className="pointer-events-auto rounded-full border border-white/10 bg-black/70 p-1 shadow-2xl backdrop-blur-xl transition-colors hover:border-white/20">
           <NowPlaying />
         </div>
-      </motion.div>
+      </div>
 
       <PotBreakdownModal
         isOpen={showPotModal}
         onClose={() => setShowPotModal(false)}
+        globalStats={globalStats}
+      />
+      <ShareStandingsModal
+        open={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        activeDivision={activeDivision}
+        horizonLabel={horizonLabel}
+        deadlineLabel={activeDeadline}
+        isFullYear={horizon === "FULL_YEAR"}
+        rows={shareRows}
+        runnerMap={runnerMap}
         globalStats={globalStats}
       />
       <WelcomeTourModal

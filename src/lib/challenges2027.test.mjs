@@ -27,18 +27,18 @@ test("Streaks & Iron Eight reset at the start of every split and settle per spli
     25 // Active in Split 2 (Wk 25 just completed)
   );
 
-  // Split 1: Double Tap (₹100) + Monthly Grinder (₹250) + Iron Eight (₹500) = ₹850, Birthday 2× (+12.5 SP)
+  // Split 1: Double Tap (₹0 badge) + Monthly Grinder (₹150) + Iron Eight (₹300) = ₹450, 0 challenge SP
   const s1 = evalResult.bySplit[1].byRunnerId["adhi"];
-  assert.equal(s1.totalCashEarnedInr, 850);
-  assert.equal(s1.totalBonusPoints, 57.5); // 5 + 15 + 25 + 12.5
+  assert.equal(s1.totalCashEarnedInr, 450);
+  assert.equal(s1.totalBonusPoints, 0);
 
-  // Split 2: Streak reset at Wk 18! Earned Double Tap (₹100) + Monthly Grinder (₹250) = ₹350, B2B fines = ₹500 -> Net -₹150
+  // Split 2: Streak reset at Wk 18! Earned Double Tap (₹0) + Monthly Grinder (₹150) = ₹150, B2B fines = ₹500 -> Net -₹350
   const s2 = evalResult.bySplit[2].byRunnerId["adhi"];
   assert.equal(s2.currentTargetStreak, 4);
   assert.equal(s2.currentActiveStreak, 4);
-  assert.equal(s2.totalCashEarnedInr, 350);
+  assert.equal(s2.totalCashEarnedInr, 150);
   assert.equal(s2.finesOwedInr, 500);
-  assert.equal(s2.netWalletInr, -150);
+  assert.equal(s2.netWalletInr, -350);
   assert.equal(evalResult.activeSplitId, 2);
 
   // Season-long milestone winner is separate from split wallets
@@ -67,6 +67,6 @@ test("Iron Eight can be claimed once per split across multiple splits", () => {
     26
   );
 
-  assert.equal(evalResult.bySplit[1].byRunnerId["boba"].totalCashEarnedInr, 500);
-  assert.equal(evalResult.bySplit[2].byRunnerId["boba"].totalCashEarnedInr, 500);
+  assert.equal(evalResult.bySplit[1].byRunnerId["boba"].totalCashEarnedInr, 300);
+  assert.equal(evalResult.bySplit[2].byRunnerId["boba"].totalCashEarnedInr, 300);
 });

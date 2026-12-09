@@ -32,8 +32,8 @@ export const CHALLENGES_2027: readonly ChallengeDefinition[] = [
     subtitle: "2-Week Target Streak",
     criteria: "Hit your weekly target (22 km/wk floor in Premier League) 2 weeks in a row within a split.",
     category: "STREAK",
-    cashInr: 100,
-    splitPoints: 5,
+    cashInr: 0,
+    splitPoints: 0,
     cadenceLabel: "1× per split",
     badgeLabel: "2× Locked",
   },
@@ -43,8 +43,8 @@ export const CHALLENGES_2027: readonly ChallengeDefinition[] = [
     subtitle: "4-Week Target Streak",
     criteria: "Hit your weekly target 4 consecutive weeks within a split.",
     category: "STREAK",
-    cashInr: 250,
-    splitPoints: 15,
+    cashInr: 150,
+    splitPoints: 0,
     cadenceLabel: "1× per split",
     badgeLabel: "4-Wk Machine",
   },
@@ -54,8 +54,8 @@ export const CHALLENGES_2027: readonly ChallengeDefinition[] = [
     subtitle: "8-Week Active Streak",
     criteria: "Log >0 km every single week for 8 consecutive weeks inside a split (resets each split).",
     category: "STREAK",
-    cashInr: 500,
-    splitPoints: 25,
+    cashInr: 300,
+    splitPoints: 0,
     cadenceLabel: "1× per split",
     badgeLabel: "Iron Eight",
   },
@@ -65,21 +65,21 @@ export const CHALLENGES_2027: readonly ChallengeDefinition[] = [
     subtitle: "12+ Target Weeks in a Split",
     criteria: "Hit your weekly target in at least 12 regular weeks of the split.",
     category: "STREAK",
-    cashInr: 500,
-    splitPoints: 40,
+    cashInr: 350,
+    splitPoints: 0,
     cadenceLabel: "1× per split",
     badgeLabel: "Split Titan",
   },
   {
     id: "birthday_miles",
     title: "Birthday Miles",
-    subtitle: "2× Split Points Multiplier",
-    criteria: "Log a valid Strava run on your birthday (MM-DD from 2027 registration DOB).",
+    subtitle: "Birthday Run Honour",
+    criteria: "Log a valid run on your birthday (MM-DD from 2027 registration DOB).",
     category: "CALENDAR",
     cashInr: 0,
-    splitPoints: 10,
+    splitPoints: 0,
     cadenceLabel: "Birth split",
-    badgeLabel: "Birthday 2×",
+    badgeLabel: "Birthday Run",
   },
   {
     id: "monsoon_survival",
@@ -88,7 +88,7 @@ export const CHALLENGES_2027: readonly ChallengeDefinition[] = [
     criteria: "Hit your weekly target at least twice during July (Split 2 · Wks 27–30).",
     category: "CALENDAR",
     cashInr: 150,
-    splitPoints: 10,
+    splitPoints: 0,
     cadenceLabel: "Split 2 only",
     badgeLabel: "Monsoon Proof",
     onlySplit: 2,
@@ -100,7 +100,7 @@ export const CHALLENGES_2027: readonly ChallengeDefinition[] = [
     criteria: "Win that split's Playoff Week shootout as the #2 Challengers underdog.",
     category: "CALENDAR",
     cashInr: 250,
-    splitPoints: 20,
+    splitPoints: 0,
     cadenceLabel: "Per upset",
     badgeLabel: "Giant Killer",
   },
@@ -263,12 +263,11 @@ function evaluateSingleSplitChallenges(
               challengeId: "iron_eight",
               title: "Iron Eight",
               badgeLabel: "Iron Eight",
-              cashInr: 500,
-              splitPoints: 25,
+              cashInr: 300,
+              splitPoints: 0,
               splitId: sp.id,
               detail: `8 straight active weeks in Split 0${sp.id} (Wk ${w})`,
             });
-            splitBonusPoints += 25;
           }
         } else {
           currentActiveStreak = 0;
@@ -293,12 +292,11 @@ function evaluateSingleSplitChallenges(
               challengeId: "double_tap",
               title: "Double Tap",
               badgeLabel: "2× Locked",
-              cashInr: 100,
-              splitPoints: 5,
+              cashInr: 0,
+              splitPoints: 0,
               splitId: sp.id,
               detail: `Split 0${sp.id} · Wk ${w}`,
             });
-            splitBonusPoints += 5;
           }
 
           if (currentTargetStreak >= 4 && !monthlyClaimed) {
@@ -307,12 +305,11 @@ function evaluateSingleSplitChallenges(
               challengeId: "monthly_grinder",
               title: "Monthly Grinder",
               badgeLabel: "4-Wk Machine",
-              cashInr: 250,
-              splitPoints: 15,
+              cashInr: 150,
+              splitPoints: 0,
               splitId: sp.id,
               detail: `Split 0${sp.id} · Wk ${w}`,
             });
-            splitBonusPoints += 15;
           }
         } else {
           currentTargetStreak = 0;
@@ -325,12 +322,11 @@ function evaluateSingleSplitChallenges(
           challengeId: "centurion_split",
           title: "Centurion Split",
           badgeLabel: "Split Titan",
-          cashInr: 500,
-          splitPoints: 40,
+          cashInr: 350,
+          splitPoints: 0,
           splitId: sp.id,
           detail: `${splitHits} target weeks hit in Split 0${sp.id}`,
         });
-        splitBonusPoints += 40;
       }
 
       // Monsoon Survival (Split 2 July weeks 27-30)
@@ -346,31 +342,28 @@ function evaluateSingleSplitChallenges(
             title: "Monsoon Survival",
             badgeLabel: "Monsoon Proof",
             cashInr: 150,
-            splitPoints: 10,
+            splitPoints: 0,
             splitId: 2,
             detail: `${julyHits}/4 July weeks cleared`,
           });
-          splitBonusPoints += 10;
         }
       }
     }
 
-    // Birthday Miles 2× in the runner's birth-month split
+    // Birthday Miles in the runner's birth-month split
     if (splitStarted && r.birthdayRunKm && r.birthdayRunKm > 0 && r.dobIso) {
       const month = Number(r.dobIso.split("-")[1] ?? "1");
       const birthSplitId: 1 | 2 | 3 = month <= 4 ? 1 : month <= 8 ? 2 : 3;
       if (birthSplitId === sp.id) {
-        const bonusPts = round1(r.birthdayRunKm);
         unlocked.push({
           challengeId: "birthday_miles",
           title: "Birthday Miles",
-          badgeLabel: "Birthday 2×",
+          badgeLabel: "Birthday Run",
           cashInr: 0,
-          splitPoints: bonusPts,
+          splitPoints: 0,
           splitId: sp.id,
-          detail: `${round1(r.birthdayRunKm)} km run doubled (+${bonusPts} SP)`,
+          detail: `${round1(r.birthdayRunKm)} km birthday run logged`,
         });
-        splitBonusPoints += bonusPts;
       }
     }
 
@@ -381,11 +374,10 @@ function evaluateSingleSplitChallenges(
         title: "Giant Killer",
         badgeLabel: "Giant Killer",
         cashInr: 250,
-        splitPoints: 20,
+        splitPoints: 0,
         splitId: sp.id,
         detail: `Won Split 0${sp.id} Playoff Shootout from Challengers`,
       });
-      splitBonusPoints += 20;
     }
 
     // Split-scoped fines: B2B zero-week pairs within this split + Relegation fine if relegated out of this split

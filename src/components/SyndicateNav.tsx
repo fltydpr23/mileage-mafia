@@ -1,133 +1,286 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { LeagueTier } from "@/lib/league2027";
-import { RELEGATION_FINE, ZERO_WEEK_FINE } from "@/lib/registration";
+import type { DataSource } from "@/lib/dataSource";
+import { AUDIT_DATES } from "@/lib/registration";
+import DataSourceToggle from "@/components/DataSourceToggle";
 
 interface SyndicateNavProps {
   activeDivision?: LeagueTier;
   onDivisionSelect?: (tier: LeagueTier) => void;
+  onOpenHowItWorks?: () => void;
+  initialDataSource?: DataSource;
+  compact?: boolean;
 }
 
+type NavEntry = {
+  label: string;
+  desc: string;
+  href?: string;
+  action?: "how_it_works";
+};
+
+const MENU_GROUPS: Array<{ heading: string; items: NavEntry[] }> = [
+  {
+    heading: "The Season",
+    items: [
+      {
+        label: "Starting Grid",
+        desc: "Registered 2027 runners & opening tiers",
+        href: "/waiting-room",
+      },
+      {
+        label: "Challenges",
+        desc: "Streaks, milestones & split cash bounties",
+        href: "/challenges",
+      },
+      {
+        label: "Pot & Fines",
+        desc: "Base pot, ₹250 fines & dynamic podium pool",
+        href: "/pot",
+      },
+    ],
+  },
+  {
+    heading: "Race Day",
+    items: [
+      {
+        label: "Races",
+        desc: "Upcoming club race calendar & target events",
+        href: "/races",
+      },
+      {
+        label: "Head-to-Head",
+        desc: "Compare runners side by side",
+        href: "/compare",
+      },
+    ],
+  },
+  {
+    heading: "Learn",
+    items: [
+      {
+        label: "How It Works",
+        desc: "Interactive walkthrough of splits & +10 bonuses",
+        action: "how_it_works",
+      },
+      {
+        label: "Rulebook",
+        desc: "Ground rules, pace cutoffs & Deadline Days",
+        href: "/rules",
+      },
+    ],
+  },
+];
+
 export default function SyndicateNav({
-  activeDivision,
-  onDivisionSelect,
+  activeDivision = "LEAGUE_1",
+  onOpenHowItWorks,
+  initialDataSource,
+  compact = false,
 }: SyndicateNavProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const navItems: Array<{
-    label: string;
-    href: string;
-    division?: LeagueTier;
-  }> = [
-    { label: "Premier League", href: "/leaderboard", division: "LEAGUE_1" },
-    { label: "Challengers", href: "/leaderboard", division: "SUB_LEAGUE" },
-    { label: "2027 Registration", href: "/onboarding-2027" },
-    { label: "Starting Grid", href: "/waiting-room" },
-    { label: "Challenges & Streaks", href: "/challenges" },
-    { label: "Format & Rules", href: "/rules" },
-    { label: "Pot & Fines", href: "/pot" },
-    { label: "Upcoming Races", href: "/races" },
-  ];
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
-  const handleItemClick = (item: (typeof navItems)[0]) => {
-    if (item.division && onDivisionSelect) {
-      onDivisionSelect(item.division);
-    }
-    setMenuOpen(false);
-  };
+  const accentHex = activeDivision === "LEAGUE_1" ? "#d4af37" : "#2dd4bf";
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setMenuOpen(!menuOpen)}
-        className="z-[110] inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-[10px] font-black uppercase tracking-[0.18em] text-neutral-200 active:scale-95 transition-all shrink-0 cursor-pointer"
-        aria-label="Toggle Syndicate Navigation Menu"
+        onClick={() => setOpen(true)}
+        aria-label="Open navigation menu"
+        aria-expanded={open}
+        className={`inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 hover:bg-white/[0.08] active:scale-[0.96] ${
+          compact ? "px-3 py-2" : "px-3.5 py-2"
+        }`}
       >
-        <span>Menu</span>
-        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 16 16"
+          fill="none"
+          aria-hidden="true"
+          className="text-[#f7f8f8]"
+        >
+          <path
+            d="M2.5 5.25H13.5M2.5 10.75H13.5"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </svg>
+        <span className={compact ? "hidden sm:inline" : ""}>Menu</span>
       </button>
 
       {mounted &&
         createPortal(
-          <AnimatePresence>
-            {menuOpen && (
-              <div className="fixed inset-0 z-[99999] pointer-events-auto">
+          <AnimatePresence initial={false}>
+            {open && (
+              <div
+                className="fixed inset-0 z-[9999] flex items-end justify-end sm:items-stretch"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Mileage Mafia navigation"
+              >
+                {/* Backdrop */}
                 <motion.div
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  onClick={() => setMenuOpen(false)}
-                  className="absolute inset-0 bg-black/80 backdrop-blur-xl"
+                  transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
+                  onClick={() => setOpen(false)}
+                  className="absolute inset-0 bg-black/75 backdrop-blur-sm"
                 />
+
+                {/* Panel: Bottom Sheet on Mobile (< sm), Right Drawer on Desktop (>= sm) */}
                 <motion.div
-                  initial={{ x: "100%" }}
-                  animate={{ x: 0 }}
-                  exit={{ x: "100%" }}
-                  transition={{ type: "spring", stiffness: 320, damping: 32 }}
-                  className="absolute top-0 right-0 bottom-0 w-[290px] max-w-[85vw] bg-[#0a0a0a] border-l border-white/10 flex flex-col p-6 shadow-2xl overflow-y-auto text-white"
+                  initial={reduceMotion ? { opacity: 0 } : { y: "18%", opacity: 0 }}
+                  animate={reduceMotion ? { opacity: 1 } : { y: 0, opacity: 1 }}
+                  exit={reduceMotion ? { opacity: 0 } : { y: "12%", opacity: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.2, 0, 0, 1] }}
+                  className="relative z-10 flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-white/[0.1] bg-[#0c0d10]/98 text-[#f7f8f8] shadow-2xl backdrop-blur-2xl sm:h-full sm:max-h-none sm:w-[372px] sm:rounded-none sm:border-l sm:border-t-0"
                 >
-                  <div className="flex items-start justify-between pb-5 border-b border-white/[0.07]">
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                        <span className="text-[9px] font-black uppercase tracking-[0.22em] text-cyan-400">
-                          Syndicate Menu
-                        </span>
-                      </div>
-                      <div className="text-xl font-black uppercase tracking-tight text-white mt-1">
+                  {/* Mobile Drag Handle Visual */}
+                  <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
+                    <span className="h-1 w-9 rounded-full bg-white/15" />
+                  </div>
+
+                  {/* Drawer Header */}
+                  <div className="flex shrink-0 items-center justify-between border-b border-white/[0.07] px-5 py-4 sm:px-6">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: accentHex }}
+                      />
+                      <span className="text-sm font-semibold tracking-tight text-white">
                         Mileage Mafia
-                      </div>
+                      </span>
+                      <span className="text-xs text-[#62666d]">· Season 03</span>
                     </div>
+
                     <button
                       type="button"
-                      onClick={() => setMenuOpen(false)}
-                      className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400 hover:text-white text-xs font-bold"
+                      onClick={() => setOpen(false)}
+                      aria-label="Close menu"
+                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-xs text-[#d0d6e0] transition-[background-color,transform] duration-150 hover:bg-white/[0.1] hover:text-white active:scale-[0.96]"
                     >
                       ✕
                     </button>
                   </div>
 
-                  <div className="flex flex-col gap-2 py-5">
-                    {navItems.map((item) => {
-                      const active =
-                        item.division != null && activeDivision === item.division;
-                      return (
-                        <Link
-                          key={item.label}
-                          href={item.href}
-                          onClick={() => handleItemClick(item)}
-                          className={`flex items-center justify-between px-4 py-3 rounded-xl border text-xs font-black uppercase tracking-[0.14em] transition-all ${
-                            active
-                              ? "bg-white text-neutral-950 border-white"
-                              : "bg-black/40 border-white/[0.07] text-neutral-300 hover:text-white hover:border-white/20"
-                          }`}
-                        >
-                          <span>{item.label}</span>
-                          <span className="text-[10px] opacity-60">→</span>
-                        </Link>
-                      );
-                    })}
+                  {/* Grouped Links */}
+                  <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
+                    {MENU_GROUPS.map((group) => (
+                      <div key={group.heading}>
+                        <div className="mb-2 px-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#62666d]">
+                          {group.heading}
+                        </div>
+                        <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02] divide-y divide-white/[0.06]">
+                          {group.items.map((item) => {
+                            if (item.action === "how_it_works") {
+                              return (
+                                <button
+                                  key={item.label}
+                                  type="button"
+                                  onClick={() => {
+                                    setOpen(false);
+                                    if (onOpenHowItWorks) {
+                                      onOpenHowItWorks();
+                                    }
+                                  }}
+                                  className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-white/[0.04] active:bg-white/[0.06]"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-sm font-medium text-white">
+                                      {item.label}
+                                    </div>
+                                    <div className="mt-0.5 truncate text-xs text-[#8a8f98]">
+                                      {item.desc}
+                                    </div>
+                                  </div>
+                                  <span aria-hidden="true" className="text-xs text-[#62666d]">
+                                    →
+                                  </span>
+                                </button>
+                              );
+                            }
+
+                            return (
+                              <Link
+                                key={item.label}
+                                href={item.href ?? "/leaderboard"}
+                                onClick={() => setOpen(false)}
+                                className="flex items-center justify-between gap-3 px-4 py-3 transition-colors duration-150 hover:bg-white/[0.04] active:bg-white/[0.06]"
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-sm font-medium text-white">{item.label}</div>
+                                  <div className="mt-0.5 truncate text-xs text-[#8a8f98]">
+                                    {item.desc}
+                                  </div>
+                                </div>
+                                <span aria-hidden="true" className="text-xs text-[#62666d]">
+                                  →
+                                </span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </div>
 
-                  <div className="mt-auto pt-5 border-t border-white/[0.07] space-y-1.5">
-                    <div className="text-[9px] font-black text-cyan-400 uppercase tracking-[0.22em]">
-                      Season 2027 · Deadline Days
+                  {/* Drawer Footer: 2027 Registration CTA + Data Feed + Deadline Days */}
+                  <div className="shrink-0 space-y-3.5 border-t border-white/[0.07] bg-[#0a0b0d] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-5">
+                    <Link
+                      href="/onboarding-2027"
+                      onClick={() => setOpen(false)}
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-neutral-950 transition-[background-color,transform] duration-150 hover:bg-neutral-200 active:scale-[0.98]"
+                    >
+                      <span>2027 Registration</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <span className="text-xs text-[#8a8f98]">Data feed</span>
+                      <DataSourceToggle initialSource={initialDataSource} compact />
                     </div>
-                    <div className="text-[11px] text-neutral-400 leading-relaxed">
-                      <span className="font-bold text-cyan-200 underline decoration-cyan-400/75 underline-offset-2">April 30</span> ·{" "}
-                      <span className="font-bold text-cyan-200 underline decoration-cyan-400/75 underline-offset-2">August 31</span> ·{" "}
-                      <span className="font-bold text-cyan-200 underline decoration-cyan-400/75 underline-offset-2">December 31</span> — ₹{ZERO_WEEK_FINE} B2B zero-week &amp; ₹{RELEGATION_FINE} relegation fines.
-                    </div>
+
+                    <p className="text-[11px] leading-relaxed text-[#62666d]">
+                      Deadline Days:{" "}
+                      {AUDIT_DATES.map((d, i) => (
+                        <React.Fragment key={d}>
+                          <span className="text-amber-200/85 underline decoration-amber-400/60 underline-offset-2">
+                            {d}
+                          </span>
+                          {i < AUDIT_DATES.length - 1 ? " · " : ""}
+                        </React.Fragment>
+                      ))}
+                    </p>
                   </div>
                 </motion.div>
               </div>

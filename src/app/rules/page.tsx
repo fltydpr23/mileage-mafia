@@ -97,7 +97,7 @@ const RULE_METADATA: Record<
     pill: "bg-amber-900/50 text-amber-200 border-amber-700/35",
     highlight: "Premier Survivors Ranked by %",
     context:
-      "Challengers finishers earn their full equal share of the ₹1,000 × N base pot — while the ₹5k / ₹3k / ₹2k podium bonuses belong strictly to Split 3 Premier League survivors.",
+      "Challengers finishers earn their full equal share of the ₹1,000 × N base pot — while Premier League Top 3 earn ₹1,000 / ₹750 / ₹500 each split, plus 50% / 30% / 20% of the remaining Penalty Pool at year-end.",
   },
   "Group votes": {
     tag: "Governance",
@@ -397,7 +397,7 @@ export default function RulesPage() {
                   Ranked by Full-Year Target % Among Split 3 Premier League Survivors
                 </h3>
                 <p className="text-xs text-neutral-400 mt-1">
-                  Funded by Deadline Day fines (₹{ZERO_WEEK_FINE} B2B zero weeks + ₹{RELEGATION_FINE} relegations).
+                  Funded by Deadline Day fines (₹{ZERO_WEEK_FINE} B2B zero weeks + ₹{RELEGATION_FINE} relegations). Each split pays ₹1,000 / ₹750 / ₹500 to Premier League Top 3; the remaining pool splits 50% / 30% / 20% on December 31.
                 </p>
               </div>
               <span className="px-3 py-1 rounded-full text-[9.5px] font-black uppercase tracking-widest bg-rose-950/80 text-rose-200 border border-rose-700/35">
@@ -414,7 +414,7 @@ export default function RulesPage() {
                   <div className="text-xs text-neutral-400 mt-0.5">Highest Annual %</div>
                 </div>
                 <span className="text-2xl font-black tabular-nums text-amber-200">
-                  ₹5,000
+                  50%
                 </span>
               </div>
 
@@ -426,7 +426,7 @@ export default function RulesPage() {
                   <div className="text-xs text-neutral-400 mt-0.5">2nd Highest %</div>
                 </div>
                 <span className="text-2xl font-black tabular-nums text-neutral-200">
-                  ₹3,000
+                  30%
                 </span>
               </div>
 
@@ -438,7 +438,7 @@ export default function RulesPage() {
                   <div className="text-xs text-neutral-400 mt-0.5">3rd Highest %</div>
                 </div>
                 <span className="text-2xl font-black tabular-nums text-amber-300/90">
-                  ₹2,000
+                  20%
                 </span>
               </div>
             </div>

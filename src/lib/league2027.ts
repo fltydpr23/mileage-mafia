@@ -3,7 +3,9 @@ import {
   LEAGUE_1_SIZE,
   PODIUM_BONUSES,
   RELEGATION_FINE,
+  SPLIT_PODIUM_BONUSES,
   WEEKLY_BONUS_POINTS,
+  YEAR_END_PODIUM_SHARES,
   ZERO_WEEK_FINE,
 } from "./registration.ts";
 
@@ -223,6 +225,13 @@ export type PlayoffMatchup = {
   challengerPromoted: boolean;
 };
 
+export type SplitPodiumWinner = {
+  place: 1 | 2 | 3;
+  name: string;
+  splitPoints: number;
+  bonusInr: number;
+};
+
 export type SplitEvaluation = {
   split: SplitDefinition;
   league1: RunnerSplitRow[];
@@ -232,6 +241,7 @@ export type SplitEvaluation = {
   autoPromotedName: string | null;
   relegatedNames: string[]; // Computed once split is completed (1 or 2 runners)
   promotedNames: string[]; // Computed once split is completed (1 or 2 runners)
+  splitPodiumWinners: SplitPodiumWinner[]; // Premier League Top 3 once split finishes
 };
 
 function round1(n: number): number {
@@ -459,6 +469,16 @@ export function evaluateSplit(
     }
   }
 
+  const splitPodiumWinners: SplitPodiumWinner[] =
+    currentWeek > split.playoffWeek
+      ? league1.slice(0, 3).map((r, idx) => ({
+          place: (idx + 1) as 1 | 2 | 3,
+          name: r.name,
+          splitPoints: r.splitPoints,
+          bonusInr: SPLIT_PODIUM_BONUSES[idx],
+        }))
+      : [];
+
   return {
     split,
     league1,
@@ -468,6 +488,7 @@ export function evaluateSplit(
     autoPromotedName: autoPromotedRow?.name ?? null,
     relegatedNames,
     promotedNames,
+    splitPodiumWinners,
   };
 }
 
@@ -476,12 +497,15 @@ export type SeasonSimulationResult = {
   activeSplit: SplitEvaluation;
   relegationCountByRunner: Record<string, number>;
   relegationFineByRunner: Record<string, number>;
+  splitPodiumCashByRunner: Record<string, number>;
+  totalSplitPodiumCashInr: number;
   podiumWinners: Array<{
     place: 1 | 2 | 3;
     name: string;
     annualCompletionPct: number;
     yearlyKm: number;
     bonusInr: number;
+    sharePct: number;
   }>;
 };
 
@@ -570,12 +594,23 @@ export function simulateSeason2027(
       return b.yearlyKmToDate - a.yearlyKmToDate;
     });
 
+  const splitPodiumCashByRunner: Record<string, number> = {};
+  let totalSplitPodiumCashInr = 0;
+  for (const ev of evaluations) {
+    for (const w of ev.splitPodiumWinners) {
+      const id = resolveCanonicalId(w.name);
+      splitPodiumCashByRunner[id] = (splitPodiumCashByRunner[id] ?? 0) + w.bonusInr;
+      totalSplitPodiumCashInr += w.bonusInr;
+    }
+  }
+
   const podiumWinners = eligibleL1Survivors.slice(0, 3).map((r, idx) => ({
     place: (idx + 1) as 1 | 2 | 3,
     name: r.name,
     annualCompletionPct: r.annualCompletionPct,
     yearlyKm: r.yearlyKmToDate,
     bonusInr: PODIUM_BONUSES[idx],
+    sharePct: Math.round(YEAR_END_PODIUM_SHARES[idx] * 100),
   }));
 
   const activeSplitDef = getActiveSplitForWeek(Math.min(52, Math.max(1, currentWeek)));
@@ -586,6 +621,24 @@ export function simulateSeason2027(
     activeSplit,
     relegationCountByRunner,
     relegationFineByRunner,
+    splitPodiumCashByRunner,
+    totalSplitPodiumCashInr,
     podiumWinners,
   };
+}
+
+/**
+ * Allocates the remaining Penalty Pool (after streaks, milestones, and ₹1k/₹750/₹500 Split Podiums)
+ * dynamically across the top 3 Premier League Split 3 survivors at 50% / 30% / 20%.
+ */
+export function allocateDynamicYearEndPodium(
+  podiumWinners: SeasonSimulationResult["podiumWinners"],
+  remainingPenaltyPoolInr: number
+): SeasonSimulationResult["podiumWinners"] {
+  const pool = Math.max(0, Math.round(remainingPenaltyPoolInr));
+  return podiumWinners.map((w, idx) => ({
+    ...w,
+    bonusInr: Math.round(pool * (YEAR_END_PODIUM_SHARES[idx] ?? 0)),
+    sharePct: Math.round((YEAR_END_PODIUM_SHARES[idx] ?? 0) * 100),
+  }));
 }

@@ -1,6 +1,8 @@
 import { getSheet } from "@/lib/sheets";
 import { POT_SHARE } from "@/lib/registration";
+import type { DataSource } from "@/lib/dataSource";
 import {
+  allocateDynamicYearEndPodium,
   assignOpeningTiers,
   countZeroWeekFineIncidents,
   matchRunnerNames,
@@ -56,6 +58,7 @@ export type LeaderboardGlobalStats = {
   relegationFinesTotal: number;
   bountiesEarnedTotal: number;
   isManual: boolean;
+  dataSource: DataSource;
 };
 
 export type SeasonBundle = {
@@ -85,11 +88,25 @@ function getISTWeekNumber(): number {
   return Math.max(1, Math.min(52, Math.ceil((diffDays + 1) / 7)));
 }
 
-export async function loadSeasonBundle(): Promise<SeasonBundle> {
-  const [raw, weeklyRaw, onboardingRaw] = await Promise.all([
+function getWeekOfYearFromIsoDate(isoDate: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const start = Date.UTC(y, 0, 1);
+  const current = Date.UTC(y, m - 1, d);
+  const diffDays = Math.floor((current - start) / 86_400_000);
+  if (diffDays < 0) return null;
+  return Math.max(1, Math.min(52, Math.ceil((diffDays + 1) / 7)));
+}
+
+export async function loadSeasonBundle(
+  source: DataSource = "sheets"
+): Promise<SeasonBundle> {
+  const isStrava = source === "strava";
+  const [raw, weeklyRaw, onboardingRaw, stravaRaw] = await Promise.all([
     getSheet("Leaderboard!A2:ZZ200").catch(() => []),
-    getSheet("API_Weekly!A2:E4000").catch(() => []),
+    isStrava ? Promise.resolve([]) : getSheet("API_Weekly!A2:E4000").catch(() => []),
     getSheet("Onboarding_2027!A2:L500").catch(() => []),
+    isStrava ? getSheet("API_Leaderboard!A2:H200").catch(() => []) : Promise.resolve([]),
   ]);
 
   const dobById = new Map<string, string>();
@@ -104,15 +121,57 @@ export async function loadSeasonBundle(): Promise<SeasonBundle> {
   const allWeeklyLogs: { name: string; weekNum: number; km: number }[] = [];
   let globalMaxWeek = 0;
 
-  for (const row of weeklyRaw ?? []) {
-    const name = String(row?.[0] ?? "").trim();
-    const weekNum = Math.floor(toNum(row?.[1]));
-    const km = toNum(row?.[4]);
+  // Map Strava API_Leaderboard rows by canonical ID when in Strava mode
+  const stravaById = new Map<
+    string,
+    { yearlyKm: number; weeklyKms: number[]; hasWeeklyLogs: boolean }
+  >();
 
-    if (name && weekNum >= 1 && weekNum <= 52 && km > 0) {
-      allWeeklyLogs.push({ name, weekNum, km });
-      if (weekNum > globalMaxWeek) {
-        globalMaxWeek = weekNum;
+  if (isStrava) {
+    for (const sr of stravaRaw ?? []) {
+      const sName = String(sr?.[0] ?? "").trim();
+      if (!sName) continue;
+      const sId = resolveCanonicalId(sName);
+      const sYearlyKm = toNum(sr?.[1]);
+      const weeklyKms = new Array<number>(52).fill(0);
+      let hasRuns = false;
+
+      if (sr?.[6]) {
+        try {
+          const runs = JSON.parse(String(sr[6]));
+          if (Array.isArray(runs)) {
+            for (const run of runs) {
+              const wk = getWeekOfYearFromIsoDate(String(run?.date ?? ""));
+              const dist = toNum(run?.distance);
+              if (wk && dist > 0) {
+                weeklyKms[wk - 1] = Number((weeklyKms[wk - 1] + dist).toFixed(2));
+                hasRuns = true;
+                if (wk > globalMaxWeek) globalMaxWeek = wk;
+              }
+            }
+          }
+        } catch {
+          // ignore malformed runsJSON
+        }
+      }
+
+      stravaById.set(sId, {
+        yearlyKm: sYearlyKm,
+        weeklyKms,
+        hasWeeklyLogs: hasRuns,
+      });
+    }
+  } else {
+    for (const row of weeklyRaw ?? []) {
+      const name = String(row?.[0] ?? "").trim();
+      const weekNum = Math.floor(toNum(row?.[1]));
+      const km = toNum(row?.[4]);
+
+      if (name && weekNum >= 1 && weekNum <= 52 && km > 0) {
+        allWeeklyLogs.push({ name, weekNum, km });
+        if (weekNum > globalMaxWeek) {
+          globalMaxWeek = weekNum;
+        }
       }
     }
   }
@@ -131,14 +190,22 @@ export async function loadSeasonBundle(): Promise<SeasonBundle> {
       const sheetFine = isRaja ? 0 : Math.abs(toNum(r?.[14]));
       const sheetZeroWeeks = toNum(r?.[15]);
 
-      const runnerWeeklyLogs = allWeeklyLogs
-        .filter((log) => matchRunnerNames(log.name, nameStr))
-        .sort((a, b) => a.weekNum - b.weekNum);
-
+      const stravaEntry = isStrava ? stravaById.get(id) : undefined;
       const rawWeeklyKms = new Array<number>(52).fill(0);
-      for (const log of runnerWeeklyLogs) {
-        if (log.weekNum >= 1 && log.weekNum <= 52) {
-          rawWeeklyKms[log.weekNum - 1] = log.km;
+
+      if (isStrava && stravaEntry) {
+        for (let i = 0; i < 52; i++) {
+          rawWeeklyKms[i] = stravaEntry.weeklyKms[i];
+        }
+      } else if (!isStrava) {
+        const runnerWeeklyLogs = allWeeklyLogs
+          .filter((log) => matchRunnerNames(log.name, nameStr))
+          .sort((a, b) => a.weekNum - b.weekNum);
+
+        for (const log of runnerWeeklyLogs) {
+          if (log.weekNum >= 1 && log.weekNum <= 52) {
+            rawWeeklyKms[log.weekNum - 1] = log.km;
+          }
         }
       }
 
@@ -148,14 +215,17 @@ export async function loadSeasonBundle(): Promise<SeasonBundle> {
       const activeWeeksCount = activeKms.length;
       const totalKmComputed = completedSlice.reduce((a, b) => a + b, 0);
 
-      const yearlyKm = toNum(r?.[10]) || totalKmComputed;
+      const yearlyKm = isStrava
+        ? (stravaEntry?.yearlyKm ?? totalKmComputed)
+        : (toNum(r?.[10]) || totalKmComputed);
       const annualTarget = toNum(r?.[9]);
       const weeklyTarget =
         toNum(r?.[12]) ||
         (annualTarget > 0 ? Number((annualTarget / 52).toFixed(1)) : 0);
-      const completion =
-        toPercent(r?.[11]) ||
-        (annualTarget > 0 ? Number(((yearlyKm / annualTarget) * 100).toFixed(1)) : 0);
+      const completion = isStrava
+        ? (annualTarget > 0 ? Number(((yearlyKm / annualTarget) * 100).toFixed(1)) : 0)
+        : (toPercent(r?.[11]) ||
+          (annualTarget > 0 ? Number(((yearlyKm / annualTarget) * 100).toFixed(1)) : 0));
 
       const avgWeek = activeWeeksCount > 0 ? yearlyKm / activeWeeksCount : 0;
       const proj = avgWeek * 52;
@@ -249,21 +319,8 @@ export async function loadSeasonBundle(): Promise<SeasonBundle> {
     baseSimulation.splits
   );
 
-  // Pass 2: Feed challenge/streak/birthday bonus Split Points back into the league table
-  const bonusMap1 = new Map<string, number>();
-  const bonusMap2 = new Map<string, number>();
-  const bonusMap3 = new Map<string, number>();
-  for (const s of challenges.summaries) {
-    bonusMap1.set(s.runnerId, s.bonusPointsBySplit[1]);
-    bonusMap2.set(s.runnerId, s.bonusPointsBySplit[2]);
-    bonusMap3.set(s.runnerId, s.bonusPointsBySplit[3]);
-  }
-
-  const simulation = simulateSeason2027(seasonInputs, effectiveWeek, {
-    1: bonusMap1,
-    2: bonusMap2,
-    3: bonusMap3,
-  });
+  // Split Points come strictly from floored weekly km + weekly target (+10) bonuses
+  const simulation = baseSimulation;
 
   const enriched: EnrichedRunner[] = seededRows
     .map((r) => {
@@ -271,7 +328,8 @@ export async function loadSeasonBundle(): Promise<SeasonBundle> {
       const chSummary: RunnerChallengeSummary | undefined =
         challenges.byRunnerId[r.id];
       const totalFine = r.baseFine + relegationFine;
-      const bountyEarnedInr = chSummary?.totalCashEarnedInr ?? 0;
+      const splitPodiumCash = simulation.splitPodiumCashByRunner[r.id] ?? 0;
+      const bountyEarnedInr = (chSummary?.totalCashEarnedInr ?? 0) + splitPodiumCash;
 
       return {
         id: r.id,
@@ -320,10 +378,15 @@ export async function loadSeasonBundle(): Promise<SeasonBundle> {
     challenges.bySplit[1].totalBountiesEarnedInr +
     challenges.bySplit[2].totalBountiesEarnedInr +
     challenges.bySplit[3].totalBountiesEarnedInr +
-    challenges.totalSeasonMilestonesInr;
+    challenges.totalSeasonMilestonesInr +
+    simulation.totalSplitPodiumCashInr;
   const penaltyFund = Math.max(
     0,
     briberyPenalties + zeroKmFinesTotal + relegationFinesTotal - bountiesEarnedTotal
+  );
+  simulation.podiumWinners = allocateDynamicYearEndPodium(
+    simulation.podiumWinners,
+    penaltyFund
   );
   const totalPot = oathPot + penaltyFund;
 
@@ -347,7 +410,8 @@ export async function loadSeasonBundle(): Promise<SeasonBundle> {
       zeroKmFinesTotal: zeroKmFinesTotal + relegationFinesTotal,
       relegationFinesTotal,
       bountiesEarnedTotal,
-      isManual: true,
+      isManual: !isStrava,
+      dataSource: source,
     },
   };
 }

@@ -510,15 +510,12 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
                   sub={`₹${RELEGATION_FINE} per Premier League drop`}
                 />
                 <DossierStatTile
-                  label="₹10k Podium Coverage"
-                  value={`${Math.min(
-                    100,
-                    Math.round((globalStats.penaltyFund / 10000) * 100)
-                  )}%`}
+                  label="Split Podiums"
+                  value="₹1k / ₹750 / ₹500"
                   accentText="text-emerald-200"
                   sub={`₹${totalBountiesDisplayed.toLocaleString(
                     "en-IN"
-                  )} bounties credited`}
+                  )} bounties + split podiums paid`}
                   barValue={Math.min(10000, globalStats.penaltyFund)}
                   barMax={10000}
                   barColor="bg-amber-500"
@@ -535,7 +532,7 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
                   </span>
                 }
               >
-                Live Podium Allocation (₹10,000 Pool)
+                Live Year-End Podium (50% / 30% / 20% of ₹{globalStats.penaltyFund.toLocaleString("en-IN")} Pool)
               </DossierSectionLabel>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

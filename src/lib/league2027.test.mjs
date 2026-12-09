@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  allocateDynamicYearEndPodium,
   assignOpeningTiers,
   countZeroWeekFineIncidents,
   get2026SeedRank,
@@ -120,6 +121,20 @@ test("Hybrid Split Points, 1 Auto + 1 Playoff promotion/relegation, ₹250 fines
   const fullYearSim = simulateSeason2027(runners, 53);
   assert.equal(fullYearSim.podiumWinners.length, 3);
   assert.equal(fullYearSim.podiumWinners[0].bonusInr, 5000);
+  // Split 1 completed -> Premier League Top 3 earn ₹1,000 / ₹750 / ₹500
+  assert.equal(fullYearSim.splits[0].splitPodiumWinners.length, 3);
+  assert.deepEqual(
+    fullYearSim.splits[0].splitPodiumWinners.map((w) => w.bonusInr),
+    [1000, 750, 500]
+  );
+  assert.equal(fullYearSim.totalSplitPodiumCashInr, 6750);
+
+  // Dynamic Year-End Podium splits remaining Penalty Pool 50% / 30% / 20%
+  const dyn = allocateDynamicYearEndPodium(fullYearSim.podiumWinners, 8000);
+  assert.deepEqual(
+    dyn.map((w) => w.bonusInr),
+    [4000, 2400, 1600]
+  );
   // Raja has 104% completion (832 / 800 km) down in Sub League, must NOT be on the podium!
   assert.equal(fullYearSim.podiumWinners.some((p) => p.name === "Raja"), false);
 });

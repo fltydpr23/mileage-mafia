@@ -62,7 +62,7 @@ export default function ChallengesClient({
         if (b.totalCashEarnedInr !== a.totalCashEarnedInr) {
           return b.totalCashEarnedInr - a.totalCashEarnedInr;
         }
-        return b.totalBonusPoints - a.totalBonusPoints;
+        return b.unlocked.length - a.unlocked.length;
       }),
     [splitEval.summaries]
   );
@@ -208,7 +208,7 @@ export default function ChallengesClient({
               label="Penalty Pool Remaining"
               value={`₹${penaltyFund.toLocaleString("en-IN")}`}
               accentText="text-amber-200"
-              sub="Backs ₹10k Podium + future splits"
+              sub="Backs Split Podiums + Year-End 50/30/20"
             />
             <DossierStatTile
               label={`Split 0${selectedSplitId} Leader`}
@@ -221,7 +221,7 @@ export default function ChallengesClient({
                 sortedSummaries[0]
                   ? `₹${sortedSummaries[0].totalCashEarnedInr.toLocaleString(
                       "en-IN"
-                    )} earned · +${sortedSummaries[0].totalBonusPoints} SP`
+                    )} earned`
                   : "No streaks yet"
               }
             />
@@ -295,12 +295,6 @@ export default function ChallengesClient({
                     {selectedRunner.finesOwedInr} fines)
                   </span>
                 </div>
-                <div className="text-xs text-neutral-400">
-                  Split 0{selectedSplitId} Bonus:{" "}
-                  <strong className="text-white">
-                    +{selectedRunner.totalBonusPoints} Split Points
-                  </strong>
-                </div>
               </div>
 
               <div className="space-y-2.5">
@@ -309,7 +303,7 @@ export default function ChallengesClient({
                     Target Streak ({selectedRunner.currentTargetStreak} wks)
                   </span>
                   <span className="font-mono text-neutral-400">
-                    4 wks = ₹250
+                    4 wks = ₹150
                   </span>
                 </div>
                 <DossierAnimatedBar
@@ -600,7 +594,6 @@ export default function ChallengesClient({
                     <th className="py-3.5 px-3 text-right">Target Streak</th>
                     <th className="py-3.5 px-3 text-right">Active Streak</th>
                     <th className="py-3.5 px-3 text-right">Badges</th>
-                    <th className="py-3.5 px-3 text-right">Split Bonus SP</th>
                     <th className="py-3.5 px-3 text-right">Earned</th>
                     <th className="py-3.5 px-3 text-right">Split Fines</th>
                     <th className="py-3.5 pl-3 pr-5 text-right">Deadline Net</th>
@@ -649,9 +642,6 @@ export default function ChallengesClient({
                       </td>
                       <td className="py-3.5 px-3 text-right tabular-nums text-sm font-bold text-white">
                         {r.unlocked.length}
-                      </td>
-                      <td className="py-3.5 px-3 text-right tabular-nums text-sm font-bold text-cyan-300">
-                        +{r.totalBonusPoints}
                       </td>
                       <td className="py-3.5 px-3 text-right tabular-nums text-sm font-bold text-emerald-200">
                         +₹{r.totalCashEarnedInr.toLocaleString("en-IN")}

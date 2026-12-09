@@ -265,43 +265,49 @@ export async function POST(req: NextRequest) {
         }
 
         // 4. For runners not yet individually connected, fall back to club activities
-        console.log(`[Strava Sync] Fetching Club Activities fallback...`);
-        const adminToken = await getValidToken();
-        const clubActivities = await fetchClubActivitiesThisYear(clubId, adminToken);
-        const kmByAthlete = aggregateKmByAthlete(clubActivities);
-        const nameMap = getNameMap();
-
         const clubResults: { sheetName: string; stravaName: string; km: number; source: "strava_club" }[] = [];
         const unmatched: { stravaName: string; km: number }[] = [];
+        let clubError: string | null = null;
 
-        for (const stravaName of Object.keys(kmByAthlete)) {
-            const km = kmByAthlete[stravaName];
-            const mappedName = nameMap[stravaName];
-            const [firstName] = stravaName.split(" ");
+        try {
+            console.log(`[Strava Sync] Fetching Club Activities fallback...`);
+            const adminToken = await getValidToken();
+            const clubActivities = await fetchClubActivitiesThisYear(clubId, adminToken);
+            const kmByAthlete = aggregateKmByAthlete(clubActivities);
+            const nameMap = getNameMap();
 
-            // Resolve sheet name via explicit map or bidirectional fuzzy
-            let resolvedSheetName: string | null = null;
-            if (mappedName) {
-                resolvedSheetName = mappedName;
-            } else {
-                const fuzzy = rows.find((r) =>
-                    norm(r.name).startsWith(norm(firstName)) ||         // "Raja".startsWith("Raja…") ✓
-                    norm(firstName).startsWith(norm(r.name.split(" ")[0])) // "Rajasharavana".startsWith("Raja") ✓
-                );
-                if (fuzzy) resolvedSheetName = fuzzy.name;
+            for (const stravaName of Object.keys(kmByAthlete)) {
+                const km = kmByAthlete[stravaName];
+                const mappedName = nameMap[stravaName];
+                const [firstName] = stravaName.split(" ");
+
+                // Resolve sheet name via explicit map or bidirectional fuzzy
+                let resolvedSheetName: string | null = null;
+                if (mappedName) {
+                    resolvedSheetName = mappedName;
+                } else {
+                    const fuzzy = rows.find((r) =>
+                        norm(r.name).startsWith(norm(firstName)) ||         // "Raja".startsWith("Raja…") ✓
+                        norm(firstName).startsWith(norm(r.name.split(" ")[0])) // "Rajasharavana".startsWith("Raja") ✓
+                    );
+                    if (fuzzy) resolvedSheetName = fuzzy.name;
+                }
+
+                if (!resolvedSheetName) { unmatched.push({ stravaName, km }); continue; }
+
+                // Skip if this runner already has individual data
+                if (connectedRunners.has(norm(resolvedSheetName))) continue;
+
+                const row = sheetNameToRow[norm(resolvedSheetName)];
+                if (row) {
+                    clubResults.push({ sheetName: resolvedSheetName, stravaName, km, source: "strava_club" });
+                } else {
+                    unmatched.push({ stravaName, km });
+                }
             }
-
-            if (!resolvedSheetName) { unmatched.push({ stravaName, km }); continue; }
-
-            // Skip if this runner already has individual data
-            if (connectedRunners.has(norm(resolvedSheetName))) continue;
-
-            const row = sheetNameToRow[norm(resolvedSheetName)];
-            if (row) {
-                clubResults.push({ sheetName: resolvedSheetName, stravaName, km, source: "strava_club" });
-            } else {
-                unmatched.push({ stravaName, km });
-            }
+        } catch (err: any) {
+            clubError = err?.message ?? "Club activities fetch failed";
+            console.warn(`[Strava Sync] Club fallback failed (continuing with individual results):`, clubError);
         }
 
         // 5. Write all results to the sheet (SKIP if manual mode)
@@ -340,6 +346,7 @@ export async function POST(req: NextRequest) {
             individual: individualResults.map((r) => ({ ...r, km: parseFloat(r.km.toFixed(2)) })),
             club: clubResults.map((r) => ({ ...r, km: parseFloat(r.km.toFixed(2)) })),
             unmatched,
+            ...(clubError ? { clubError } : {}),
         });
     } catch (err: any) {
         console.error(`[Strava Sync FATAL]`, err);

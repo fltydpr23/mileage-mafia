@@ -1,761 +1,1635 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { motion, useInView } from "framer-motion";
-import ProgressRing from "@/components/ProgressRing";
-import WeeklyBars from "@/components/WeeklyBars";
-import RunnerCharts from "@/components/RunnerCharts";
-import ActivityMatrix from "@/components/ActivityMatrix";
-import PaceScatterMap from "@/components/PaceScatterMap";
-import HRCybernetics from "@/components/HRCybernetics";
 import NowPlaying from "@/components/NowPlaying";
 import ShareButton from "@/components/ShareButton";
+import type {
+  HabitWeekCell,
+  RunnerProfile2027Data,
+  SplitScorecardRow,
+} from "@/lib/runnerProfile2027";
 
-// ─── Utils ───────────────────────────────────────────────────────────────────
-function fmtKm(n: number) {
-    if (!Number.isFinite(n)) return "0";
-    return n % 1 === 0 ? String(Math.round(n)) : n.toFixed(1);
-}
-function fmtPace(minKm: number) {
-    if (!minKm || !Number.isFinite(minKm) || minKm <= 0) return "—";
-    const m = Math.floor(minKm);
-    const s = Math.round((minKm - m) * 60);
-    return `${m}:${String(s).padStart(2, "0")}`;
-}
+type TabId = "chase" | "training" | "money";
+type ChartMode = "weekly" | "cumulative";
+type ChartSpan = "split" | "recent16" | "all";
 
-function highlightBorder(accentBar: string) {
-    if (accentBar.includes("red")) return "border-red-500/40";
-    if (accentBar.includes("rose")) return "border-rose-500/40";
-    if (accentBar.includes("amber")) return "border-amber-500/40";
-    if (accentBar.includes("emerald")) return "border-emerald-500/40";
-    return "border-neutral-500/40";
+function fmtKm(n: number): string {
+  if (!Number.isFinite(n)) return "0";
+  const r = Math.round(n * 10) / 10;
+  return r % 1 === 0 ? r.toLocaleString("en-IN") : r.toFixed(1);
 }
 
-// ─── Animation variants ───────────────────────────────────────────────────────
-const fadeUp = {
-    hidden: { opacity: 0, y: 24 },
-    show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 90, damping: 18 } },
-};
-const stagger = {
-    hidden: {},
-    show: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
-};
-
-// ─── Animated number counter ──────────────────────────────────────────────────
-function AnimatedNumber({ value, decimals = 0, suffix = "" }: { value: number; decimals?: number; suffix?: string }) {
-    const [display, setDisplay] = useState(0);
-    const ref = useRef<HTMLSpanElement>(null);
-    const inView = useInView(ref, { once: true, margin: "-80px" });
-
-    useEffect(() => {
-        if (!inView) return;
-        let start = 0;
-        const end = value;
-        const duration = 900;
-        const step = (ts: number) => {
-            if (!start) start = ts;
-            const progress = Math.min((ts - start) / duration, 1);
-            const eased = 1 - Math.pow(1 - progress, 3);
-            setDisplay(parseFloat((eased * end).toFixed(decimals)));
-            if (progress < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
-    }, [inView, value, decimals]);
-
-    return (
-        <span ref={ref}>
-            {display.toFixed(decimals)}{suffix}
-        </span>
-    );
+function ordinal(n: number | null): string {
+  if (!n || n <= 0) return "—";
+  const mod100 = n % 100;
+  if (mod100 >= 11 && mod100 <= 13) return `${n}th`;
+  switch (n % 10) {
+    case 1:
+      return `${n}st`;
+    case 2:
+      return `${n}nd`;
+    case 3:
+      return `${n}rd`;
+    default:
+      return `${n}th`;
+  }
 }
 
-// ─── Animated bar ─────────────────────────────────────────────────────────────
-function AnimatedBar({ value, max = 100, colorClass }: { value: number; max?: number; colorClass: string }) {
-    const ref = useRef<HTMLDivElement>(null);
-    const inView = useInView(ref, { once: true, margin: "-60px" });
-    const pct = Math.min(100, (value / Math.max(1, max)) * 100);
-    return (
-        <div ref={ref} className="h-1.5 bg-white/5 rounded-full overflow-hidden w-full">
-            <motion.div
-                className={`h-full rounded-full ${colorClass}`}
-                initial={{ width: 0 }}
-                animate={inView ? { width: `${pct}%` } : { width: 0 }}
-                transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1], delay: 0.15 }}
-            />
-        </div>
-    );
+function outcomeTextClass(tone: SplitScorecardRow["outcomeTone"]): string {
+  switch (tone) {
+    case "gold":
+      return "text-[#e5c76b]";
+    case "teal":
+      return "text-[#5eead4]";
+    case "emerald":
+      return "text-emerald-400";
+    case "amber":
+      return "text-amber-300";
+    case "rose":
+      return "text-rose-400";
+    default:
+      return "text-neutral-400";
+  }
 }
 
-// ─── Section header ───────────────────────────────────────────────────────────
-function SectionLabel({ children }: { children: React.ReactNode }) {
-    return (
-        <div className="text-[9px] font-black uppercase tracking-[0.25em] text-neutral-500 flex items-center gap-2.5">
-            <div className="h-px w-4 bg-white/15" />
-            {children}
-            <div className="h-px flex-1 bg-white/5" />
-        </div>
-    );
-}
-
-// ─── Stat tile ────────────────────────────────────────────────────────────────
-function StatTile({
-    label,
-    value,
-    sub,
-    accent = false,
-    accentColor = "text-cyan-400",
-    barValue,
-    barMax,
-    barColor = "bg-cyan-500",
+function HabitBar52({
+  weeks,
+  currentWeek,
+  lowestUnderTarget,
+  accentHex,
 }: {
-    label: string;
-    value: string | React.ReactNode;
-    sub?: string;
-    accent?: boolean;
-    accentColor?: string;
-    barValue?: number;
-    barMax?: number;
-    barColor?: string;
+  weeks: HabitWeekCell[];
+  currentWeek: number;
+  lowestUnderTarget: { week: number; km: number } | null;
+  accentHex: string;
 }) {
-    return (
-        <div className="flex flex-col gap-2 p-3 sm:p-4 rounded-xl bg-black/30 border border-white/5 hover:border-white/10 transition-colors group">
-            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">{label}</div>
-            <div className={`text-lg sm:text-xl font-black tracking-tight leading-none ${accent ? accentColor : "text-white"}`}>
-                {value}
-            </div>
-            {sub && <div className="text-[10px] text-neutral-600 font-mono truncate">{sub}</div>}
-            {barValue !== undefined && barMax !== undefined && (
-                <AnimatedBar value={barValue} max={barMax} colorClass={barColor} />
-            )}
+  const defaultWeek =
+    weeks.find((w) => w.week === currentWeek) ?? weeks[0] ?? null;
+  const [focused, setFocused] = useState<HabitWeekCell | null>(defaultWeek);
+
+  const splitGroups = [
+    { id: 1 as const, label: "Split 1 · Jan–Apr", slice: weeks.filter((w) => w.splitId === 1) },
+    { id: 2 as const, label: "Split 2 · May–Aug", slice: weeks.filter((w) => w.splitId === 2) },
+    { id: 3 as const, label: "Split 3 · Sep–Dec", slice: weeks.filter((w) => w.splitId === 3) },
+  ];
+
+  const active = focused ?? defaultWeek;
+
+  return (
+    <div className="p-5 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight text-[#f7f8f8]">
+            52-week habit bar
+          </h2>
+          <p className="mt-0.5 text-xs text-[#8a8f98]">
+            Every week from the sheet, grouped by split. Tap any week to inspect.
+          </p>
         </div>
-    );
+
+        {active && (
+          <div className="text-xs tabular-nums text-[#d0d6e0]">
+            <span className="font-mono text-[#8a8f98]">W{active.week}</span>
+            {active.isPlayoffWeek ? (
+              <span className="ml-1.5 text-[#8a8f98]">· Playoff week</span>
+            ) : null}
+            <span className="mx-1.5 text-[#62666d]">·</span>
+            {active.status === "upcoming" ? (
+              <span className="text-[#8a8f98]">Upcoming</span>
+            ) : (
+              <>
+                <span className="font-medium text-white">{fmtKm(active.km)} km</span>
+                {!active.isPlayoffWeek && (
+                  <span className="ml-1.5 text-[#8a8f98]">
+                    ({active.flooredPts} pts
+                    {active.bonusPts > 0 ? (
+                      <span className="text-emerald-400"> + 10 bonus</span>
+                    ) : (
+                      ""
+                    )}
+                    )
+                  </span>
+                )}
+                {active.isLowestUnderTarget && (
+                  <span className="ml-1.5 font-medium text-amber-300">
+                    · Lowest week under target
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 3 Split Blocks */}
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {splitGroups.map((grp) => (
+          <div key={grp.id}>
+            <div className="mb-1.5 flex items-center justify-between text-[11px] text-[#8a8f98]">
+              <span>{grp.label}</span>
+              <span className="font-mono text-[10px] text-[#62666d]">
+                W{grp.slice[0]?.week}–W{grp.slice[grp.slice.length - 1]?.week}
+              </span>
+            </div>
+            <div
+              className="grid gap-1"
+              style={{
+                gridTemplateColumns: `repeat(${grp.slice.length}, minmax(0, 1fr))`,
+              }}
+            >
+              {grp.slice.map((cell) => {
+                const isSelected = active?.week === cell.week;
+                let bg = "rgba(255,255,255,0.04)";
+                let border = "transparent";
+
+                if (cell.status === "hit") {
+                  bg = "#10b981";
+                } else if (cell.status === "partial") {
+                  bg = accentHex;
+                } else if (cell.status === "zero") {
+                  bg = "rgba(251,113,133,0.14)";
+                  border = "rgba(251,113,133,0.4)";
+                }
+
+                return (
+                  <button
+                    key={cell.week}
+                    type="button"
+                    onMouseEnter={() => setFocused(cell)}
+                    onFocus={() => setFocused(cell)}
+                    onClick={() => setFocused(cell)}
+                    aria-label={`Week ${cell.week}: ${
+                      cell.status === "upcoming"
+                        ? "Upcoming"
+                        : `${fmtKm(cell.km)} km${
+                            cell.isLowestUnderTarget ? " (lowest week under target)" : ""
+                          }`
+                    }`}
+                    className="group relative flex h-8 items-center justify-center focus:outline-none"
+                  >
+                    <span
+                      className="block h-5 w-full rounded-[3px] transition-transform duration-150"
+                      style={{
+                        backgroundColor: cell.isLowestUnderTarget
+                          ? "rgba(251,191,36,0.28)"
+                          : bg,
+                        border: cell.isLowestUnderTarget
+                          ? "1.5px solid #fbbf24"
+                          : `1px solid ${isSelected ? "#ffffff" : border}`,
+                        opacity:
+                          cell.status === "partial" && !cell.isLowestUnderTarget ? 0.78 : 1,
+                        transform: isSelected ? "scaleY(1.14)" : "scaleY(1)",
+                      }}
+                    />
+                    {cell.isLowestUnderTarget && (
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -bottom-0.5 h-1 w-1 rounded-full bg-amber-300"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Legend */}
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[#8a8f98]">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-emerald-500" /> Target hit (+10)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="h-2.5 w-2.5 rounded-[2px] opacity-80"
+            style={{ backgroundColor: accentHex }}
+          />{" "}
+          Ran, under target
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[2px] border border-rose-400/45 bg-rose-400/15" />{" "}
+          0 km week
+        </span>
+        {lowestUnderTarget && (
+          <button
+            type="button"
+            onClick={() => {
+              const found = weeks.find((w) => w.week === lowestUnderTarget.week);
+              if (found) setFocused(found);
+            }}
+            className="inline-flex items-center gap-1.5 text-amber-300 hover:underline"
+          >
+            <span className="h-2.5 w-2.5 rounded-[2px] border border-amber-400 bg-amber-400/25" />{" "}
+            Lowest run under target (W{lowestUnderTarget.week} · {fmtKm(lowestUnderTarget.km)} km)
+          </button>
+        )}
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[2px] bg-white/[0.05]" /> Upcoming
+        </span>
+      </div>
+    </div>
+  );
 }
 
-// ─── Divider ──────────────────────────────────────────────────────────────────
-function Divider() {
-    return <div className="h-px bg-gradient-to-r from-transparent via-white/8 to-transparent" />;
-}
+function SheetMileageChart({
+  chartData,
+  thresholdKm,
+  splitId,
+  accentHex,
+}: {
+  chartData: Array<{
+    week: string;
+    km: number;
+    hit: 0 | 1;
+    roll4: number;
+    cum: number;
+    expectedCum: number;
+  }>;
+  thresholdKm: number;
+  splitId: 1 | 2 | 3;
+  accentHex: string;
+}) {
+  const [mode, setMode] = useState<ChartMode>("weekly");
+  const [span, setSpan] = useState<ChartSpan>("recent16");
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
 
-// ─── Main component ───────────────────────────────────────────────────────────
-export default function RunnerProfileClient({
-    runner,
-    level,
-    tier,
-    isBonusLeader,
-    annualTarget,
-    weeklyTarget,
-    minRequired,
-    kmToSafety,
-    activeWeeks,
-    avgLast4,
-    runStreak,
-    targetHitRate,
-    daysBadge,
-    projectedDateFmt,
-    projectionNote,
-    bestWeek,
-    worstWeek,
-    weeklyBars,
-    chartData,
-    top5Runners,
-    summaryStats,
-    zeroWeeks,
-    mafiaFine,
-    challengeSummary,
-    serverTime,
-}: any) {
+  const bounds =
+    splitId === 1
+      ? { start: 1, end: 17 }
+      : splitId === 2
+      ? { start: 18, end: 34 }
+      : { start: 35, end: 52 };
 
-    // Season progress
-    const now = new Date(serverTime);
-    const yearStart = new Date(now.getFullYear(), 0, 1);
-    const yearEnd = new Date(now.getFullYear(), 11, 31);
-    const yearProgressPct = Math.min(100, ((now.getTime() - yearStart.getTime()) / (yearEnd.getTime() - yearStart.getTime())) * 100);
-
-    const msInWeek = 1000 * 60 * 60 * 24 * 7;
-    const remainingWeeks = Math.max(1, (yearEnd.getTime() - now.getTime()) / msInWeek);
-    const reqWeeklyMileage = Math.max(0, (annualTarget - runner.yearlyKm) / remainingWeeks);
-
-    // Leaderboard gap
-    const myIdx = top5Runners?.findIndex((r: any) => r.name === runner.name) ?? -1;
-    let rivalGapStr = "Outside Top 5";
-    let rivalGapPct = "";
-    if (myIdx > 0 && top5Runners) {
-        const rival = top5Runners[myIdx - 1];
-        // Calculate the exact percentage gap, plus 0.1% to guarantee an overtake
-        const gapPct = Math.max(0.1, rival.completion - runner.completion + 0.1);
-        // Calculate how many KMs the runner needs to cover that percentage of their own annual target
-        const gapKm = (gapPct / 100) * (annualTarget || 1);
-        rivalGapStr = `${fmtKm(gapKm)} km to overtake ${rival.name}`;
-        rivalGapPct = `+${gapPct.toFixed(1)}% gap to P${myIdx}`;
-    } else if (myIdx === 0) {
-        rivalGapStr = "Current Race Leader";
-        rivalGapPct = "P1";
+  const filtered = useMemo(() => {
+    if (!Array.isArray(chartData) || chartData.length === 0) return [];
+    if (span === "split") {
+      const slice = chartData.filter((d) => {
+        const w = Number(String(d.week).replace(/\D/g, ""));
+        return w >= bounds.start && w <= bounds.end;
+      });
+      if (slice.length > 0) return slice;
     }
+    if (span === "recent16") return chartData.slice(-16);
+    return chartData;
+  }, [chartData, span, bounds.start, bounds.end]);
 
-    const accentText = level.accentText;
-    const accentBar = level.accentBar;
+  const activePoint =
+    filtered.length > 0
+      ? selectedIdx !== null && filtered[selectedIdx]
+        ? filtered[selectedIdx]
+        : filtered[filtered.length - 1]
+      : null;
 
-    return (
-        <main className="min-h-screen bg-[#0a0a0a] text-white relative overflow-x-hidden">
-            {/* Background grid */}
-            <div className="pointer-events-none fixed inset-0 z-0"
-                style={{
-                    backgroundImage:
-                        "linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px)",
-                    backgroundSize: "48px 48px",
-                    maskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%)",
+  const maxWeekly = Math.max(thresholdKm * 1.25, ...filtered.map((d) => d.km), 10);
+  const maxCum = Math.max(...filtered.map((d) => Math.max(d.cum, d.expectedCum)), 10);
+
+  return (
+    <div className="p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight text-[#f7f8f8]">
+            Weekly mileage &amp; pace
+          </h2>
+          {activePoint ? (
+            <p className="mt-0.5 text-xs tabular-nums text-[#8a8f98]">
+              <span className="font-mono text-[#d0d6e0]">{activePoint.week}</span>
+              <span className="mx-1.5 text-[#62666d]">·</span>
+              {mode === "weekly" ? (
+                <>
+                  <span className="font-medium text-white">{fmtKm(activePoint.km)} km</span>
+                  <span className="ml-1.5">
+                    · 4-wk avg {fmtKm(activePoint.roll4)} km
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="font-medium text-white">{fmtKm(activePoint.cum)} km</span>
+                  <span
+                    className={`ml-1.5 ${
+                      activePoint.cum >= activePoint.expectedCum
+                        ? "text-emerald-400"
+                        : "text-rose-400"
+                    }`}
+                  >
+                    ({activePoint.cum >= activePoint.expectedCum ? "+" : ""}
+                    {fmtKm(activePoint.cum - activePoint.expectedCum)} km vs calendar pace)
+                  </span>
+                </>
+              )}
+            </p>
+          ) : (
+            <p className="mt-0.5 text-xs text-[#8a8f98]">No weekly entries recorded yet.</p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            className="inline-flex rounded-lg border border-white/[0.07] bg-white/[0.02] p-0.5"
+            role="group"
+            aria-label="Chart view"
+          >
+            {(
+              [
+                { id: "weekly", label: "Weekly km" },
+                { id: "cumulative", label: "Cumulative km" },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => setMode(m.id)}
+                className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  mode === m.id
+                    ? "bg-white/[0.1] text-white"
+                    : "text-[#8a8f98] hover:text-[#d0d6e0]"
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          <div
+            className="inline-flex rounded-lg border border-white/[0.07] bg-white/[0.02] p-0.5"
+            role="group"
+            aria-label="Week range"
+          >
+            {(
+              [
+                { id: "split", label: "This split" },
+                { id: "recent16", label: "Last 16 wks" },
+                { id: "all", label: "Full year" },
+              ] as const
+            ).map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  setSpan(s.id);
+                  setSelectedIdx(null);
                 }}
-            />
-            {/* Ambient glow tied to level color */}
-            <div className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[800px] h-[500px] opacity-[0.07] blur-[120px] rounded-full"
-                style={{ background: level.ringColor }}
-            />
+                className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  span === s.id
+                    ? "bg-white/[0.1] text-white"
+                    : "text-[#8a8f98] hover:text-[#d0d6e0]"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
-            <motion.div
-                variants={stagger}
-                initial="hidden"
-                animate="show"
-                className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-[calc(6rem+env(safe-area-inset-bottom))] space-y-6"
-            >
-                {/* ── HEADER ─────────────────────────────────────────────────── */}
-                <motion.header variants={fadeUp} className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                    <div className="space-y-1.5 min-w-0">
-                        <div className="flex items-center gap-2">
-                            <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
-                            <span className="text-[9px] font-black uppercase tracking-[0.25em] text-cyan-400">Runner Dossier</span>
-                        </div>
-                        <h1 className="text-4xl sm:text-5xl lg:text-7xl font-black tracking-tighter uppercase leading-none">
-                            {runner.name}
-                        </h1>
-                        <div className="flex items-center gap-3 pt-1">
-                            {/* Mafia Level badge with hover */}
-                            <div className="group relative">
-                                <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[10px] font-black uppercase tracking-widest ${level.badge} cursor-help`}>
-                                    <span className={`w-1.5 h-1.5 rounded-full ${accentBar}`} />
-                                    {level.name}
-                                </div>
-                                {/* Tooltip */}
-                                <div className="absolute left-0 top-full mt-2 w-52 bg-zinc-950/95 backdrop-blur border border-white/10 rounded-xl p-3.5 shadow-2xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
-                                    <p className="text-[9px] uppercase tracking-widest text-neutral-500 font-black mb-2.5 border-b border-white/10 pb-2">Syndicate Ranks</p>
-                                    <div className="space-y-2">
-                                        {[
-                                            { name: "Godfather", km: 1800, color: "text-red-400" },
-                                            { name: "Underboss", km: 1000, color: "text-rose-400" },
-                                            { name: "Area Don", km: 500, color: "text-amber-400" },
-                                            { name: "Soldier", km: 250, color: "text-emerald-400" },
-                                            { name: "Associate", km: 0, color: "text-neutral-400" },
-                                        ].map(t => (
-                                            <div key={t.name} className="flex items-center justify-between text-[11px]">
-                                                <div className="flex items-center gap-2">
-                                                    {t.name === level.name && <div className="w-1 h-1 rounded-full bg-white animate-pulse" />}
-                                                    {t.name !== level.name && <div className="w-1 h-1 rounded-full bg-transparent" />}
-                                                    <span className={`font-black uppercase ${t.color}`}>{t.name}</span>
-                                                </div>
-                                                <span className="font-mono text-neutral-500 text-[10px]">{t.km}+ km</span>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                            {isBonusLeader && (
-                                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-yellow-500/30 bg-yellow-500/10 text-yellow-400 text-[9px] font-black uppercase tracking-widest">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse" />
-                                    Top Earner +₹1000
-                                </div>
-                            )}
-                        </div>
-                    </div>
+      {filtered.length === 0 ? (
+        <div className="mt-6 py-8 text-center text-xs text-[#8a8f98]">
+          Weekly bars appear as soon as mileage is entered on the sheet.
+        </div>
+      ) : mode === "weekly" ? (
+        <div className="mt-5">
+          <div className="relative flex h-44 items-end gap-1 border-b border-white/[0.07] sm:gap-1.5">
+            {thresholdKm > 0 && (
+              <div
+                className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/20"
+                style={{ bottom: `${Math.min(95, (thresholdKm / maxWeekly) * 100)}%` }}
+              >
+                <span className="absolute -top-4 right-0 bg-[#0f1012] px-1 text-[10px] text-[#8a8f98] tabular-nums">
+                  Target {fmtKm(thresholdKm)} km
+                </span>
+              </div>
+            )}
 
-                    {/* Right: Share + Back link + Rank */}
-                    <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-3 w-full sm:w-auto shrink-0 pt-2 sm:pt-0 border-t border-white/5 sm:border-t-0">
-                        <div className="flex items-center gap-2">
-                            <ShareButton
-                                title={`${runner.name} · Mileage Mafia Dossier`}
-                                text={`${runner.name} — ${fmtKm(runner.yearlyKm)} km (${runner.completion.toFixed(1)}% of ${fmtKm(annualTarget)} km) · Rank #${runner.rank || "—"}`}
-                            />
-                            <Link
-                                href="/leaderboard"
-                                className="px-3.5 py-1.5 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-[10px] font-black uppercase tracking-[0.18em] text-neutral-300 hover:text-white transition-colors"
-                            >
-                                ← Standings
-                            </Link>
-                        </div>
-                        <div className="text-right">
-                            <div className="text-[9px] font-black text-neutral-500 uppercase tracking-widest mb-0.5">Syndicate Rank</div>
-                            <div className="text-4xl font-black tabular-nums">{String(runner.rank || "—").padStart(2, "0")}</div>
-                        </div>
-                    </div>
-                </motion.header>
+            {filtered.map((d, i) => {
+              const hPct = Math.max(2, Math.min(100, (d.km / maxWeekly) * 100));
+              const hit = thresholdKm > 0 && d.km >= thresholdKm;
+              const isSelected =
+                selectedIdx === i || (selectedIdx === null && i === filtered.length - 1);
 
-                <Divider />
-
-                {/* ── HERO CARD ─────────────────────────────────────────────── */}
-                <motion.section variants={fadeUp}
-                    className={`relative rounded-2xl overflow-hidden border ${highlightBorder(accentBar)} ${level.cardBg}`}
+              return (
+                <button
+                  key={`${d.week}-${i}`}
+                  type="button"
+                  onMouseEnter={() => setSelectedIdx(i)}
+                  onFocus={() => setSelectedIdx(i)}
+                  onClick={() => setSelectedIdx(i)}
+                  aria-label={`${d.week}: ${fmtKm(d.km)} km`}
+                  className="flex h-full flex-1 flex-col justify-end focus:outline-none"
                 >
-                    <div className={`absolute left-0 top-0 bottom-0 w-1 ${accentBar}`} />
-                    <div className="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-[1fr_auto] gap-8 items-center">
-                        {/* Left: distance + phase */}
-                        <div className="space-y-4">
-                            <div className="space-y-1">
-                                <div className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">
-                                    {runner.completion < 25 ? "Phase 1 · Accumulation" :
-                                     runner.completion < 50 ? "Phase 2 · Expansion" :
-                                     runner.completion < 75 ? "Phase 3 · Domination" : "Phase 4 · Optimization"}
-                                </div>
-                                <div className={`text-5xl sm:text-6xl lg:text-8xl font-black tracking-tighter leading-none ${accentText}`}>
-                                    <AnimatedNumber value={runner.yearlyKm} decimals={1} />
-                                    <span className="text-xl sm:text-2xl text-white/30 ml-2 font-black">KM</span>
-                                </div>
-                            </div>
+                  <span
+                    className="w-full rounded-t-[3px] transition-opacity duration-150"
+                    style={{
+                      height: d.km > 0 ? `${hPct}%` : "2px",
+                      backgroundColor:
+                        d.km <= 0
+                          ? "rgba(255,255,255,0.07)"
+                          : hit
+                          ? "#10b981"
+                          : accentHex,
+                      opacity: isSelected ? 1 : 0.58,
+                    }}
+                  />
+                </button>
+              );
+            })}
+          </div>
 
-                            {/* Safety + Annual target row */}
-                            <div className="flex items-center gap-6 text-[11px] font-black uppercase tracking-widest">
-                                <div>
-                                    <span className="text-neutral-500">Annual: </span>
-                                    <span className="text-white">{fmtKm(annualTarget)} km</span>
-                                </div>
-                                <div className={kmToSafety === 0 ? "text-emerald-400" : "text-rose-400"}>
-                                    {kmToSafety === 0 ? "✓ Safety met" : `${fmtKm(kmToSafety)} km to 85% safety`}
-                                </div>
-                            </div>
+          <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#62666d] tabular-nums">
+            <span>{filtered[0]?.week}</span>
+            {filtered.length > 4 && (
+              <span>{filtered[Math.floor(filtered.length / 2)]?.week}</span>
+            )}
+            <span>{filtered[filtered.length - 1]?.week}</span>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-5">
+          <div className="relative flex h-44 items-end gap-1 border-b border-white/[0.07] sm:gap-1.5">
+            {filtered.map((d, i) => {
+              const actualPct = Math.max(2, Math.min(100, (d.cum / maxCum) * 100));
+              const planPct = Math.max(0, Math.min(100, (d.expectedCum / maxCum) * 100));
+              const ahead = d.cum >= d.expectedCum;
+              const isSelected =
+                selectedIdx === i || (selectedIdx === null && i === filtered.length - 1);
 
-                            {/* Completion bar */}
-                            <div className="space-y-1.5">
-                                <div className="flex justify-between text-[9px] font-black uppercase tracking-widest text-neutral-500">
-                                    <span>0 km</span>
-                                    <span className={accentText}>{runner.completion.toFixed(1)}% Complete</span>
-                                    <span>{fmtKm(annualTarget)} km</span>
-                                </div>
-                                <div className="relative h-3 bg-black/60 rounded-full border border-white/5 overflow-hidden">
-                                    {/* Year time ghost */}
-                                    <div className="absolute inset-y-0 left-0 bg-white/5 border-r border-white/10"
-                                        style={{ width: `${yearProgressPct}%` }} />
-                                    {/* Actual progress */}
-                                    <motion.div
-                                        className={`absolute inset-y-0 left-0 ${accentBar} opacity-90`}
-                                        initial={{ width: 0 }}
-                                        animate={{ width: `${Math.min(100, runner.completion)}%` }}
-                                        transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.3 }}
-                                    >
-                                        <div className="absolute inset-0 bg-gradient-to-r from-transparent to-white/15" />
-                                    </motion.div>
-                                    {/* 85% safety marker */}
-                                    <div className="absolute top-0 bottom-0 w-px bg-white/20" style={{ left: "85%" }} />
-                                </div>
-                                <div className="flex justify-between text-[9px] text-neutral-600">
-                                    <span>Start</span>
-                                    <span className="text-neutral-500">‹ 85% safety</span>
-                                    <span>Target</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Right: Progress ring + level progress */}
-                        <div className="flex flex-col items-center gap-4">
-                            <ProgressRing value={runner.completion} size={160} stroke={10} sublabel="Completion" color={level.ringColor} />
-                            {tier.next && (
-                                <div className="w-full max-w-[160px] space-y-1.5">
-                                    <div className="flex justify-between text-[9px] font-black uppercase tracking-widest text-neutral-500">
-                                        <span>{level.name}</span>
-                                        <span>{tier.next.name}</span>
-                                    </div>
-                                    <AnimatedBar value={tier.pct} max={100} colorClass={accentBar} />
-                                    <div className="text-center text-[9px] text-neutral-600 font-mono">
-                                        {fmtKm(tier.kmToNext)} km to {tier.next.name}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </motion.section>
-
-                {/* ── CORE STATS GRID ────────────────────────────────────────── */}
-                <motion.section variants={fadeUp} className="space-y-3">
-                    <SectionLabel>Field Intelligence</SectionLabel>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-2.5">
-                        <StatTile
-                            label="Weekly quota"
-                            value={weeklyTarget > 0 ? `${fmtKm(weeklyTarget)} km` : "—"}
-                        />
-                        <StatTile
-                            label="Req. weekly"
-                            value={`${fmtKm(reqWeeklyMileage)} km`}
-                            sub="To hit annual target"
-                            accent={reqWeeklyMileage > weeklyTarget}
-                            accentColor="text-rose-400"
-                        />
-                        <StatTile
-                            label="Avg last 4 wks"
-                            value={`${fmtKm(avgLast4)} km`}
-                            accent accentColor={accentText}
-                            barValue={avgLast4}
-                            barMax={weeklyTarget * 2 || 100}
-                            barColor={accentBar}
-                        />
-                        <StatTile
-                            label="Target hit rate"
-                            value={weeklyTarget > 0 ? `${targetHitRate.toFixed(0)}%` : "—"}
-                            barValue={targetHitRate}
-                            barMax={100}
-                            barColor={accentBar}
-                        />
-                        <StatTile
-                            label="Active streak"
-                            value={`${runStreak} wks`}
-                        />
-                        <StatTile
-                            label="Zero Weeks"
-                            value={`${zeroWeeks} wks`}
-                            sub={mafiaFine > 0 ? `Penalty: ₹${mafiaFine}` : "No fines active"}
-                            accent={mafiaFine > 0}
-                            accentColor="text-red-500"
-                        />
-                        <StatTile
-                            label="Projected finish"
-                            value={projectedDateFmt}
-                            sub={projectionNote}
-                        />
-                        <StatTile
-                            label="Pace vs plan"
-                            value={daysBadge.label}
-                            sub={daysBadge.sub}
-                            accent={daysBadge.label.includes("ahead")}
-                            accentColor="text-emerald-400"
-                        />
-                    </div>
-                </motion.section>
-
-                {/* ── BADGES & BOUNTIES SHELF ────────────────────────────────── */}
-                {challengeSummary && (
-                    <motion.section variants={fadeUp} className="space-y-3">
-                        <SectionLabel>Badges &amp; Bounties · Account Wallet</SectionLabel>
-                        <div className="rounded-xl bg-black/30 border border-white/5 p-5 space-y-4">
-                            <div className="flex flex-wrap items-center justify-between gap-4">
-                                <div className="flex flex-wrap items-center gap-6">
-                                    <div>
-                                        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">Net Wallet</div>
-                                        <div className={`text-2xl font-black tabular-nums ${challengeSummary.netWalletInr >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
-                                            {challengeSummary.netWalletInr >= 0 ? "+" : "−"}₹{Math.abs(challengeSummary.netWalletInr).toLocaleString("en-IN")}
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">Bounties Earned</div>
-                                        <div className="text-lg font-black tabular-nums text-white">
-                                            +₹{challengeSummary.totalCashEarnedInr.toLocaleString("en-IN")}
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">Challenge SP</div>
-                                        <div className="text-lg font-black tabular-nums text-cyan-400">
-                                            +{challengeSummary.totalBonusPoints} pts
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <div className="text-[9px] font-black uppercase tracking-[0.2em] text-neutral-500">Target Streak</div>
-                                        <div className="text-lg font-black tabular-nums text-white">
-                                            {challengeSummary.currentTargetStreak} wks
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <Link
-                                    href="/challenges"
-                                    className="px-3.5 py-1.5 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-[10px] font-black uppercase tracking-[0.16em] text-cyan-400 hover:text-cyan-300 transition-colors"
-                                >
-                                    All Challenges →
-                                </Link>
-                            </div>
-
-                            {challengeSummary.unlocked?.length > 0 ? (
-                                <div className="flex flex-wrap gap-2 pt-2 border-t border-white/5">
-                                    {challengeSummary.unlocked.map((u: any, i: number) => (
-                                        <div
-                                            key={`${u.challengeId}-${i}`}
-                                            title={u.detail}
-                                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-950/50 border border-emerald-700/35 text-[10px] font-black uppercase tracking-wider text-emerald-200"
-                                        >
-                                            <span>{u.badgeLabel}</span>
-                                            {u.cashInr > 0 && <span className="text-white/80">₹{u.cashInr}</span>}
-                                            {u.splitPoints > 0 && <span className="text-cyan-300">+{u.splitPoints} SP</span>}
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-xs text-neutral-500 font-mono pt-1">
-                                    No badges unlocked yet — hit your weekly target 2 weeks in a row to claim Double Tap (+₹100).
-                                </p>
-                            )}
-                        </div>
-                    </motion.section>
-                )}
-
-                {/* ── SEASON TIMELINE ────────────────────────────────────────── */}
-                <motion.section variants={fadeUp}
-                    className="rounded-xl bg-black/30 border border-white/5 p-5 space-y-4"
+              return (
+                <button
+                  key={`${d.week}-${i}`}
+                  type="button"
+                  onMouseEnter={() => setSelectedIdx(i)}
+                  onFocus={() => setSelectedIdx(i)}
+                  onClick={() => setSelectedIdx(i)}
+                  aria-label={`${d.week}: ${fmtKm(d.cum)} km cumulative`}
+                  className="relative flex h-full flex-1 flex-col justify-end focus:outline-none"
                 >
-                    <div className="flex items-center justify-between">
-                        <SectionLabel>Season Timeline 2026</SectionLabel>
-                        <span className="text-[9px] font-black uppercase tracking-widest text-neutral-500">
-                            {Math.round(yearProgressPct)}% of year elapsed
-                        </span>
-                    </div>
-                    <div className="relative h-8 bg-black/50 rounded-full border border-white/5 overflow-hidden">
-                        {/* Year ghost */}
-                        <div className="absolute inset-y-0 left-0 bg-white/[0.04] border-r border-white/15 transition-all"
-                            style={{ width: `${yearProgressPct}%` }} />
-                        {/* Progress */}
-                        <motion.div
-                            className={`absolute inset-y-0 left-0 ${accentBar} opacity-80`}
-                            initial={{ width: 0 }}
-                            animate={{ width: `${Math.min(100, runner.completion)}%` }}
-                            transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
-                        >
-                            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-white/20" />
-                            {/* Shimmer */}
-                            <motion.div
-                                className="absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-white/20 to-transparent"
-                                animate={{ x: ["-100%", "800%"] }}
-                                transition={{ duration: 4, repeat: Infinity, repeatDelay: 6 }}
-                            />
-                        </motion.div>
-                        {/* 85% line */}
-                        <div className="absolute top-1 bottom-1 w-px bg-white/20" style={{ left: "85%" }}>
-                            <div className="absolute -top-0.5 left-1 text-[8px] text-white/30 font-black whitespace-nowrap">85%</div>
-                        </div>
-                        {/* Labels inside bar */}
-                        <div className="absolute inset-0 flex items-center px-3 justify-between pointer-events-none">
-                            <span className="text-[9px] font-black text-white/40 uppercase tracking-widest hidden sm:inline">Jan</span>
-                            <div className="flex items-center gap-2 mx-auto sm:mx-0">
-                                <span className="text-[9px] text-white/30 hidden sm:inline">◼ year elapsed</span>
-                                <span className={`text-[9px] font-black ${accentText} opacity-80`}>■ {runner.completion.toFixed(1)}%</span>
-                            </div>
-                            <span className="text-[9px] font-black text-white/40 uppercase tracking-widest hidden sm:inline">Dec</span>
-                        </div>
-                    </div>
-                </motion.section>
+                  <span
+                    className="w-full rounded-t-[3px] transition-opacity duration-150"
+                    style={{
+                      height: `${actualPct}%`,
+                      backgroundColor: ahead ? accentHex : "rgba(251,113,133,0.75)",
+                      opacity: isSelected ? 1 : 0.58,
+                    }}
+                  />
+                  {planPct > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 h-[2px] bg-white/45"
+                      style={{ bottom: `${planPct}%` }}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-                {/* ── LEADERBOARD SNAPSHOT + TARGET ACQ ───────────────────────── */}
-                <motion.section variants={fadeUp} className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-                    {/* Leaderboard */}
-                    <div className="lg:col-span-3 rounded-xl bg-black/30 border border-white/5 p-5 space-y-3">
-                        <SectionLabel>Leaderboard Snapshot</SectionLabel>
-                        <div className="space-y-1.5">
-                            {top5Runners?.map((r: any, idx: number) => {
-                                const isMe = r.name === runner.name;
-                                const gapToTop = top5Runners[0].yearlyKm - r.yearlyKm;
-                                return (
-                                    <div
-                                        key={r.name}
-                                        className={`flex items-center gap-3 p-3 rounded-lg border transition-all ${
-                                            isMe
-                                                ? `bg-white/8 ${highlightBorder(accentBar)} scale-[1.01]`
-                                                : "bg-black/20 border-white/5 hover:border-white/10"
-                                        }`}
-                                    >
-                                        {/* Rank */}
-                                        <span className={`text-xs w-5 text-center font-black tabular-nums ${isMe ? "text-white" : "text-neutral-600"}`}>
-                                            {String(idx + 1).padStart(2, "0")}
-                                        </span>
-                                        {/* Name */}
-                                        <span className={`flex-1 text-xs font-black uppercase tracking-widest min-w-0 truncate ${isMe ? "text-white" : "text-neutral-400"}`}>
-                                            {r.name}
-                                        </span>
-                                        {/* Mini bar */}
-                                        <div className="w-20 hidden sm:block">
-                                            <AnimatedBar
-                                                value={r.completion}
-                                                max={100}
-                                                colorClass={isMe ? accentBar : "bg-white/10"}
-                                            />
-                                        </div>
-                                        {/* Completion % */}
-                                        <span className={`text-xs font-black tabular-nums w-12 text-right ${isMe ? accentText : "text-neutral-500"}`}>
-                                            {r.completion.toFixed(1)}%
-                                        </span>
-                                        {/* KM */}
-                                        <span className={`text-xs font-black tabular-nums w-16 text-right ${isMe ? "text-white" : "text-neutral-500"}`}>
-                                            {fmtKm(r.yearlyKm)} km
-                                        </span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
+          <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#62666d] tabular-nums">
+            <span>{filtered[0]?.week}</span>
+            {filtered.length > 4 && (
+              <span>{filtered[Math.floor(filtered.length / 2)]?.week}</span>
+            )}
+            <span>{filtered[filtered.length - 1]?.week}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
-                    {/* Target Acquisition */}
-                    <div className="lg:col-span-2 rounded-xl bg-black/30 border border-white/5 p-5 space-y-4 flex flex-col justify-between">
-                        <SectionLabel>Target Acquisition</SectionLabel>
-                        <div className="flex-1 flex flex-col justify-center space-y-5">
-                            <div>
-                                <div className="text-[9px] font-black uppercase tracking-widest text-neutral-500 mb-1.5">Mission Objective</div>
-                                <div className={`text-sm font-black leading-tight ${myIdx === 0 ? "text-emerald-400" : "text-amber-400"}`}>
-                                    {rivalGapStr}
-                                </div>
-                                {rivalGapPct && (
-                                    <div className="text-[10px] text-neutral-500 font-mono mt-1">{rivalGapPct}</div>
-                                )}
-                            </div>
-                            <Divider />
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <div className="text-[9px] font-black uppercase tracking-widest text-neutral-500 mb-1">Best Week</div>
-                                    <div className="text-sm font-black text-white">{bestWeek ? `${fmtKm(bestWeek.km)} km` : "—"}</div>
-                                    {bestWeek && <div className="text-[9px] text-neutral-600 font-mono">W{bestWeek.weekNum}</div>}
-                                </div>
-                                <div>
-                                    <div className="text-[9px] font-black uppercase tracking-widest text-neutral-500 mb-1">Active Weeks</div>
-                                    <div className="text-sm font-black text-white">{activeWeeks}</div>
-                                    <div className="text-[9px] text-neutral-600 font-mono">weeks logged</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </motion.section>
+export default function RunnerProfileClient({
+  runner,
+  annualTarget,
+  weeklyTarget,
+  activeWeeks,
+  avgLast4,
+  runStreak,
+  targetHitRate,
+  daysBadge,
+  projectedDateFmt,
+  projectionNote,
+  bestWeek,
+  chartData,
+  zeroWeeks,
+  challengeSummary,
+  profile2027,
+  serverTime,
+}: {
+  runner: any;
+  annualTarget: number;
+  weeklyTarget: number;
+  activeWeeks: number;
+  avgLast4: number;
+  runStreak: number;
+  targetHitRate: number;
+  daysBadge: { label: string; sub: string };
+  projectedDateFmt: string;
+  projectionNote: string;
+  bestWeek: { weekNum: number; km: number } | null;
+  chartData: any[];
+  zeroWeeks: number;
+  challengeSummary: any;
+  profile2027: RunnerProfile2027Data;
+  serverTime: number;
+}) {
+  const [activeTab, setActiveTab] = useState<TabId>("chase");
+  const [tableView, setTableView] = useState<"splits" | "yearly">("splits");
 
-                {/* ── ADVANCED TELEMETRY (summaryStats) ─────────────────────── */}
-                {summaryStats && (
-                    <motion.section variants={fadeUp} className="space-y-3">
-                        <SectionLabel>Advanced Telemetry · Heart Rate & Biometrics</SectionLabel>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                            <StatTile
-                                label="Avg Heart Rate"
-                                value={summaryStats.avgHr > 0 ? `${summaryStats.avgHr} bpm` : "—"}
-                                sub="Average across all activities"
-                                accent
-                                accentColor="text-red-400"
-                                barValue={summaryStats.avgHr}
-                                barMax={summaryStats.maxHrEver || 200}
-                                barColor="bg-red-500"
-                            />
-                            <StatTile
-                                label="Peak HR Recorded"
-                                value={summaryStats.maxHrEver > 0 ? `${summaryStats.maxHrEver} bpm` : "—"}
-                                sub="Highest recorded all-time"
-                                accent
-                                accentColor="text-rose-400"
-                            />
-                            <StatTile
-                                label="Cardiac Efficiency"
-                                value={summaryStats.cardiacEfficiency > 0 ? `${(summaryStats.cardiacEfficiency * 1000).toFixed(1)}` : "—"}
-                                sub="m / heartbeat"
-                                accent
-                                accentColor={accentText}
-                            />
-                            <StatTile
-                                label="Zone 2 Ratio"
-                                value={summaryStats.zone2Ratio > 0 ? `${summaryStats.zone2Ratio}%` : "—"}
-                                sub="Aerobic base runs"
-                                barValue={summaryStats.zone2Ratio}
-                                barMax={100}
-                                barColor="bg-emerald-500"
-                            />
-                            <StatTile
-                                label="Avg Cadence"
-                                value={summaryStats.avgCadence > 0 ? `${summaryStats.avgCadence}` : "—"}
-                                sub="steps / min"
-                            />
-                            <StatTile
-                                label="Total Elevation"
-                                value={summaryStats.totalElevation > 0 ? `${summaryStats.totalElevation.toLocaleString()}m` : "—"}
-                                sub="Total gain this year"
-                            />
-                        </div>
+  const { identity, topStrip, chase, training, splitsAndMoney } = profile2027;
+  const accentHex = identity.accentHex;
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                            <StatTile
-                                label="Longest Run"
-                                value={summaryStats.longestRunKm > 0 ? `${fmtKm(summaryStats.longestRunKm)} km` : "—"}
-                                sub={summaryStats.longestRunDate || ""}
-                                accent
-                                accentColor={accentText}
-                            />
-                            <StatTile
-                                label="Best Pace"
-                                value={summaryStats.bestPace > 0 ? fmtPace(summaryStats.bestPace) : "—"}
-                                sub={summaryStats.bestPaceDate ? `on ${summaryStats.bestPaceDate}` : "min / km"}
-                            />
-                            <StatTile
-                                label="Longest Streak"
-                                value={`${summaryStats.longestStreak} days`}
-                                sub="Consecutive running days"
-                                accent={summaryStats.longestStreak >= 7}
-                                accentColor="text-amber-400"
-                            />
-                            <StatTile
-                                label="Consistency"
-                                value={`${summaryStats.consistencyScore}%`}
-                                sub="Active weeks vs elapsed"
-                                barValue={summaryStats.consistencyScore}
-                                barMax={100}
-                                barColor={accentBar}
-                            />
-                            <StatTile
-                                label="Early Bird"
-                                value={`${summaryStats.earlyBirdRuns}`}
-                                sub="Runs before 7am"
-                                accent={summaryStats.earlyBirdRuns > 5}
-                                accentColor="text-cyan-400"
-                            />
-                            <StatTile
-                                label="Night Owl"
-                                value={`${summaryStats.nightOwlRuns}`}
-                                sub="Runs after 8pm"
-                                accent={summaryStats.nightOwlRuns > 5}
-                                accentColor="text-violet-400"
-                            />
-                        </div>
-                    </motion.section>
-                )}
+  const now = new Date(serverTime);
+  const yearStart = new Date(now.getFullYear(), 0, 1);
+  const yearEnd = new Date(now.getFullYear(), 11, 31, 23, 59, 59);
+  const yearProgressPct = Math.min(
+    100,
+    Math.max(
+      0,
+      ((now.getTime() - yearStart.getTime()) / (yearEnd.getTime() - yearStart.getTime())) * 100
+    )
+  );
 
-                {/* ── HR CYBERNETICS ────────────────────────────────────────── */}
-                {runner.runHistory?.length > 0 && (
-                    <motion.section variants={fadeUp} className="space-y-3">
-                        <SectionLabel>Heart Rate Telemetry</SectionLabel>
-                        <HRCybernetics runHistory={runner.runHistory} color={level.ringColor} />
-                    </motion.section>
-                )}
+  const msInWeek = 7 * 86_400_000;
+  const remainingWeeks = Math.max(1, (yearEnd.getTime() - now.getTime()) / msInWeek);
+  const neededPerWeek = Math.max(0, (annualTarget - runner.yearlyKm) / remainingWeeks);
 
-                {/* ── PACE SCATTER + ACTIVITY MATRIX ───────────────────────── */}
-                {runner.runHistory?.length > 0 && (
-                    <motion.section variants={fadeUp} className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div className="rounded-xl bg-black/30 border border-white/5 p-5 space-y-4">
-                            <SectionLabel>Speed Distribution</SectionLabel>
-                            <PaceScatterMap runHistory={runner.runHistory} color={level.ringColor} />
-                        </div>
-                        <div className="rounded-xl bg-black/30 border border-white/5 p-5 space-y-4">
-                            <SectionLabel>Execution Density</SectionLabel>
-                            <ActivityMatrix runHistory={runner.runHistory} color={level.ringColor} />
-                        </div>
-                    </motion.section>
-                )}
+  const maxMonthKm = Math.max(1, ...training.monthlyTotals.map((m) => m.km));
 
-                {/* ── LIVE TELEMETRY CHART ──────────────────────────────────── */}
-                <motion.section variants={fadeUp} className="rounded-xl bg-black/30 border border-white/5 p-5 space-y-4">
-                    <SectionLabel>Live Telemetry · Weekly KM</SectionLabel>
-                    <RunnerCharts data={chartData.slice(-16)} weeklyTarget={weeklyTarget} totalKm={runner.yearlyKm} />
-                </motion.section>
+  const tabs: Array<{ id: TabId; label: string }> = [
+    { id: "chase", label: "Standings & Chase" },
+    { id: "training", label: "Training & Habits" },
+    { id: "money", label: "Splits & Money" },
+  ];
 
-                {/* ── 12-WEEK HISTORY BARS ─────────────────────────────────── */}
-                <motion.section variants={fadeUp} className="rounded-xl bg-black/30 border border-white/5 p-5 space-y-4">
-                    <SectionLabel>12-Week Activity Log</SectionLabel>
-                    <WeeklyBars data={weeklyBars} target={weeklyTarget} colorClass={accentBar} />
-                </motion.section>
+  return (
+    <main className="min-h-screen bg-[#0a0a0a] text-[#f7f8f8]">
+      <div className="mx-auto max-w-4xl px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pt-10">
+        {/* ── TOP NAV ROW ─────────────────────────────────────────────────── */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <Link
+            href="/leaderboard"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 text-xs font-medium text-[#d0d6e0] transition-colors hover:border-white/15 hover:bg-white/[0.05] hover:text-white"
+          >
+            <span aria-hidden="true">←</span> Standings
+          </Link>
 
-            </motion.div>
-
-            {/* ── FLOATING MUSIC PLAYER ────────────────────────────────────── */}
-            <motion.div 
-                initial={{ opacity: 0, y: 100 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ type: "spring", stiffness: 100, damping: 20, delay: 1 }}
-                className="fixed bottom-4 left-0 right-0 sm:left-auto sm:right-6 sm:bottom-6 z-[100] flex justify-center sm:block pointer-events-none"
+          <div className="flex items-center gap-2">
+            <Link
+              href={chase.compareHref}
+              className="inline-flex min-h-[36px] items-center rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 text-xs font-medium text-[#d0d6e0] transition-colors hover:border-white/15 hover:bg-white/[0.05] hover:text-white"
             >
-                <div className="pointer-events-auto bg-black/60 backdrop-blur-xl border border-white/10 rounded-full p-1 shadow-2xl hover:border-white/20 transition-colors">
-                    <NowPlaying />
+              Compare
+            </Link>
+            <ShareButton
+              title={`${runner.name} · Mileage Mafia`}
+              text={`${runner.name} · ${identity.divisionLabel}${
+                identity.position ? ` (${ordinal(identity.position)})` : ""
+              } · ${topStrip.split.splitPoints} pts · ${fmtKm(runner.yearlyKm)} / ${fmtKm(
+                annualTarget
+              )} km`}
+            />
+          </div>
+        </div>
+
+        {/* ── PINNED CLUB SHEET HEADER ────────────────────────────────────── */}
+        <section
+          aria-label="Runner summary"
+          className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0f1012]"
+        >
+          {/* Identity Row */}
+          <div className="flex flex-col justify-between gap-3 border-b border-white/[0.07] px-5 py-5 sm:flex-row sm:items-end sm:px-6">
+            <div className="min-w-0">
+              <h1 className="truncate text-2xl font-semibold tracking-tight text-white sm:text-4xl">
+                {runner.name}
+              </h1>
+
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#8a8f98]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#f7f8f8]">
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: accentHex }}
+                  />
+                  {identity.divisionLabel}
+                </span>
+
+                {identity.position !== null && (
+                  <>
+                    <span className="text-[#62666d]">·</span>
+                    <span className="tabular-nums text-[#d0d6e0]">
+                      {ordinal(identity.position)}
+                      {identity.division === "LEAGUE_1" ? ` of ${identity.divisionSize}` : ""}
+                    </span>
+                  </>
+                )}
+
+                <span className="text-[#62666d]">·</span>
+                <span>
+                  {identity.isVet
+                    ? identity.seed2026
+                      ? `Veteran ('26 #${identity.seed2026})`
+                      : "Veteran"
+                    : "Debutant"}
+                </span>
+
+                {identity.movementBadge === "PROMOTED" && (
+                  <>
+                    <span className="text-[#62666d]">·</span>
+                    <span className="font-medium text-emerald-400">↑ Promoted</span>
+                  </>
+                )}
+
+                {identity.movementBadge === "RELEGATED" && (
+                  <>
+                    <span className="text-[#62666d]">·</span>
+                    <span className="font-medium text-rose-400">↓ Relegated</span>
+                  </>
+                )}
+
+                {identity.isBirthdayWeek && (
+                  <>
+                    <span className="text-[#62666d]">·</span>
+                    <span className="font-medium text-amber-300">Birthday week</span>
+                  </>
+                )}
+              </p>
+            </div>
+
+            <div className="flex items-baseline justify-between gap-3 border-t border-white/[0.06] pt-2.5 text-xs sm:flex-col sm:items-end sm:gap-0.5 sm:border-t-0 sm:pt-0">
+              <span className="text-[#8a8f98]">Yearly target</span>
+              <span className="text-sm font-semibold tabular-nums text-white sm:text-base">
+                {fmtKm(annualTarget)} km{" "}
+                <span className="font-normal text-[#8a8f98]">({fmtKm(weeklyTarget)}/wk)</span>
+              </span>
+            </div>
+          </div>
+
+          {/* 3-Column Hairline Strip: This Split · This Week · Full Year */}
+          <div className="grid grid-cols-1 divide-y divide-white/[0.07] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            {/* 1. This Split */}
+            <div className="px-5 py-4 sm:px-6">
+              <div className="flex items-baseline justify-between gap-2 text-xs text-[#8a8f98]">
+                <span>This split ({topStrip.split.months})</span>
+                <span className="text-[11px] text-[#62666d]">
+                  Ends{" "}
+                  <span className="text-amber-200/90 underline decoration-amber-400/60 underline-offset-2">
+                    {topStrip.split.deadlineLabel}
+                  </span>
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+                <span className="text-2xl font-semibold tracking-tight text-white">
+                  {fmtKm(topStrip.split.splitPoints)}
+                </span>
+                <span className="text-xs text-[#8a8f98]">pts</span>
+              </div>
+              <p className="mt-1 text-xs tabular-nums text-[#8a8f98]">
+                {topStrip.split.flooredKm} km + {topStrip.split.bonusWeeksHit} weekly{" "}
+                {topStrip.split.bonusWeeksHit === 1 ? "bonus" : "bonuses"} (
+                +{topStrip.split.weeklyBonusPoints})
+              </p>
+            </div>
+
+            {/* 2. This Week */}
+            <div className="px-5 py-4 sm:px-6">
+              <div className="flex items-baseline justify-between gap-2 text-xs text-[#8a8f98]">
+                <span>This week (W{topStrip.thisWeek.weekNum})</span>
+                <span className="text-[11px] text-[#62666d]">+10 target</span>
+              </div>
+              <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+                <span className="text-2xl font-semibold tracking-tight text-white">
+                  {fmtKm(topStrip.thisWeek.loggedKm)}
+                </span>
+                <span className="text-xs text-[#8a8f98]">
+                  / {fmtKm(topStrip.thisWeek.thresholdKm)} km
+                </span>
+              </div>
+              <p className="mt-1 text-xs tabular-nums">
+                {topStrip.thisWeek.zeroWeekRisk ? (
+                  <span className="text-rose-400">
+                    0 km last week — run by Sunday to avoid ₹{topStrip.thisWeek.zeroWeekFineInr}{" "}
+                    fine
+                  </span>
+                ) : topStrip.thisWeek.earned ? (
+                  <span className="text-emerald-400">✓ +10 pts locked for Sunday</span>
+                ) : (
+                  <span className="text-[#8a8f98]">
+                    {fmtKm(topStrip.thisWeek.remainingKm)} km left by Sunday for +10
+                    {topStrip.thisWeek.isFloorApplied ? " (22 km floor)" : ""}
+                  </span>
+                )}
+              </p>
+            </div>
+
+            {/* 3. Full Year */}
+            <div className="px-5 py-4 sm:px-6">
+              <div className="flex items-baseline justify-between gap-2 text-xs text-[#8a8f98]">
+                <span>Full year</span>
+                <span
+                  className={`text-[11px] tabular-nums ${
+                    daysBadge.label.includes("ahead")
+                      ? "text-emerald-400"
+                      : daysBadge.label.includes("behind")
+                      ? "text-rose-400"
+                      : "text-[#8a8f98]"
+                  }`}
+                >
+                  {daysBadge.label}
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+                <div>
+                  <span className="text-2xl font-semibold tracking-tight text-white">
+                    {fmtKm(runner.yearlyKm)}
+                  </span>
+                  <span className="ml-1 text-xs text-[#8a8f98]">km</span>
                 </div>
-            </motion.div>
-        </main>
-    );
+                <span className="text-xs font-medium text-[#d0d6e0]">
+                  {runner.completion.toFixed(1)}%
+                </span>
+              </div>
+
+              <div className="relative mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${Math.min(100, Math.max(0, runner.completion))}%`,
+                    backgroundColor: runner.completion >= 100 ? "#10b981" : accentHex,
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  title={`${Math.round(yearProgressPct)}% of year elapsed`}
+                  className="pointer-events-none absolute inset-y-0 w-[1.5px] bg-white/65"
+                  style={{ left: `${yearProgressPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 3-TAB BAR ───────────────────────────────────────────────────── */}
+        <nav
+          aria-label="Profile views"
+          className="mt-5 grid grid-cols-3 gap-1 rounded-xl border border-white/[0.08] bg-[#0f1012] p-1"
+        >
+          {tabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center text-xs font-medium transition-colors sm:px-3.5 sm:text-[13px] ${
+                  active
+                    ? "bg-white/[0.09] text-white"
+                    : "text-[#8a8f98] hover:bg-white/[0.03] hover:text-[#d0d6e0]"
+                }`}
+              >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="hidden h-1.5 w-1.5 rounded-full sm:inline-block"
+                    style={{ backgroundColor: accentHex }}
+                  />
+                )}
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* ══════════════════════════════════════════════════════════════════ */}
+        {/* TAB 1: STANDINGS & CHASE                                           */}
+        {/* ══════════════════════════════════════════════════════════════════ */}
+        {activeTab === "chase" && (
+          <section className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0f1012] divide-y divide-white/[0.07]">
+            {/* The Chase: Split Table vs Yearly Target Race */}
+            <div className="grid grid-cols-1 divide-y divide-white/[0.07] md:grid-cols-2 md:divide-x md:divide-y-0">
+              {/* Split Chase */}
+              <div className="p-5 sm:p-6">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-medium text-[#8a8f98]">
+                    Split chase · {identity.divisionLabel}
+                  </span>
+                  <span className="text-xs text-[#d0d6e0]">{chase.splitChase.spotLabel}</span>
+                </div>
+
+                <p className="mt-2 text-base font-semibold tracking-tight text-white sm:text-lg">
+                  {chase.splitChase.ahead ? (
+                    <>
+                      {chase.splitChase.ahead.gapPts}{" "}
+                      {chase.splitChase.ahead.gapPts === 1 ? "pt" : "pts"} behind{" "}
+                      {chase.splitChase.ahead.name}{" "}
+                      <span className="font-normal text-[#8a8f98]">
+                        for {ordinal(chase.splitChase.ahead.position)}
+                      </span>
+                    </>
+                  ) : (
+                    <>Leading {identity.divisionLabel}</>
+                  )}
+                </p>
+
+                <p className="mt-1 text-xs text-[#8a8f98] tabular-nums">
+                  {chase.splitChase.behind ? (
+                    <>
+                      {fmtKm(chase.splitChase.behind.cushionPts)} pts clear of{" "}
+                      {chase.splitChase.behind.name} ({ordinal(chase.splitChase.behind.position)})
+                    </>
+                  ) : (
+                    <>Every floored km = 1 pt · hitting weekly target = +10 pts</>
+                  )}
+                </p>
+              </div>
+
+              {/* Yearly Target Race */}
+              <div className="p-5 sm:p-6">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-medium text-[#8a8f98]">Yearly target race</span>
+                  {identity.overallRank && (
+                    <span className="text-xs tabular-nums text-[#d0d6e0]">
+                      {ordinal(identity.overallRank)} of {identity.totalRunners} overall
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-2 text-base font-semibold tracking-tight text-white sm:text-lg tabular-nums">
+                  {chase.yearlyChase.ahead ? (
+                    <>
+                      {fmtKm(chase.yearlyChase.ahead.gapKm)} km to pass{" "}
+                      {chase.yearlyChase.ahead.name}
+                    </>
+                  ) : (
+                    <>1st in club completion ({runner.completion.toFixed(1)}%)</>
+                  )}
+                </p>
+
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-[#8a8f98]">
+                  <span className="tabular-nums">
+                    {chase.yearlyChase.ahead
+                      ? `+${chase.yearlyChase.ahead.gapPct.toFixed(1)}% completion gap`
+                      : "100% target unlocks base pot share"}
+                  </span>
+                  <Link
+                    href={chase.compareHref}
+                    className="font-medium text-[#d0d6e0] transition-colors hover:text-white"
+                  >
+                    Compare head-to-head →
+                  </Link>
+                </div>
+              </div>
+            </div>
+
+            {/* Full Club Standings (By Split or Full Club Yearly %) */}
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
+                <div>
+                  <h2 className="text-sm font-semibold tracking-tight text-white">
+                    {tableView === "splits"
+                      ? `Club standings · ${topStrip.split.months}`
+                      : "Full club · Yearly target %"}
+                  </h2>
+                  <p className="text-xs text-[#8a8f98]">
+                    {tableView === "splits"
+                      ? "1 floored km = 1 pt · hitting weekly target = +10 pts"
+                      : "Combined club ranking toward 100% yearly targets"}
+                  </p>
+                </div>
+
+                <div
+                  className="inline-flex rounded-lg border border-white/[0.08] bg-white/[0.02] p-0.5"
+                  role="group"
+                  aria-label="Standings mode"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setTableView("splits")}
+                    className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                      tableView === "splits"
+                        ? "bg-white/[0.1] text-white"
+                        : "text-[#8a8f98] hover:text-[#d0d6e0]"
+                    }`}
+                  >
+                    By split
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTableView("yearly")}
+                    className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                      tableView === "yearly"
+                        ? "bg-white/[0.1] text-white"
+                        : "text-[#8a8f98] hover:text-[#d0d6e0]"
+                    }`}
+                  >
+                    Full club · Year %
+                  </button>
+                </div>
+              </div>
+
+              {tableView === "splits" ? (
+                <div className="divide-y divide-white/[0.07] border-t border-white/[0.06]">
+                  {(
+                    [
+                      {
+                        label: "Premier League",
+                        dot: "#d4af37",
+                        rows: chase.premierTable,
+                      },
+                      {
+                        label: "Challengers",
+                        dot: "#2dd4bf",
+                        rows: chase.challengersTable,
+                      },
+                    ] as const
+                  ).map((div) =>
+                    div.rows.length > 0 ? (
+                      <div key={div.label}>
+                        <div className="flex items-center justify-between bg-white/[0.015] px-5 py-2 text-xs font-medium text-[#d0d6e0] sm:px-6">
+                          <span className="inline-flex items-center gap-2">
+                            <span
+                              aria-hidden="true"
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: div.dot }}
+                            />
+                            {div.label}
+                          </span>
+                          <span className="text-[11px] text-[#62666d] tabular-nums">
+                            {div.rows.length} {div.rows.length === 1 ? "runner" : "runners"}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-[32px_minmax(0,1fr)_64px_56px] items-center gap-2 border-t border-white/[0.05] px-5 py-2 text-[11px] font-medium text-[#62666d] sm:grid-cols-[40px_minmax(0,1fr)_88px_88px_84px_76px] sm:gap-4 sm:px-6">
+                          <span>Pos</span>
+                          <span>Runner</span>
+                          <span className="hidden text-right sm:block">Floored km</span>
+                          <span className="hidden text-right sm:block">Wkly bonus</span>
+                          <span className="text-right">Split pts</span>
+                          <span className="text-right">Year %</span>
+                        </div>
+
+                        <ul className="divide-y divide-white/[0.05] border-t border-white/[0.05]">
+                          {div.rows.map((row) => (
+                            <li
+                              key={row.name}
+                              className="grid grid-cols-[32px_minmax(0,1fr)_64px_56px] items-center gap-2 px-5 py-2.5 text-sm sm:grid-cols-[40px_minmax(0,1fr)_88px_88px_84px_76px] sm:gap-4 sm:px-6"
+                              style={
+                                row.isMe
+                                  ? { backgroundColor: "rgba(255,255,255,0.045)" }
+                                  : undefined
+                              }
+                            >
+                              <span
+                                className="font-mono text-xs tabular-nums"
+                                style={{ color: row.isMe ? div.dot : "#8a8f98" }}
+                              >
+                                {row.position}
+                              </span>
+
+                              <div className="flex min-w-0 items-baseline gap-2">
+                                <Link
+                                  href={`/runners/${encodeURIComponent(row.name)}`}
+                                  className={`truncate font-medium ${
+                                    row.isMe ? "text-white" : "text-[#d0d6e0] hover:text-white"
+                                  }`}
+                                >
+                                  {row.name}
+                                </Link>
+                                {row.isMe && (
+                                  <span
+                                    className="shrink-0 text-[11px] font-medium"
+                                    style={{ color: div.dot }}
+                                  >
+                                    You
+                                  </span>
+                                )}
+                              </div>
+
+                              <span className="hidden text-right text-xs tabular-nums text-[#8a8f98] sm:block">
+                                {row.flooredKm}
+                              </span>
+
+                              <span className="hidden text-right text-xs tabular-nums text-[#8a8f98] sm:block">
+                                {row.bonusWeeksHit > 0 ? `+${row.bonusWeeksHit * 10}` : "0"}
+                              </span>
+
+                              <span className="text-right font-semibold tabular-nums text-white">
+                                {fmtKm(row.splitPoints)}
+                              </span>
+
+                              <span className="text-right text-xs tabular-nums text-[#8a8f98]">
+                                {row.annualCompletionPct.toFixed(1)}%
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null
+                  )}
+                </div>
+              ) : (
+                <div>
+                  <div className="grid grid-cols-[32px_minmax(0,1fr)_72px_58px] items-center gap-2 border-t border-white/[0.06] px-5 py-2 text-[11px] font-medium text-[#62666d] sm:grid-cols-[40px_minmax(0,1fr)_120px_92px_92px_76px] sm:gap-4 sm:px-6">
+                    <span>Pos</span>
+                    <span>Runner</span>
+                    <span className="hidden sm:block">Division</span>
+                    <span className="text-right">Logged</span>
+                    <span className="hidden text-right sm:block">Target</span>
+                    <span className="text-right">Year %</span>
+                  </div>
+
+                  <ul className="divide-y divide-white/[0.05] border-t border-white/[0.06]">
+                    {chase.fullClubYearlyTable.map((row) => {
+                      const dot = row.division === "LEAGUE_1" ? "#d4af37" : "#2dd4bf";
+                      return (
+                        <li
+                          key={row.name}
+                          className="grid grid-cols-[32px_minmax(0,1fr)_72px_58px] items-center gap-2 px-5 py-2.5 text-sm sm:grid-cols-[40px_minmax(0,1fr)_120px_92px_92px_76px] sm:gap-4 sm:px-6"
+                          style={
+                            row.isMe ? { backgroundColor: "rgba(255,255,255,0.045)" } : undefined
+                          }
+                        >
+                          <span
+                            className="font-mono text-xs tabular-nums"
+                            style={{ color: row.isMe ? dot : "#8a8f98" }}
+                          >
+                            {row.rank}
+                          </span>
+
+                          <div className="flex min-w-0 items-baseline gap-2">
+                            <Link
+                              href={`/runners/${encodeURIComponent(row.name)}`}
+                              className={`truncate font-medium ${
+                                row.isMe ? "text-white" : "text-[#d0d6e0] hover:text-white"
+                              }`}
+                            >
+                              {row.name}
+                            </Link>
+                            {row.isMe && (
+                              <span
+                                className="shrink-0 text-[11px] font-medium"
+                                style={{ color: dot }}
+                              >
+                                You
+                              </span>
+                            )}
+                          </div>
+
+                          <span className="hidden items-center gap-1.5 text-xs text-[#8a8f98] sm:inline-flex">
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ backgroundColor: dot }}
+                            />
+                            {row.divisionLabel}
+                          </span>
+
+                          <span className="text-right text-xs font-medium tabular-nums text-white sm:text-sm">
+                            {fmtKm(row.yearlyKm)} km
+                          </span>
+
+                          <span className="hidden text-right text-xs tabular-nums text-[#8a8f98] sm:block">
+                            {fmtKm(row.annualTarget)} km
+                          </span>
+
+                          <span className="text-right font-semibold tabular-nums text-white">
+                            {row.completion.toFixed(1)}%
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════════════ */}
+        {/* TAB 2: TRAINING & HABITS (100% GOOGLE SHEETS)                      */}
+        {/* ══════════════════════════════════════════════════════════════════ */}
+        {activeTab === "training" && (
+          <section className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0f1012] divide-y divide-white/[0.07]">
+            {/* 1. 52-Week Habit Bar */}
+            <HabitBar52
+              weeks={training.habitWeeks}
+              currentWeek={topStrip.thisWeek.weekNum}
+              lowestUnderTarget={training.lowestUnderTarget}
+              accentHex={accentHex}
+            />
+
+            {/* 2. Unified Weekly & Cumulative Chart */}
+            <SheetMileageChart
+              chartData={chartData}
+              thresholdKm={topStrip.thisWeek.thresholdKm}
+              splitId={topStrip.split.id}
+              accentHex={accentHex}
+            />
+
+            {/* 3. Pace & Consistency (4 Hairline Cells) */}
+            <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.07] sm:grid-cols-4 sm:divide-y-0">
+              <div className="p-4 sm:p-5">
+                <div className="text-xs text-[#8a8f98]">Needed per week</div>
+                <div
+                  className={`mt-1 text-xl font-semibold tracking-tight tabular-nums ${
+                    weeklyTarget > 0 && neededPerWeek > weeklyTarget * 1.1
+                      ? "text-rose-400"
+                      : "text-white"
+                  }`}
+                >
+                  {fmtKm(neededPerWeek)}{" "}
+                  <span className="text-xs font-normal text-[#8a8f98]">km/wk</span>
+                </div>
+                <div className="mt-1 text-[11px] text-[#62666d]">To reach 100% by Dec 31</div>
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <div className="text-xs text-[#8a8f98]">Last 4 weeks</div>
+                <div className="mt-1 text-xl font-semibold tracking-tight text-white tabular-nums">
+                  {fmtKm(avgLast4)}{" "}
+                  <span className="text-xs font-normal text-[#8a8f98]">km/wk</span>
+                </div>
+                <div className="mt-1 text-[11px] text-[#62666d] tabular-nums">
+                  Target: {fmtKm(weeklyTarget)} km/wk
+                </div>
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <div className="text-xs text-[#8a8f98]">Typical week</div>
+                <div className="mt-1 text-xl font-semibold tracking-tight text-white tabular-nums">
+                  {fmtKm(training.weekQuality.medianActiveKm)}{" "}
+                  <span className="text-xs font-normal text-[#8a8f98]">km</span>
+                </div>
+                <div className="mt-1 text-[11px] text-[#62666d] tabular-nums">
+                  {bestWeek ? `Best: ${fmtKm(bestWeek.km)} km (W${bestWeek.weekNum})` : "Median active week"}
+                </div>
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <div className="text-xs text-[#8a8f98]">Projected finish</div>
+                <div className="mt-1 text-xl font-semibold tracking-tight text-white tabular-nums">
+                  {projectedDateFmt}
+                </div>
+                <div className="mt-1 truncate text-[11px] text-[#62666d]" title={projectionNote}>
+                  {projectionNote || "100% unlocks base pot"}
+                </div>
+              </div>
+            </div>
+
+            {/* 4. Week Quality Breakdown + Monthly Totals */}
+            <div className="grid grid-cols-1 divide-y divide-white/[0.07] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+              {/* Week Quality ("Consistent vs. Binge") */}
+              <div className="p-5 sm:p-6">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-semibold tracking-tight text-white">
+                    Week quality
+                  </h3>
+                  <span className="text-xs tabular-nums text-[#8a8f98]">
+                    {weeklyTarget > 0 ? `${targetHitRate.toFixed(0)}% hit rate` : `${activeWeeks} active wks`}
+                  </span>
+                </div>
+
+                {/* Stacked Bar */}
+                <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                  {training.weekQuality.hitCount > 0 && (
+                    <div
+                      className="h-full bg-emerald-500"
+                      style={{ width: `${training.weekQuality.hitPct}%` }}
+                    />
+                  )}
+                  {training.weekQuality.solidCount > 0 && (
+                    <div
+                      className="h-full"
+                      style={{
+                        width: `${training.weekQuality.solidPct}%`,
+                        backgroundColor: accentHex,
+                      }}
+                    />
+                  )}
+                  {training.weekQuality.lightCount > 0 && (
+                    <div
+                      className="h-full bg-white/30"
+                      style={{ width: `${training.weekQuality.lightPct}%` }}
+                    />
+                  )}
+                  {training.weekQuality.zeroCount > 0 && (
+                    <div
+                      className="h-full bg-rose-400/55"
+                      style={{ width: `${training.weekQuality.zeroPct}%` }}
+                    />
+                  )}
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-y-2 text-xs tabular-nums text-[#8a8f98]">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    <span>
+                      Target hit: <strong className="font-medium text-white">{training.weekQuality.hitCount}</strong> wks
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ backgroundColor: accentHex }}
+                    />
+                    <span>
+                      Solid (50–99%): <strong className="font-medium text-white">{training.weekQuality.solidCount}</strong> wks
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-white/35" />
+                    <span>
+                      Light (&lt;50%): <strong className="font-medium text-white">{training.weekQuality.lightCount}</strong> wks
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-rose-400/70" />
+                    <span>
+                      Zero (0 km): <strong className="font-medium text-white">{zeroWeeks}</strong> wks
+                    </span>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-white/[0.06] pt-3 text-xs tabular-nums text-[#8a8f98]">
+                  <span>
+                    Active streak (&gt;0 km):{" "}
+                    <strong className="font-medium text-white">{runStreak} wks</strong>
+                  </span>
+                  <span>
+                    Weekly target streak:{" "}
+                    <strong className="font-medium text-emerald-400">
+                      {challengeSummary?.currentTargetStreak ?? 0} wks
+                    </strong>
+                  </span>
+                </div>
+              </div>
+
+              {/* Monthly Totals (Jan -> Dec) */}
+              <div className="p-5 sm:p-6">
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-semibold tracking-tight text-white">
+                    Monthly mileage
+                  </h3>
+                  <span className="text-xs text-[#8a8f98]">Derived from weekly sheet logs</span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-12 items-end gap-1.5">
+                  {training.monthlyTotals.map((m) => {
+                    const hPct = m.km > 0 ? Math.max(8, Math.round((m.km / maxMonthKm) * 100)) : 3;
+                    return (
+                      <div key={m.month} className="flex flex-col items-center gap-1.5">
+                        <div className="flex h-24 w-full items-end justify-center rounded bg-white/[0.025] p-0.5">
+                          <span
+                            className="w-full rounded-[2px]"
+                            style={{
+                              height: `${hPct}%`,
+                              backgroundColor:
+                                m.km > 0 ? accentHex : "rgba(255,255,255,0.06)",
+                              opacity: m.isFuture ? 0.35 : 0.85,
+                            }}
+                            title={`${m.month}: ${fmtKm(m.km)} km`}
+                          />
+                        </div>
+                        <span className="text-[10px] text-[#8a8f98]">{m.month}</span>
+                        <span className="text-[10px] tabular-nums text-[#62666d]">
+                          {m.km > 0 ? Math.round(m.km) : "—"}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* 5. Entry Benchmarks (from Onboarding_2027) */}
+            <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs sm:px-6">
+              <span className="font-medium text-[#8a8f98]">2026 entry benchmarks</span>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 tabular-nums">
+                <span>
+                  <span className="text-[#8a8f98]">5K PB: </span>
+                  <strong className="font-medium text-white">
+                    {training.benchmarks.pb5k ?? "—"}
+                  </strong>
+                  {training.benchmarks.pb5kPace && (
+                    <span className="ml-1 text-[#8a8f98]">({training.benchmarks.pb5kPace})</span>
+                  )}
+                </span>
+                <span>
+                  <span className="text-[#8a8f98]">10K PB: </span>
+                  <strong className="font-medium text-white">
+                    {training.benchmarks.pb10k ?? "—"}
+                  </strong>
+                  {training.benchmarks.pb10kPace && (
+                    <span className="ml-1 text-[#8a8f98]">({training.benchmarks.pb10kPace})</span>
+                  )}
+                </span>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════════════ */}
+        {/* TAB 3: SPLITS & MONEY                                              */}
+        {/* ══════════════════════════════════════════════════════════════════ */}
+        {activeTab === "money" && (
+          <section className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0f1012] divide-y divide-white/[0.07]">
+            {/* 1. Three-Split Table */}
+            <div>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-4 sm:px-6">
+                <h2 className="text-sm font-semibold tracking-tight text-white">
+                  Three-split season
+                </h2>
+                <span className="text-xs text-[#8a8f98]">
+                  Split points reset after each Deadline Day; yearly km never resets
+                </span>
+              </div>
+
+              {/* Desktop Table Header */}
+              <div className="hidden grid-cols-[1.15fr_1fr_56px_84px_80px_84px_1.1fr] items-center gap-3 border-t border-white/[0.06] px-6 py-2 text-[11px] font-medium text-[#62666d] sm:grid">
+                <span>Split</span>
+                <span>Division</span>
+                <span className="text-right">Pos</span>
+                <span className="text-right">Floored km</span>
+                <span className="text-right">Bonuses</span>
+                <span className="text-right">Split pts</span>
+                <span className="text-right">Status</span>
+              </div>
+
+              <ul className="divide-y divide-white/[0.06] border-t border-white/[0.06]">
+                {splitsAndMoney.splits.map((sp) => {
+                  const spAccent = sp.division === "LEAGUE_1" ? "#d4af37" : "#2dd4bf";
+                  return (
+                    <li
+                      key={sp.id}
+                      className={`px-5 py-3.5 sm:px-6 ${
+                        sp.status === "UPCOMING" ? "opacity-60" : ""
+                      }`}
+                      style={
+                        sp.status === "LIVE"
+                          ? { backgroundColor: "rgba(255,255,255,0.025)" }
+                          : undefined
+                      }
+                    >
+                      {/* Desktop Row */}
+                      <div className="hidden grid-cols-[1.15fr_1fr_56px_84px_80px_84px_1.1fr] items-center gap-3 text-sm sm:grid">
+                        <div>
+                          <div className="font-medium text-white">
+                            {sp.label} · {sp.months}
+                          </div>
+                          <div className="text-[11px] text-[#8a8f98]">
+                            Deadline{" "}
+                            <span className="text-amber-200/90 underline decoration-amber-400/60 underline-offset-2">
+                              {sp.deadlineLabel}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 text-xs text-[#d0d6e0]">
+                          <span
+                            className="h-1.5 w-1.5 rounded-full"
+                            style={{ backgroundColor: spAccent }}
+                          />
+                          {sp.divisionLabel}
+                        </div>
+
+                        <span className="text-right font-mono text-xs tabular-nums text-[#d0d6e0]">
+                          {sp.position ? `#${sp.position}` : "—"}
+                        </span>
+
+                        <span className="text-right text-xs tabular-nums text-[#8a8f98]">
+                          {sp.flooredKm}
+                        </span>
+
+                        <span className="text-right text-xs tabular-nums text-[#8a8f98]">
+                          +{sp.weeklyBonusPoints}
+                        </span>
+
+                        <span className="text-right font-semibold tabular-nums text-white">
+                          {fmtKm(sp.splitPoints)}
+                        </span>
+
+                        <span
+                          className={`text-right text-xs font-medium ${outcomeTextClass(
+                            sp.outcomeTone
+                          )}`}
+                        >
+                          {sp.outcomeLabel}
+                        </span>
+                      </div>
+
+                      {/* Mobile Row */}
+                      <div className="space-y-1.5 sm:hidden">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="text-sm font-medium text-white">
+                            {sp.label} · {sp.months}
+                          </span>
+                          <span className="text-sm font-semibold tabular-nums text-white">
+                            {fmtKm(sp.splitPoints)}{" "}
+                            <span className="text-xs font-normal text-[#8a8f98]">pts</span>
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8a8f98]">
+                          <span>
+                            <span style={{ color: spAccent }}>{sp.divisionLabel}</span> ·{" "}
+                            {sp.flooredKm} km + {sp.bonusWeeksHit}×10 ·{" "}
+                            <span className="text-amber-200/90 underline decoration-amber-400/60 underline-offset-2">
+                              {sp.deadlineLabel}
+                            </span>
+                          </span>
+                          <span className={`font-medium ${outcomeTextClass(sp.outcomeTone)}`}>
+                            {sp.outcomeLabel}
+                          </span>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            {/* 2. Fines & Bonuses */}
+            <div className="p-5 sm:p-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold tracking-tight text-white">
+                    Fines &amp; bonuses
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#8a8f98]">
+                    Next settlement on Deadline Day:{" "}
+                    <span className="text-amber-200/90 underline decoration-amber-400/60 underline-offset-2">
+                      {splitsAndMoney.money.nextDeadlineLabel}
+                    </span>
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3 text-xs font-medium">
+                  <Link href="/challenges" className="text-[#d0d6e0] hover:text-white">
+                    Challenges →
+                  </Link>
+                  <Link href="/pot" className="text-[#d0d6e0] hover:text-white">
+                    Club pot →
+                  </Link>
+                </div>
+              </div>
+
+              {/* 4-Column Money Strip */}
+              <div className="mt-4 grid grid-cols-2 gap-4 border-y border-white/[0.06] py-4 sm:grid-cols-4">
+                <div>
+                  <div className="text-xs text-[#8a8f98]">Net balance</div>
+                  <div
+                    className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums ${
+                      splitsAndMoney.money.netBalanceInr > 0
+                        ? "text-emerald-400"
+                        : splitsAndMoney.money.netBalanceInr < 0
+                        ? "text-rose-400"
+                        : "text-white"
+                    }`}
+                  >
+                    {splitsAndMoney.money.netBalanceInr > 0
+                      ? "+"
+                      : splitsAndMoney.money.netBalanceInr < 0
+                      ? "−"
+                      : ""}
+                    ₹{Math.abs(splitsAndMoney.money.netBalanceInr).toLocaleString("en-IN")}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-xs text-[#8a8f98]">Bonuses earned</div>
+                  <div className="mt-1 text-xl font-semibold tabular-nums text-emerald-400">
+                    +₹{splitsAndMoney.money.bonusesEarnedInr.toLocaleString("en-IN")}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-xs text-[#8a8f98]">Zero-week fines</div>
+                  <div
+                    className={`mt-1 text-xl font-semibold tabular-nums ${
+                      splitsAndMoney.money.zeroWeekFinesInr > 0 ? "text-rose-400" : "text-white"
+                    }`}
+                  >
+                    ₹{splitsAndMoney.money.zeroWeekFinesInr.toLocaleString("en-IN")}
+                  </div>
+                  <div className="text-[11px] text-[#62666d] tabular-nums">
+                    {splitsAndMoney.money.zeroWeekPairsCount} back-to-back zero{" "}
+                    {splitsAndMoney.money.zeroWeekPairsCount === 1 ? "pair" : "pairs"} (₹250 each)
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-xs text-[#8a8f98]">Relegation fines</div>
+                  <div
+                    className={`mt-1 text-xl font-semibold tabular-nums ${
+                      splitsAndMoney.money.relegationFinesInr > 0 ? "text-rose-400" : "text-white"
+                    }`}
+                  >
+                    ₹{splitsAndMoney.money.relegationFinesInr.toLocaleString("en-IN")}
+                  </div>
+                  <div className="text-[11px] text-[#62666d]">₹250 per relegation</div>
+                </div>
+              </div>
+
+              {/* Unlocked Bonuses + Next Milestones */}
+              <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <div>
+                  <div className="text-xs font-medium text-[#8a8f98]">Bonuses unlocked</div>
+                  {splitsAndMoney.unlockedBonuses.length > 0 ? (
+                    <ul className="mt-2.5 space-y-2 text-xs">
+                      {splitsAndMoney.unlockedBonuses.map((u, i) => (
+                        <li
+                          key={`${u.challengeId}-${u.splitId ?? "m"}-${i}`}
+                          className="flex items-center justify-between gap-2 text-[#d0d6e0]"
+                        >
+                          <span>
+                            {u.splitId ? (
+                              <span className="mr-1.5 font-mono text-[11px] text-[#62666d]">
+                                S{u.splitId}
+                              </span>
+                            ) : null}
+                            {u.title}
+                          </span>
+                          <span className="shrink-0 font-medium tabular-nums text-emerald-400">
+                            {u.cashInr > 0 ? `+₹${u.cashInr}` : "Unlocked"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-2 text-xs text-[#62666d] leading-relaxed">
+                      None yet. Hit your weekly target 4 weeks in a row within a split for +₹150,
+                      or finish Top 3 in Premier League for ₹1,000 / ₹750 / ₹500.
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <div className="text-xs font-medium text-[#8a8f98]">Next targets</div>
+                  <div className="mt-2.5 space-y-3">
+                    {splitsAndMoney.nextMilestones.map((m) => (
+                      <div key={m.id}>
+                        <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
+                          <span className="text-[#d0d6e0]">{m.title}</span>
+                          <span className="text-[#8a8f98]">
+                            {fmtKm(m.current)} / {fmtKm(m.target)} {m.unit} ·{" "}
+                            <span className="text-emerald-400">{m.rewardLabel}</span>
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${m.pct}%`, backgroundColor: accentHex }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Year-End Pot Check */}
+            <div className="grid grid-cols-1 divide-y divide-white/[0.07] text-xs sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+              <div className="flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
+                <span className="text-[#8a8f98]">Base pot (100% yearly target)</span>
+                <span
+                  className={`font-medium ${
+                    runner.completion >= 100 || splitsAndMoney.money.onTrackForBasePot
+                      ? "text-emerald-400"
+                      : "text-amber-300"
+                  }`}
+                >
+                  {runner.completion >= 100
+                    ? "Qualified"
+                    : splitsAndMoney.money.onTrackForBasePot
+                    ? "On pace"
+                    : "Behind pace"}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
+                <span className="text-[#8a8f98]">
+                  Premier League podium (₹1k/₹750/₹500 split · 50/30/20% year-end)
+                </span>
+                <span
+                  className="font-medium"
+                  style={{
+                    color: splitsAndMoney.money.podiumEligibleDivision ? "#d4af37" : "#8a8f98",
+                  }}
+                >
+                  {splitsAndMoney.money.podiumEligibleDivision
+                    ? "In Premier League"
+                    : "Finish Split 3 in Premier League"}
+                </span>
+              </div>
+            </div>
+          </section>
+        )}
+      </div>
+
+      {/* Desktop-only Floating Music Pill (mobile uses AudioRoot's global pill) */}
+      <div className="pointer-events-none fixed bottom-6 right-6 z-[90] hidden sm:block">
+        <div className="pointer-events-auto rounded-full border border-white/10 bg-black/70 p-1 shadow-2xl backdrop-blur-xl transition-colors hover:border-white/20">
+          <NowPlaying />
+        </div>
+      </div>
+    </main>
+  );
 }

@@ -19,7 +19,9 @@ export const WEEKLY_BONUS_POINTS = 10;
 export const LEAGUE_1_BONUS_FLOOR_KM = 22;
 export const ZERO_WEEK_FINE = 250;
 export const RELEGATION_FINE = 250;
-export const PODIUM_BONUSES = [5000, 3000, 2000] as const;
+export const SPLIT_PODIUM_BONUSES = [1000, 750, 500] as const;
+export const YEAR_END_PODIUM_SHARES = [0.5, 0.3, 0.2] as const;
+export const PODIUM_BONUSES = [5000, 3000, 2000] as const; // legacy fallback reference only
 export const AUDIT_DATES = ["April 30", "August 31", "December 31"] as const;
 
 export type RegistrationStatus = "open" | "closing-soon" | "closed";
@@ -231,7 +233,7 @@ export const RULES: RuleItem[] = [
   {
     category: "Buy-In, Fines & Prize Pot",
     title: "Base pot & Premier League podium",
-    desc: "Every runner in either league who reaches 100% of their yearly target splits the base pot equally. Year-end podium bonuses (₹5k / ₹3k / ₹2k, ranked by full-year target %) are reserved strictly for runners finishing Split 3 in the Premier League.",
+    desc: "Every runner in either league who reaches 100% of their yearly target splits the base pot equally. At the end of each split on Deadline Day, the top 3 in the Premier League win ₹1,000 / ₹750 / ₹500. Whatever remains in the Penalty Pool on December 31 is split 50% / 30% / 20% among the top 3 Premier League finishers ranked by full-year target %.",
   },
 
   // V. Governance
