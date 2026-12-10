@@ -605,3 +605,119 @@ html, body { height: 100%;
   background: var(--reg-signal);
   border-color: var(--reg-signal);
 }
+
+/* ============================================================
+   Obsidian Track & Kinetic Film — Smoked Glass & Hardware Rim
+   ============================================================ */
+
+.mm-obsidian-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(16, 19, 24, 0.68) 0%,
+    rgba(9, 11, 14, 0.78) 100%
+  );
+  backdrop-filter: blur(22px) saturate(130%);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.11),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.025),
+    0 24px 64px -16px rgba(0, 0, 0, 0.76),
+    0 4px 16px -4px rgba(0, 0, 0, 0.45);
+}
+
+.mm-obsidian-rail {
+  background: linear-gradient(
+    180deg,
+    rgba(16, 18, 22, 0.82) 0%,
+    rgba(10, 12, 15, 0.88) 100%
+  );
+  backdrop-filter: blur(20px) saturate(120%);
+  -webkit-backdrop-filter: blur(20px) saturate(120%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 10px 28px -10px rgba(0, 0, 0, 0.65);
+}
+
+.mm-machined-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.125) 0%,
+    rgba(255, 255, 255, 0.07) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 2px 8px rgba(0, 0, 0, 0.38);
+}
+
+.mm-machined-btn {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.065) 0%,
+    rgba(255, 255, 255, 0.025) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.11),
+    0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+.mm-machined-btn:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.105) 0%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+}
+
+.mm-spotlight-border {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  opacity: var(--spot-alpha, 0);
+  transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: radial-gradient(
+    var(--spot-r, 240px) circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(var(--spot-rgb, 255, 255, 255), 0.38),
+    rgba(255, 255, 255, 0.11) 46%,
+    transparent 78%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  z-index: 2;
+}
+
+.mm-spotlight-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: var(--spot-alpha, 0);
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: radial-gradient(
+    320px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(var(--spot-rgb, 255, 255, 255), 0.055),
+    transparent 72%
+  );
+  z-index: 0;
+}
+
+@keyframes mmTelemetryBreath {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+
+.mm-telemetry-pulse {
+  animation: mmTelemetryBreath 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-telemetry-pulse {
+    animation: none !important;
+  }
+}

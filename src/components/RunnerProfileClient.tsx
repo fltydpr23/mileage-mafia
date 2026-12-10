@@ -1,7 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import LeaderboardBackdrop from "@/components/LeaderboardBackdrop";
+import { RollingNumber, SpotlightSurface } from "@/components/KineticPrimitives";
+import { motionTokens, springs } from "@/lib/motion-tokens";
 import NowPlaying from "@/components/NowPlaying";
 import ShareButton from "@/components/ShareButton";
 import type {
@@ -169,7 +173,7 @@ function HabitBar52({
                     className="group relative flex h-8 items-center justify-center focus:outline-none"
                   >
                     <span
-                      className="block h-5 w-full rounded-[3px] transition-transform duration-150"
+                      className="block h-5 w-full rounded-[3px] transition-[transform,box-shadow] duration-150 group-hover:scale-y-110"
                       style={{
                         backgroundColor: cell.isLowestUnderTarget
                           ? "rgba(251,191,36,0.28)"
@@ -178,8 +182,14 @@ function HabitBar52({
                           ? "1.5px solid #fbbf24"
                           : `1px solid ${isSelected ? "#ffffff" : border}`,
                         opacity:
-                          cell.status === "partial" && !cell.isLowestUnderTarget ? 0.78 : 1,
-                        transform: isSelected ? "scaleY(1.14)" : "scaleY(1)",
+                          cell.status === "partial" && !cell.isLowestUnderTarget ? 0.82 : 1,
+                        transform: isSelected ? "scaleY(1.18)" : undefined,
+                        boxShadow:
+                          cell.status === "hit"
+                            ? "0 0 8px rgba(16,185,129,0.24), inset 0 1px 0 rgba(255,255,255,0.28)"
+                            : isSelected
+                            ? "0 0 10px rgba(255,255,255,0.22)"
+                            : "none",
                       }}
                     />
                     {cell.isLowestUnderTarget && (
@@ -251,6 +261,7 @@ function SheetMileageChart({
   splitId: 1 | 2 | 3;
   accentHex: string;
 }) {
+  const reduceMotion = useReducedMotion();
   const [mode, setMode] = useState<ChartMode>("weekly");
   const [span, setSpan] = useState<ChartSpan>("recent16");
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
@@ -326,7 +337,7 @@ function SheetMileageChart({
 
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-flex rounded-lg border border-white/[0.07] bg-white/[0.02] p-0.5"
+            className="mm-obsidian-rail inline-flex rounded-lg border border-white/[0.08] p-0.5"
             role="group"
             aria-label="Chart view"
           >
@@ -335,24 +346,32 @@ function SheetMileageChart({
                 { id: "weekly", label: "Weekly km" },
                 { id: "cumulative", label: "Cumulative km" },
               ] as const
-            ).map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setMode(m.id)}
-                className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                  mode === m.id
-                    ? "bg-white/[0.1] text-white"
-                    : "text-[#8a8f98] hover:text-[#d0d6e0]"
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
+            ).map((m) => {
+              const active = mode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setMode(m.id)}
+                  className={`relative min-h-[32px] cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                    active ? "text-white" : "text-[#8a8f98] hover:text-[#d0d6e0]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="mm-dossier-chart-mode"
+                      transition={reduceMotion ? { duration: 0 } : springs.pill}
+                      className="mm-machined-pill pointer-events-none absolute inset-0 rounded-md"
+                    />
+                  )}
+                  <span className="relative z-10">{m.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           <div
-            className="inline-flex rounded-lg border border-white/[0.07] bg-white/[0.02] p-0.5"
+            className="mm-obsidian-rail inline-flex rounded-lg border border-white/[0.08] p-0.5"
             role="group"
             aria-label="Week range"
           >
@@ -362,23 +381,31 @@ function SheetMileageChart({
                 { id: "recent16", label: "Last 16 wks" },
                 { id: "all", label: "Full year" },
               ] as const
-            ).map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => {
-                  setSpan(s.id);
-                  setSelectedIdx(null);
-                }}
-                className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                  span === s.id
-                    ? "bg-white/[0.1] text-white"
-                    : "text-[#8a8f98] hover:text-[#d0d6e0]"
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
+            ).map((s) => {
+              const active = span === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => {
+                    setSpan(s.id);
+                    setSelectedIdx(null);
+                  }}
+                  className={`relative min-h-[32px] cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                    active ? "text-white" : "text-[#8a8f98] hover:text-[#d0d6e0]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="mm-dossier-chart-span"
+                      transition={reduceMotion ? { duration: 0 } : springs.pill}
+                      className="mm-machined-pill pointer-events-none absolute inset-0 rounded-md"
+                    />
+                  )}
+                  <span className="relative z-10">{s.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -395,7 +422,7 @@ function SheetMileageChart({
                 className="pointer-events-none absolute inset-x-0 border-t border-dashed border-white/20"
                 style={{ bottom: `${Math.min(95, (thresholdKm / maxWeekly) * 100)}%` }}
               >
-                <span className="absolute -top-4 right-0 bg-[#0f1012] px-1 text-[10px] text-[#8a8f98] tabular-nums">
+                <span className="absolute -top-4 right-0 rounded bg-[#0c0e11]/90 px-1.5 py-0.5 text-[10px] text-[#8a8f98] tabular-nums">
                   Target {fmtKm(thresholdKm)} km
                 </span>
               </div>
@@ -417,8 +444,15 @@ function SheetMileageChart({
                   aria-label={`${d.week}: ${fmtKm(d.km)} km`}
                   className="flex h-full flex-1 flex-col justify-end focus:outline-none"
                 >
-                  <span
-                    className="w-full rounded-t-[3px] transition-opacity duration-150"
+                  <motion.span
+                    initial={reduceMotion ? false : { scaleY: 0 }}
+                    animate={{ scaleY: 1 }}
+                    transition={{
+                      duration: reduceMotion ? 0 : motionTokens.duration.normal,
+                      ease: motionTokens.easing.smooth,
+                      delay: reduceMotion ? 0 : Math.min(0.24, i * 0.012),
+                    }}
+                    className="w-full origin-bottom rounded-t-[3px] transition-opacity duration-150"
                     style={{
                       height: d.km > 0 ? `${hPct}%` : "2px",
                       backgroundColor:
@@ -428,6 +462,12 @@ function SheetMileageChart({
                           ? "#10b981"
                           : accentHex,
                       opacity: isSelected ? 1 : 0.58,
+                      boxShadow:
+                        d.km > 0 && isSelected
+                          ? `inset 0 1px 0 rgba(255,255,255,0.35), 0 0 12px ${
+                              hit ? "rgba(16,185,129,0.28)" : `${accentHex}44`
+                            }`
+                          : "none",
                     }}
                   />
                 </button>
@@ -463,8 +503,15 @@ function SheetMileageChart({
                   aria-label={`${d.week}: ${fmtKm(d.cum)} km cumulative`}
                   className="relative flex h-full flex-1 flex-col justify-end focus:outline-none"
                 >
-                  <span
-                    className="w-full rounded-t-[3px] transition-opacity duration-150"
+                  <motion.span
+                    initial={reduceMotion ? false : { scaleY: 0 }}
+                    animate={{ scaleY: 1 }}
+                    transition={{
+                      duration: reduceMotion ? 0 : motionTokens.duration.normal,
+                      ease: motionTokens.easing.smooth,
+                      delay: reduceMotion ? 0 : Math.min(0.24, i * 0.012),
+                    }}
+                    className="w-full origin-bottom rounded-t-[3px] transition-opacity duration-150"
                     style={{
                       height: `${actualPct}%`,
                       backgroundColor: ahead ? accentHex : "rgba(251,113,133,0.75)",
@@ -531,11 +578,20 @@ export default function RunnerProfileClient({
   profile2027: RunnerProfile2027Data;
   serverTime: number;
 }) {
+  const reduceMotion = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("chase");
   const [tableView, setTableView] = useState<"splits" | "yearly">("splits");
+  const [hoveredStandingsRow, setHoveredStandingsRow] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const { identity, topStrip, chase, training, splitsAndMoney } = profile2027;
   const accentHex = identity.accentHex;
+  const accentRgb =
+    identity.division === "LEAGUE_1" ? "212, 175, 55" : "45, 212, 191";
 
   const now = new Date(serverTime);
   const yearStart = new Date(now.getFullYear(), 0, 1);
@@ -561,21 +617,29 @@ export default function RunnerProfileClient({
   ];
 
   return (
-    <main className="min-h-screen bg-[#0a0a0a] text-[#f7f8f8]">
-      <div className="mx-auto max-w-4xl px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pt-10">
+    <main className="relative min-h-screen overflow-x-hidden bg-[#07080a] text-[#f7f8f8] selection:bg-white/15">
+      <LeaderboardBackdrop activeDivision={identity.division} variant="dossier" />
+
+      <div className="relative z-10 mx-auto max-w-4xl px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 sm:pt-10">
         {/* ── TOP NAV ROW ─────────────────────────────────────────────────── */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/leaderboard"
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 text-xs font-medium text-[#d0d6e0] transition-colors hover:border-white/15 hover:bg-white/[0.05] hover:text-white"
+            className="mm-machined-btn group inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-medium text-[#d0d6e0] transition-[border-color,color,transform] duration-150 hover:border-white/20 hover:text-white active:scale-[0.97]"
           >
-            <span aria-hidden="true">←</span> Standings
+            <span
+              aria-hidden="true"
+              className="transition-transform duration-150 group-hover:-translate-x-0.5"
+            >
+              ←
+            </span>{" "}
+            Standings
           </Link>
 
           <div className="flex items-center gap-2">
             <Link
               href={chase.compareHref}
-              className="inline-flex min-h-[36px] items-center rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-1.5 text-xs font-medium text-[#d0d6e0] transition-colors hover:border-white/15 hover:bg-white/[0.05] hover:text-white"
+              className="mm-machined-btn inline-flex min-h-[36px] items-center rounded-lg border border-white/[0.1] px-3 py-1.5 text-xs font-medium text-[#d0d6e0] transition-[border-color,color,transform] duration-150 hover:border-white/20 hover:text-white active:scale-[0.97]"
             >
               Compare
             </Link>
@@ -591,14 +655,26 @@ export default function RunnerProfileClient({
         </div>
 
         {/* ── PINNED CLUB SHEET HEADER ────────────────────────────────────── */}
-        <section
-          aria-label="Runner summary"
-          className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0f1012]"
+        <SpotlightSurface
+          as="section"
+          ariaLabel="Runner summary"
+          sheen
+          accentRgb={accentRgb}
+          radiusPx={320}
+          className="overflow-hidden rounded-2xl border border-white/[0.08]"
         >
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background: `radial-gradient(320px circle at 0% 0%, rgba(${accentRgb}, 0.095), transparent 72%)`,
+            }}
+          />
+
           {/* Identity Row */}
-          <div className="flex flex-col justify-between gap-3 border-b border-white/[0.07] px-5 py-5 sm:flex-row sm:items-end sm:px-6">
+          <div className="relative z-10 flex flex-col justify-between gap-3 border-b border-white/[0.07] px-5 py-5 sm:flex-row sm:items-end sm:px-6">
             <div className="min-w-0">
-              <h1 className="truncate text-2xl font-semibold tracking-tight text-white sm:text-4xl">
+              <h1 className="truncate bg-gradient-to-b from-white via-white to-white/80 bg-clip-text text-2xl font-semibold tracking-tight text-transparent sm:text-4xl">
                 {runner.name}
               </h1>
 
@@ -607,7 +683,10 @@ export default function RunnerProfileClient({
                   <span
                     aria-hidden="true"
                     className="h-2 w-2 rounded-full"
-                    style={{ backgroundColor: accentHex }}
+                    style={{
+                      backgroundColor: accentHex,
+                      boxShadow: `0 0 8px ${accentHex}99`,
+                    }}
                   />
                   {identity.divisionLabel}
                 </span>
@@ -664,7 +743,7 @@ export default function RunnerProfileClient({
           </div>
 
           {/* 3-Column Hairline Strip: This Split · This Week · Full Year */}
-          <div className="grid grid-cols-1 divide-y divide-white/[0.07] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="relative z-10 grid grid-cols-1 divide-y divide-white/[0.07] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {/* 1. This Split */}
             <div className="px-5 py-4 sm:px-6">
               <div className="flex items-baseline justify-between gap-2 text-xs text-[#8a8f98]">
@@ -678,7 +757,13 @@ export default function RunnerProfileClient({
               </div>
               <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
                 <span className="text-2xl font-semibold tracking-tight text-white">
-                  {fmtKm(topStrip.split.splitPoints)}
+                  <RollingNumber
+                    value={topStrip.split.splitPoints}
+                    decimals={topStrip.split.splitPoints % 1 === 0 ? 0 : 1}
+                    localeInr
+                    animateOnMount
+                    durationMs={520}
+                  />
                 </span>
                 <span className="text-xs text-[#8a8f98]">pts</span>
               </div>
@@ -697,7 +782,13 @@ export default function RunnerProfileClient({
               </div>
               <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
                 <span className="text-2xl font-semibold tracking-tight text-white">
-                  {fmtKm(topStrip.thisWeek.loggedKm)}
+                  <RollingNumber
+                    value={topStrip.thisWeek.loggedKm}
+                    decimals={topStrip.thisWeek.loggedKm % 1 === 0 ? 0 : 1}
+                    localeInr
+                    animateOnMount
+                    durationMs={520}
+                  />
                 </span>
                 <span className="text-xs text-[#8a8f98]">
                   / {fmtKm(topStrip.thisWeek.thresholdKm)} km
@@ -705,7 +796,7 @@ export default function RunnerProfileClient({
               </div>
               <p className="mt-1 text-xs tabular-nums">
                 {topStrip.thisWeek.zeroWeekRisk ? (
-                  <span className="text-rose-400">
+                  <span className="mm-telemetry-pulse text-rose-400">
                     0 km last week — run by Sunday to avoid ₹{topStrip.thisWeek.zeroWeekFineInr}{" "}
                     fine
                   </span>
@@ -729,7 +820,7 @@ export default function RunnerProfileClient({
                     daysBadge.label.includes("ahead")
                       ? "text-emerald-400"
                       : daysBadge.label.includes("behind")
-                      ? "text-rose-400"
+                      ? "mm-telemetry-pulse text-rose-400"
                       : "text-[#8a8f98]"
                   }`}
                 >
@@ -739,38 +830,62 @@ export default function RunnerProfileClient({
               <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
                 <div>
                   <span className="text-2xl font-semibold tracking-tight text-white">
-                    {fmtKm(runner.yearlyKm)}
+                    <RollingNumber
+                      value={runner.yearlyKm}
+                      decimals={runner.yearlyKm % 1 === 0 ? 0 : 1}
+                      localeInr
+                      animateOnMount
+                      durationMs={560}
+                    />
                   </span>
                   <span className="ml-1 text-xs text-[#8a8f98]">km</span>
                 </div>
                 <span className="text-xs font-medium text-[#d0d6e0]">
-                  {runner.completion.toFixed(1)}%
+                  <RollingNumber
+                    value={runner.completion}
+                    decimals={1}
+                    suffix="%"
+                    animateOnMount
+                    durationMs={560}
+                  />
                 </span>
               </div>
 
-              <div className="relative mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${Math.min(100, Math.max(0, runner.completion))}%`,
-                    backgroundColor: runner.completion >= 100 ? "#10b981" : accentHex,
-                  }}
-                />
+              <div className="relative mt-2 h-1.5 w-full rounded-full bg-white/[0.06]">
+                <div className="h-full w-full overflow-hidden rounded-full">
+                  <motion.div
+                    initial={{ scaleX: mounted && !reduceMotion ? 0 : 1 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{
+                      duration: reduceMotion ? 0 : motionTokens.duration.slow,
+                      ease: motionTokens.easing.smooth,
+                    }}
+                    className="h-full origin-left rounded-full"
+                    style={{
+                      width: `${Math.min(100, Math.max(0, runner.completion))}%`,
+                      backgroundColor: runner.completion >= 100 ? "#10b981" : accentHex,
+                      boxShadow:
+                        runner.completion > 0
+                          ? `0 0 10px ${runner.completion >= 100 ? "#10b98188" : `${accentHex}88`}`
+                          : "none",
+                    }}
+                  />
+                </div>
                 <span
                   aria-hidden="true"
                   title={`${Math.round(yearProgressPct)}% of year elapsed`}
-                  className="pointer-events-none absolute inset-y-0 w-[1.5px] bg-white/65"
+                  className="pointer-events-none absolute -inset-y-0.5 w-[2px] rounded-full bg-white/85 shadow-[0_0_8px_rgba(255,255,255,0.7)]"
                   style={{ left: `${yearProgressPct}%` }}
                 />
               </div>
             </div>
           </div>
-        </section>
+        </SpotlightSurface>
 
         {/* ── 3-TAB BAR ───────────────────────────────────────────────────── */}
         <nav
           aria-label="Profile views"
-          className="mt-5 grid grid-cols-3 gap-1 rounded-xl border border-white/[0.08] bg-[#0f1012] p-1"
+          className="mm-obsidian-rail mt-5 grid grid-cols-3 gap-1 rounded-xl border border-white/[0.08] p-1"
         >
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
@@ -780,32 +895,65 @@ export default function RunnerProfileClient({
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center text-xs font-medium transition-colors sm:px-3.5 sm:text-[13px] ${
-                  active
-                    ? "bg-white/[0.09] text-white"
-                    : "text-[#8a8f98] hover:bg-white/[0.03] hover:text-[#d0d6e0]"
+                className={`relative flex min-h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-center text-xs font-medium transition-[color,transform] duration-150 active:scale-[0.98] sm:px-3.5 sm:text-[13px] ${
+                  active ? "text-white" : "text-[#8a8f98] hover:text-[#d0d6e0]"
                 }`}
               >
                 {active && (
+                  <motion.span
+                    layoutId="mm-dossier-tab-pill"
+                    transition={reduceMotion ? { duration: 0 } : springs.pill}
+                    className="mm-machined-pill pointer-events-none absolute inset-0 overflow-hidden rounded-lg"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-4 bottom-0 h-[1.5px] opacity-85"
+                      style={{
+                        background: `linear-gradient(90deg, transparent, ${accentHex}, transparent)`,
+                        boxShadow: `0 0 10px ${accentHex}`,
+                      }}
+                    />
+                  </motion.span>
+                )}
+                {active && (
                   <span
                     aria-hidden="true"
-                    className="hidden h-1.5 w-1.5 rounded-full sm:inline-block"
-                    style={{ backgroundColor: accentHex }}
+                    className="relative z-10 hidden h-1.5 w-1.5 rounded-full sm:inline-block"
+                    style={{
+                      backgroundColor: accentHex,
+                      boxShadow: `0 0 8px ${accentHex}99`,
+                    }}
                   />
                 )}
-                <span className="truncate">{tab.label}</span>
+                <span className="relative z-10 truncate">{tab.label}</span>
               </button>
             );
           })}
         </nav>
 
+        <AnimatePresence mode="wait" initial={false}>
         {/* ══════════════════════════════════════════════════════════════════ */}
         {/* TAB 1: STANDINGS & CHASE                                           */}
         {/* ══════════════════════════════════════════════════════════════════ */}
         {activeTab === "chase" && (
-          <section className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0f1012] divide-y divide-white/[0.07]">
+          <motion.div
+            key="tab-chase"
+            initial={{ opacity: 0, y: reduceMotion ? 0 : motionTokens.distance.sm }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: reduceMotion ? 0 : -motionTokens.distance.xs }}
+            transition={{
+              duration: reduceMotion ? 0 : motionTokens.duration.fast,
+              ease: motionTokens.easing.smooth,
+            }}
+          >
+          <SpotlightSurface
+            as="section"
+            accentRgb={accentRgb}
+            radiusPx={340}
+            className="mt-5 divide-y divide-white/[0.07] overflow-hidden rounded-2xl border border-white/[0.08]"
+          >
             {/* The Chase: Split Table vs Yearly Target Race */}
-            <div className="grid grid-cols-1 divide-y divide-white/[0.07] md:grid-cols-2 md:divide-x md:divide-y-0">
+            <div className="relative z-10 grid grid-cols-1 divide-y divide-white/[0.07] md:grid-cols-2 md:divide-x md:divide-y-0">
               {/* Split Chase */}
               <div className="p-5 sm:p-6">
                 <div className="flex items-baseline justify-between gap-2">
@@ -872,16 +1020,18 @@ export default function RunnerProfileClient({
                   </span>
                   <Link
                     href={chase.compareHref}
-                    className="font-medium text-[#d0d6e0] transition-colors hover:text-white"
+                    className="group inline-flex items-center font-medium text-[#d0d6e0] transition-colors hover:text-white"
                   >
-                    Compare head-to-head →
+                    <span className="transition-transform duration-150 group-hover:translate-x-0.5">
+                      Compare head-to-head →
+                    </span>
                   </Link>
                 </div>
               </div>
             </div>
 
             {/* Full Club Standings (By Split or Full Club Yearly %) */}
-            <div>
+            <div className="relative z-10">
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
                 <div>
                   <h2 className="text-sm font-semibold tracking-tight text-white">
@@ -897,59 +1047,81 @@ export default function RunnerProfileClient({
                 </div>
 
                 <div
-                  className="inline-flex rounded-lg border border-white/[0.08] bg-white/[0.02] p-0.5"
+                  className="mm-obsidian-rail inline-flex rounded-lg border border-white/[0.08] p-0.5"
                   role="group"
                   aria-label="Standings mode"
                 >
                   <button
                     type="button"
                     onClick={() => setTableView("splits")}
-                    className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`relative min-h-[32px] cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                       tableView === "splits"
-                        ? "bg-white/[0.1] text-white"
+                        ? "text-white"
                         : "text-[#8a8f98] hover:text-[#d0d6e0]"
                     }`}
                   >
-                    By split
+                    {tableView === "splits" && (
+                      <motion.span
+                        layoutId="mm-dossier-standings-mode"
+                        transition={reduceMotion ? { duration: 0 } : springs.pill}
+                        className="mm-machined-pill pointer-events-none absolute inset-0 rounded-md"
+                      />
+                    )}
+                    <span className="relative z-10">By split</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setTableView("yearly")}
-                    className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`relative min-h-[32px] cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                       tableView === "yearly"
-                        ? "bg-white/[0.1] text-white"
+                        ? "text-white"
                         : "text-[#8a8f98] hover:text-[#d0d6e0]"
                     }`}
                   >
-                    Full club · Year %
+                    {tableView === "yearly" && (
+                      <motion.span
+                        layoutId="mm-dossier-standings-mode"
+                        transition={reduceMotion ? { duration: 0 } : springs.pill}
+                        className="mm-machined-pill pointer-events-none absolute inset-0 rounded-md"
+                      />
+                    )}
+                    <span className="relative z-10">Full club · Year %</span>
                   </button>
                 </div>
               </div>
 
               {tableView === "splits" ? (
-                <div className="divide-y divide-white/[0.07] border-t border-white/[0.06]">
+                <div
+                  className="divide-y divide-white/[0.07] border-t border-white/[0.06]"
+                  onMouseLeave={() => setHoveredStandingsRow(null)}
+                >
                   {(
                     [
                       {
                         label: "Premier League",
                         dot: "#d4af37",
+                        rgb: "212, 175, 55",
                         rows: chase.premierTable,
                       },
                       {
                         label: "Challengers",
                         dot: "#2dd4bf",
+                        rgb: "45, 212, 191",
                         rows: chase.challengersTable,
                       },
                     ] as const
                   ).map((div) =>
                     div.rows.length > 0 ? (
                       <div key={div.label}>
-                        <div className="flex items-center justify-between bg-white/[0.015] px-5 py-2 text-xs font-medium text-[#d0d6e0] sm:px-6">
+                        <div className="flex items-center justify-between bg-white/[0.018] px-5 py-2 text-xs font-medium text-[#d0d6e0] sm:px-6">
                           <span className="inline-flex items-center gap-2">
                             <span
                               aria-hidden="true"
                               className="h-2 w-2 rounded-full"
-                              style={{ backgroundColor: div.dot }}
+                              style={{
+                                backgroundColor: div.dot,
+                                boxShadow: `0 0 8px ${div.dot}88`,
+                              }}
                             />
                             {div.label}
                           </span>
@@ -968,66 +1140,98 @@ export default function RunnerProfileClient({
                         </div>
 
                         <ul className="divide-y divide-white/[0.05] border-t border-white/[0.05]">
-                          {div.rows.map((row) => (
-                            <li
-                              key={row.name}
-                              className="grid grid-cols-[32px_minmax(0,1fr)_64px_56px] items-center gap-2 px-5 py-2.5 text-sm sm:grid-cols-[40px_minmax(0,1fr)_88px_88px_84px_76px] sm:gap-4 sm:px-6"
-                              style={
-                                row.isMe
-                                  ? { backgroundColor: "rgba(255,255,255,0.045)" }
-                                  : undefined
-                              }
-                            >
-                              <span
-                                className="font-mono text-xs tabular-nums"
-                                style={{ color: row.isMe ? div.dot : "#8a8f98" }}
+                          {div.rows.map((row) => {
+                            const isHovered = hoveredStandingsRow === `split-${row.name}`;
+                            return (
+                              <li
+                                key={row.name}
+                                onMouseEnter={() => setHoveredStandingsRow(`split-${row.name}`)}
+                                className="group relative grid grid-cols-[32px_minmax(0,1fr)_64px_56px] items-center gap-2 px-5 py-2.5 text-sm transition-colors duration-150 sm:grid-cols-[40px_minmax(0,1fr)_88px_88px_84px_76px] sm:gap-4 sm:px-6"
+                                style={
+                                  row.isMe
+                                    ? {
+                                        backgroundImage: `linear-gradient(90deg, rgba(${div.rgb}, 0.1) 0%, rgba(255,255,255,0.03) 50%, rgba(255,255,255,0.015) 100%)`,
+                                      }
+                                    : isHovered
+                                    ? {
+                                        backgroundImage: `linear-gradient(90deg, rgba(${div.rgb}, 0.065) 0%, rgba(255,255,255,0.02) 45%, transparent 100%)`,
+                                      }
+                                    : undefined
+                                }
                               >
-                                {row.position}
-                              </span>
-
-                              <div className="flex min-w-0 items-baseline gap-2">
-                                <Link
-                                  href={`/runners/${encodeURIComponent(row.name)}`}
-                                  className={`truncate font-medium ${
-                                    row.isMe ? "text-white" : "text-[#d0d6e0] hover:text-white"
+                                <span
+                                  aria-hidden="true"
+                                  className={`pointer-events-none absolute inset-y-1.5 left-0 w-[2px] rounded-r-full transition-[opacity,transform] duration-150 ${
+                                    row.isMe || isHovered
+                                      ? "scale-y-100 opacity-100"
+                                      : "scale-y-50 opacity-0"
                                   }`}
+                                  style={{
+                                    backgroundColor: div.dot,
+                                    boxShadow: `0 0 8px ${div.dot}`,
+                                  }}
+                                />
+                                <span
+                                  className="font-mono text-xs tabular-nums"
+                                  style={{
+                                    color: row.isMe || isHovered ? div.dot : "#8a8f98",
+                                  }}
                                 >
-                                  {row.name}
-                                </Link>
-                                {row.isMe && (
-                                  <span
-                                    className="shrink-0 text-[11px] font-medium"
-                                    style={{ color: div.dot }}
+                                  {row.position}
+                                </span>
+
+                                <div className="flex min-w-0 items-baseline gap-2">
+                                  <Link
+                                    href={`/runners/${encodeURIComponent(row.name)}`}
+                                    className={`truncate font-medium transition-[color,transform] duration-150 group-hover:translate-x-[1.5px] ${
+                                      row.isMe ? "text-white" : "text-[#d0d6e0] hover:text-white"
+                                    }`}
                                   >
-                                    You
-                                  </span>
-                                )}
-                              </div>
+                                    {row.name}
+                                  </Link>
+                                  {row.isMe && (
+                                    <span
+                                      className="shrink-0 text-[11px] font-medium"
+                                      style={{ color: div.dot }}
+                                    >
+                                      You
+                                    </span>
+                                  )}
+                                </div>
 
-                              <span className="hidden text-right text-xs tabular-nums text-[#8a8f98] sm:block">
-                                {row.flooredKm}
-                              </span>
+                                <span className="hidden text-right text-xs tabular-nums text-[#8a8f98] sm:block">
+                                  {row.flooredKm}
+                                </span>
 
-                              <span className="hidden text-right text-xs tabular-nums text-[#8a8f98] sm:block">
-                                {row.bonusWeeksHit > 0 ? `+${row.bonusWeeksHit * 10}` : "0"}
-                              </span>
+                                <span className="hidden text-right text-xs tabular-nums text-[#8a8f98] sm:block">
+                                  {row.bonusWeeksHit > 0 ? `+${row.bonusWeeksHit * 10}` : "0"}
+                                </span>
 
-                              <span className="text-right font-semibold tabular-nums text-white">
-                                {fmtKm(row.splitPoints)}
-                              </span>
+                                <span className="text-right font-semibold tabular-nums text-white">
+                                  <RollingNumber
+                                    value={row.splitPoints}
+                                    decimals={row.splitPoints % 1 === 0 ? 0 : 1}
+                                    localeInr
+                                  />
+                                </span>
 
-                              <span className="text-right text-xs tabular-nums text-[#8a8f98]">
-                                {row.annualCompletionPct.toFixed(1)}%
-                              </span>
-                            </li>
-                          ))}
+                                <span className="text-right text-xs tabular-nums text-[#8a8f98]">
+                                  <RollingNumber
+                                    value={row.annualCompletionPct}
+                                    decimals={1}
+                                    suffix="%"
+                                  />
+                                </span>
+                              </li>
+                            );
+                          })}
                         </ul>
                       </div>
                     ) : null
                   )}
                 </div>
               ) : (
-                <div>
+                <div onMouseLeave={() => setHoveredStandingsRow(null)}>
                   <div className="grid grid-cols-[32px_minmax(0,1fr)_72px_58px] items-center gap-2 border-t border-white/[0.06] px-5 py-2 text-[11px] font-medium text-[#62666d] sm:grid-cols-[40px_minmax(0,1fr)_120px_92px_92px_76px] sm:gap-4 sm:px-6">
                     <span>Pos</span>
                     <span>Runner</span>
@@ -1040,17 +1244,41 @@ export default function RunnerProfileClient({
                   <ul className="divide-y divide-white/[0.05] border-t border-white/[0.06]">
                     {chase.fullClubYearlyTable.map((row) => {
                       const dot = row.division === "LEAGUE_1" ? "#d4af37" : "#2dd4bf";
+                      const rgb =
+                        row.division === "LEAGUE_1" ? "212, 175, 55" : "45, 212, 191";
+                      const isHovered = hoveredStandingsRow === `yr-${row.name}`;
                       return (
                         <li
                           key={row.name}
-                          className="grid grid-cols-[32px_minmax(0,1fr)_72px_58px] items-center gap-2 px-5 py-2.5 text-sm sm:grid-cols-[40px_minmax(0,1fr)_120px_92px_92px_76px] sm:gap-4 sm:px-6"
+                          onMouseEnter={() => setHoveredStandingsRow(`yr-${row.name}`)}
+                          className="group relative grid grid-cols-[32px_minmax(0,1fr)_72px_58px] items-center gap-2 px-5 py-2.5 text-sm transition-colors duration-150 sm:grid-cols-[40px_minmax(0,1fr)_120px_92px_92px_76px] sm:gap-4 sm:px-6"
                           style={
-                            row.isMe ? { backgroundColor: "rgba(255,255,255,0.045)" } : undefined
+                            row.isMe
+                              ? {
+                                  backgroundImage: `linear-gradient(90deg, rgba(${rgb}, 0.1) 0%, rgba(255,255,255,0.03) 50%, rgba(255,255,255,0.015) 100%)`,
+                                }
+                              : isHovered
+                              ? {
+                                  backgroundImage: `linear-gradient(90deg, rgba(${rgb}, 0.065) 0%, rgba(255,255,255,0.02) 45%, transparent 100%)`,
+                                }
+                              : undefined
                           }
                         >
                           <span
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute inset-y-1.5 left-0 w-[2px] rounded-r-full transition-[opacity,transform] duration-150 ${
+                              row.isMe || isHovered
+                                ? "scale-y-100 opacity-100"
+                                : "scale-y-50 opacity-0"
+                            }`}
+                            style={{
+                              backgroundColor: dot,
+                              boxShadow: `0 0 8px ${dot}`,
+                            }}
+                          />
+                          <span
                             className="font-mono text-xs tabular-nums"
-                            style={{ color: row.isMe ? dot : "#8a8f98" }}
+                            style={{ color: row.isMe || isHovered ? dot : "#8a8f98" }}
                           >
                             {row.rank}
                           </span>
@@ -1058,7 +1286,7 @@ export default function RunnerProfileClient({
                           <div className="flex min-w-0 items-baseline gap-2">
                             <Link
                               href={`/runners/${encodeURIComponent(row.name)}`}
-                              className={`truncate font-medium ${
+                              className={`truncate font-medium transition-[color,transform] duration-150 group-hover:translate-x-[1.5px] ${
                                 row.isMe ? "text-white" : "text-[#d0d6e0] hover:text-white"
                               }`}
                             >
@@ -1091,7 +1319,7 @@ export default function RunnerProfileClient({
                           </span>
 
                           <span className="text-right font-semibold tabular-nums text-white">
-                            {row.completion.toFixed(1)}%
+                            <RollingNumber value={row.completion} decimals={1} suffix="%" />
                           </span>
                         </li>
                       );
@@ -1100,32 +1328,52 @@ export default function RunnerProfileClient({
                 </div>
               )}
             </div>
-          </section>
+          </SpotlightSurface>
+          </motion.div>
         )}
 
         {/* ══════════════════════════════════════════════════════════════════ */}
         {/* TAB 2: TRAINING & HABITS (100% GOOGLE SHEETS)                      */}
         {/* ══════════════════════════════════════════════════════════════════ */}
         {activeTab === "training" && (
-          <section className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0f1012] divide-y divide-white/[0.07]">
+          <motion.div
+            key="tab-training"
+            initial={{ opacity: 0, y: reduceMotion ? 0 : motionTokens.distance.sm }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: reduceMotion ? 0 : -motionTokens.distance.xs }}
+            transition={{
+              duration: reduceMotion ? 0 : motionTokens.duration.fast,
+              ease: motionTokens.easing.smooth,
+            }}
+          >
+          <SpotlightSurface
+            as="section"
+            accentRgb={accentRgb}
+            radiusPx={340}
+            className="mt-5 divide-y divide-white/[0.07] overflow-hidden rounded-2xl border border-white/[0.08]"
+          >
             {/* 1. 52-Week Habit Bar */}
-            <HabitBar52
-              weeks={training.habitWeeks}
-              currentWeek={topStrip.thisWeek.weekNum}
-              lowestUnderTarget={training.lowestUnderTarget}
-              accentHex={accentHex}
-            />
+            <div className="relative z-10">
+              <HabitBar52
+                weeks={training.habitWeeks}
+                currentWeek={topStrip.thisWeek.weekNum}
+                lowestUnderTarget={training.lowestUnderTarget}
+                accentHex={accentHex}
+              />
+            </div>
 
             {/* 2. Unified Weekly & Cumulative Chart */}
-            <SheetMileageChart
-              chartData={chartData}
-              thresholdKm={topStrip.thisWeek.thresholdKm}
-              splitId={topStrip.split.id}
-              accentHex={accentHex}
-            />
+            <div className="relative z-10">
+              <SheetMileageChart
+                chartData={chartData}
+                thresholdKm={topStrip.thisWeek.thresholdKm}
+                splitId={topStrip.split.id}
+                accentHex={accentHex}
+              />
+            </div>
 
             {/* 3. Pace & Consistency (4 Hairline Cells) */}
-            <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.07] sm:grid-cols-4 sm:divide-y-0">
+            <div className="relative z-10 grid grid-cols-2 divide-x divide-y divide-white/[0.07] sm:grid-cols-4 sm:divide-y-0">
               <div className="p-4 sm:p-5">
                 <div className="text-xs text-[#8a8f98]">Needed per week</div>
                 <div
@@ -1175,7 +1423,7 @@ export default function RunnerProfileClient({
             </div>
 
             {/* 4. Week Quality Breakdown + Monthly Totals */}
-            <div className="grid grid-cols-1 divide-y divide-white/[0.07] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+            <div className="relative z-10 grid grid-cols-1 divide-y divide-white/[0.07] lg:grid-cols-2 lg:divide-x lg:divide-y-0">
               {/* Week Quality ("Consistent vs. Binge") */}
               <div className="p-5 sm:p-6">
                 <div className="flex items-baseline justify-between gap-2">
@@ -1272,13 +1520,20 @@ export default function RunnerProfileClient({
                 </div>
 
                 <div className="mt-4 grid grid-cols-12 items-end gap-1.5">
-                  {training.monthlyTotals.map((m) => {
+                  {training.monthlyTotals.map((m, mIdx) => {
                     const hPct = m.km > 0 ? Math.max(8, Math.round((m.km / maxMonthKm) * 100)) : 3;
                     return (
                       <div key={m.month} className="flex flex-col items-center gap-1.5">
                         <div className="flex h-24 w-full items-end justify-center rounded bg-white/[0.025] p-0.5">
-                          <span
-                            className="w-full rounded-[2px]"
+                          <motion.span
+                            initial={reduceMotion ? false : { scaleY: 0 }}
+                            animate={{ scaleY: 1 }}
+                            transition={{
+                              duration: reduceMotion ? 0 : motionTokens.duration.normal,
+                              ease: motionTokens.easing.smooth,
+                              delay: reduceMotion ? 0 : mIdx * 0.02,
+                            }}
+                            className="w-full origin-bottom rounded-[2px]"
                             style={{
                               height: `${hPct}%`,
                               backgroundColor:
@@ -1300,7 +1555,7 @@ export default function RunnerProfileClient({
             </div>
 
             {/* 5. Entry Benchmarks (from Onboarding_2027) */}
-            <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs sm:px-6">
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs sm:px-6">
               <span className="font-medium text-[#8a8f98]">2026 entry benchmarks</span>
               <div className="flex flex-wrap items-center gap-x-6 gap-y-1.5 tabular-nums">
                 <span>
@@ -1323,16 +1578,32 @@ export default function RunnerProfileClient({
                 </span>
               </div>
             </div>
-          </section>
+          </SpotlightSurface>
+          </motion.div>
         )}
 
         {/* ══════════════════════════════════════════════════════════════════ */}
         {/* TAB 3: SPLITS & MONEY                                              */}
         {/* ══════════════════════════════════════════════════════════════════ */}
         {activeTab === "money" && (
-          <section className="mt-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0f1012] divide-y divide-white/[0.07]">
+          <motion.div
+            key="tab-money"
+            initial={{ opacity: 0, y: reduceMotion ? 0 : motionTokens.distance.sm }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: reduceMotion ? 0 : -motionTokens.distance.xs }}
+            transition={{
+              duration: reduceMotion ? 0 : motionTokens.duration.fast,
+              ease: motionTokens.easing.smooth,
+            }}
+          >
+          <SpotlightSurface
+            as="section"
+            accentRgb={accentRgb}
+            radiusPx={340}
+            className="mt-5 divide-y divide-white/[0.07] overflow-hidden rounded-2xl border border-white/[0.08]"
+          >
             {/* 1. Three-Split Table */}
-            <div>
+            <div className="relative z-10">
               <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 py-4 sm:px-6">
                 <h2 className="text-sm font-semibold tracking-tight text-white">
                   Three-split season
@@ -1446,7 +1717,7 @@ export default function RunnerProfileClient({
             </div>
 
             {/* 2. Fines & Bonuses */}
-            <div className="p-5 sm:p-6">
+            <div className="relative z-10 p-5 sm:p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-semibold tracking-tight text-white">
@@ -1573,8 +1844,14 @@ export default function RunnerProfileClient({
                           </span>
                         </div>
                         <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                          <div
-                            className="h-full rounded-full"
+                          <motion.div
+                            initial={reduceMotion ? false : { scaleX: 0 }}
+                            animate={{ scaleX: 1 }}
+                            transition={{
+                              duration: reduceMotion ? 0 : motionTokens.duration.slow,
+                              ease: motionTokens.easing.smooth,
+                            }}
+                            className="h-full origin-left rounded-full"
                             style={{ width: `${m.pct}%`, backgroundColor: accentHex }}
                           />
                         </div>
@@ -1586,7 +1863,7 @@ export default function RunnerProfileClient({
             </div>
 
             {/* 3. Year-End Pot Check */}
-            <div className="grid grid-cols-1 divide-y divide-white/[0.07] text-xs sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+            <div className="relative z-10 grid grid-cols-1 divide-y divide-white/[0.07] text-xs sm:grid-cols-2 sm:divide-x sm:divide-y-0">
               <div className="flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
                 <span className="text-[#8a8f98]">Base pot (100% yearly target)</span>
                 <span
@@ -1620,8 +1897,10 @@ export default function RunnerProfileClient({
                 </span>
               </div>
             </div>
-          </section>
+          </SpotlightSurface>
+          </motion.div>
         )}
+        </AnimatePresence>
       </div>
 
       {/* Desktop-only Floating Music Pill (mobile uses AudioRoot's global pill) */}

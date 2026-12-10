@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "motion/react";
+import { RollingNumber, SpotlightSurface } from "@/components/KineticPrimitives";
+import { motionTokens, springs } from "@/lib/motion-tokens";
 import type { EnrichedRunner, LeaderboardGlobalStats } from "@/app/leaderboard/page";
 import {
   LEAGUE_1_BONUS_FLOOR_KM,
@@ -58,6 +60,8 @@ function WeeklySparkline({
   thresholdKm: number;
   accentHex: string;
 }) {
+  const gradId = useId();
+  const reduceMotion = useReducedMotion();
   const w = 68;
   const h = 22;
   const pad = 2;
@@ -77,15 +81,23 @@ function WeeklySparkline({
   const innerW = w - pad * 2;
   const innerH = h - pad * 2;
 
-  const pts = vals.map((v, i) => {
+  const coords = vals.map((v, i) => {
     const x = pad + (i / (vals.length - 1)) * innerW;
     const y = pad + innerH - (Math.min(v, maxV) / maxV) * innerH;
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
+    return { x, y };
   });
+
+  const lineD = coords
+    .map((pt, i) => `${i === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+    .join(" ");
+  const areaD = `${lineD} L ${(pad + innerW).toFixed(1)} ${(pad + innerH).toFixed(1)} L ${pad} ${(
+    pad + innerH
+  ).toFixed(1)} Z`;
 
   const lastX = pad + innerW;
   const lastVal = vals[vals.length - 1];
   const lastY = pad + innerH - (Math.min(lastVal, maxV) / maxV) * innerH;
+  const hitLast = lastVal >= thresholdKm && thresholdKm > 0;
   const targetY =
     thresholdKm > 0
       ? pad + innerH - (Math.min(thresholdKm, maxV) / maxV) * innerH
@@ -100,6 +112,12 @@ function WeeklySparkline({
       aria-hidden="true"
       className="inline-block overflow-visible"
     >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={accentHex} stopOpacity="0.28" />
+          <stop offset="100%" stopColor={accentHex} stopOpacity="0" />
+        </linearGradient>
+      </defs>
       {targetY !== null && (
         <line
           x1={pad}
@@ -111,18 +129,28 @@ function WeeklySparkline({
           strokeDasharray="2 2"
         />
       )}
-      <polyline
-        points={pts.join(" ")}
+      <path d={areaD} fill={`url(#${gradId})`} />
+      <motion.path
+        d={lineD}
         stroke={accentHex}
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
+        initial={false}
+        animate={{ pathLength: 1, opacity: 1 }}
+        transition={{
+          duration: reduceMotion ? 0 : motionTokens.duration.normal,
+          ease: motionTokens.easing.smooth,
+        }}
       />
+      {hitLast && (
+        <circle cx={lastX} cy={lastY} r="4.5" fill="#10b981" fillOpacity="0.24" />
+      )}
       <circle
         cx={lastX}
         cy={lastY}
         r="2"
-        fill={lastVal >= thresholdKm && thresholdKm > 0 ? "#10b981" : accentHex}
+        fill={hitLast ? "#10b981" : accentHex}
       />
     </svg>
   );
@@ -143,6 +171,7 @@ export default function LeagueTelemetryDashboard({
 
   const defaultSplitId = simulation.activeSplit.split.id;
   const [internalHorizon, setInternalHorizon] = useState<SplitHorizon>(defaultSplitId);
+  const [hoveredRow, setHoveredRow] = useState<string | null>(null);
   const horizon = controlledHorizon ?? internalHorizon;
   const setHorizon = (h: SplitHorizon) => {
     setInternalHorizon(h);
@@ -151,6 +180,7 @@ export default function LeagueTelemetryDashboard({
 
   const isPremier = activeDivision === "LEAGUE_1";
   const accentHex = isPremier ? PREMIER_HEX : CHALLENGER_HEX;
+  const accentRgb = isPremier ? "212, 175, 55" : "45, 212, 191";
 
   const runnerMap = useMemo(() => {
     const m = new Map<string, EnrichedRunner>();
@@ -283,7 +313,7 @@ export default function LeagueTelemetryDashboard({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {/* Large League Switcher (Concentric radii: outer rounded-2xl p-1, inner rounded-xl) */}
         <div
-          className="inline-flex w-full items-center rounded-2xl border border-white/[0.08] bg-[#0e1013]/90 p-1 backdrop-blur-md sm:w-auto"
+          className="mm-obsidian-rail inline-flex w-full items-center rounded-2xl border border-white/[0.08] p-1 sm:w-auto"
           role="tablist"
           aria-label="Division"
         >
@@ -292,21 +322,36 @@ export default function LeagueTelemetryDashboard({
             role="tab"
             aria-selected={isPremier}
             onClick={() => onDivisionChange("LEAGUE_1")}
-            className={`flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-xl px-4 py-2 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] sm:flex-initial sm:px-5 sm:text-[13px] ${
-              isPremier
-                ? "bg-white/[0.11] text-white"
-                : "text-[#8a8f98] hover:text-[#d0d6e0]"
+            className={`relative flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-xl px-4 py-2 text-xs font-semibold transition-[color,transform] duration-150 active:scale-[0.98] sm:flex-initial sm:px-5 sm:text-[13px] ${
+              isPremier ? "text-white" : "text-[#8a8f98] hover:text-[#d0d6e0]"
             }`}
           >
+            {isPremier && (
+              <motion.span
+                layoutId="mm-division-pill"
+                transition={reduceMotion ? { duration: 0 } : springs.pill}
+                className="mm-machined-pill pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-3 bottom-0 h-[1.5px] opacity-85"
+                  style={{
+                    background: `linear-gradient(90deg, transparent, ${PREMIER_HEX}, transparent)`,
+                    boxShadow: `0 0 10px ${PREMIER_HEX}`,
+                  }}
+                />
+              </motion.span>
+            )}
             <span
-              className="h-2 w-2 rounded-full"
+              className="relative z-10 h-2 w-2 rounded-full transition-opacity duration-200"
               style={{
                 backgroundColor: PREMIER_HEX,
                 opacity: isPremier ? 1 : 0.45,
+                boxShadow: isPremier ? `0 0 8px ${PREMIER_HEX}99` : "none",
               }}
             />
-            <span>Premier League</span>
-            <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-[#d0d6e0]">
+            <span className="relative z-10">Premier League</span>
+            <span className="relative z-10 rounded-md bg-white/[0.07] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-[#d0d6e0]">
               {l1Count}
             </span>
           </button>
@@ -316,21 +361,36 @@ export default function LeagueTelemetryDashboard({
             role="tab"
             aria-selected={!isPremier}
             onClick={() => onDivisionChange("SUB_LEAGUE")}
-            className={`flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-xl px-4 py-2 text-xs font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.98] sm:flex-initial sm:px-5 sm:text-[13px] ${
-              !isPremier
-                ? "bg-white/[0.11] text-white"
-                : "text-[#8a8f98] hover:text-[#d0d6e0]"
+            className={`relative flex min-h-[42px] flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-xl px-4 py-2 text-xs font-semibold transition-[color,transform] duration-150 active:scale-[0.98] sm:flex-initial sm:px-5 sm:text-[13px] ${
+              !isPremier ? "text-white" : "text-[#8a8f98] hover:text-[#d0d6e0]"
             }`}
           >
+            {!isPremier && (
+              <motion.span
+                layoutId="mm-division-pill"
+                transition={reduceMotion ? { duration: 0 } : springs.pill}
+                className="mm-machined-pill pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-3 bottom-0 h-[1.5px] opacity-85"
+                  style={{
+                    background: `linear-gradient(90deg, transparent, ${CHALLENGER_HEX}, transparent)`,
+                    boxShadow: `0 0 10px ${CHALLENGER_HEX}`,
+                  }}
+                />
+              </motion.span>
+            )}
             <span
-              className="h-2 w-2 rounded-full"
+              className="relative z-10 h-2 w-2 rounded-full transition-opacity duration-200"
               style={{
                 backgroundColor: CHALLENGER_HEX,
                 opacity: !isPremier ? 1 : 0.45,
+                boxShadow: !isPremier ? `0 0 8px ${CHALLENGER_HEX}99` : "none",
               }}
             />
-            <span>Challengers</span>
-            <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-[#d0d6e0]">
+            <span className="relative z-10">Challengers</span>
+            <span className="relative z-10 rounded-md bg-white/[0.07] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-[#d0d6e0]">
               {subCount}
             </span>
           </button>
@@ -338,7 +398,7 @@ export default function LeagueTelemetryDashboard({
 
         {/* Split Horizon Selector */}
         <div
-          className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#0e1013]/90 p-1 backdrop-blur-md"
+          className="mm-obsidian-rail flex items-center gap-1 overflow-x-auto rounded-2xl border border-white/[0.08] p-1"
           style={{ scrollbarWidth: "none" }}
           role="tablist"
           aria-label="Season split"
@@ -353,20 +413,36 @@ export default function LeagueTelemetryDashboard({
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setHorizon(s.split.id)}
-                className={`flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
-                  selected
-                    ? "bg-white/[0.1] text-white"
-                    : "text-[#8a8f98] hover:text-[#d0d6e0]"
+                className={`relative flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-[color,transform] duration-150 active:scale-[0.97] ${
+                  selected ? "text-white" : "text-[#8a8f98] hover:text-[#d0d6e0]"
                 }`}
               >
-                <span>Split {s.split.id}</span>
-                <span className="hidden text-[11px] text-[#62666d] sm:inline">
+                {selected && (
+                  <motion.span
+                    layoutId="mm-horizon-pill"
+                    transition={reduceMotion ? { duration: 0 } : springs.pill}
+                    className="mm-machined-pill pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2.5 bottom-0 h-px opacity-75"
+                      style={{
+                        background: `linear-gradient(90deg, transparent, ${accentHex}, transparent)`,
+                      }}
+                    />
+                  </motion.span>
+                )}
+                <span className="relative z-10">Split {s.split.id}</span>
+                <span className="relative z-10 hidden text-[11px] text-[#62666d] sm:inline">
                   {s.split.months}
                 </span>
                 {current && (
                   <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: accentHex }}
+                    className="relative z-10 h-1.5 w-1.5 rounded-full"
+                    style={{
+                      backgroundColor: accentHex,
+                      boxShadow: `0 0 8px ${accentHex}99`,
+                    }}
                     title="Active split"
                   />
                 )}
@@ -379,13 +455,28 @@ export default function LeagueTelemetryDashboard({
             role="tab"
             aria-selected={horizon === "FULL_YEAR"}
             onClick={() => setHorizon("FULL_YEAR")}
-            className={`min-h-[38px] shrink-0 cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
+            className={`relative min-h-[38px] shrink-0 cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-medium transition-[color,transform] duration-150 active:scale-[0.97] ${
               horizon === "FULL_YEAR"
-                ? "bg-white/[0.1] text-white"
+                ? "text-white"
                 : "text-[#8a8f98] hover:text-[#d0d6e0]"
             }`}
           >
-            Full Year %
+            {horizon === "FULL_YEAR" && (
+              <motion.span
+                layoutId="mm-horizon-pill"
+                transition={reduceMotion ? { duration: 0 } : springs.pill}
+                className="mm-machined-pill pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-2.5 bottom-0 h-px opacity-75"
+                  style={{
+                    background: `linear-gradient(90deg, transparent, ${accentHex}, transparent)`,
+                  }}
+                />
+              </motion.span>
+            )}
+            <span className="relative z-10">Full Year %</span>
           </button>
         </div>
       </div>
@@ -405,30 +496,42 @@ export default function LeagueTelemetryDashboard({
             const isFirst = idx === 0;
 
             return (
-              <Link
-                key={row.name}
+              <SpotlightSurface
+                key={`podium-${idx}`}
                 href={`/runners/${encodeURIComponent(row.name)}`}
-                className={`group relative overflow-hidden rounded-2xl border p-4 transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] sm:p-5 ${
+                sheen
+                accentRgb={isFirst ? "212, 175, 55" : "255, 255, 255"}
+                className={`group block overflow-hidden rounded-2xl border p-4 transition-[border-color,transform] duration-200 hover:-translate-y-[1px] active:scale-[0.99] sm:p-5 ${
                   isFirst
-                    ? "border-[#d4af37]/30 bg-[#121210]/90 hover:border-[#d4af37]/50"
-                    : "border-white/[0.08] bg-[#0e1013]/85 hover:border-white/15"
+                    ? "border-[#d4af37]/30 hover:border-[#d4af37]/50"
+                    : "border-white/[0.08] hover:border-white/15"
                 }`}
               >
                 {isFirst && (
-                  <span
-                    aria-hidden="true"
-                    className="mm-leader-shimmer pointer-events-none absolute inset-0"
-                  />
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background:
+                          "radial-gradient(260px circle at 0% 0%, rgba(212,175,55,0.11), transparent 72%)",
+                      }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="mm-leader-shimmer pointer-events-none absolute inset-0"
+                    />
+                  </>
                 )}
 
-                <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="relative z-10 flex items-center justify-between gap-2 text-xs">
                   <span
                     className="font-mono font-semibold tabular-nums"
                     style={{ color: isFirst ? PREMIER_HEX : "#8a8f98" }}
                   >
                     0{idx + 1} · {idx === 0 ? "1st Place" : idx === 1 ? "2nd Place" : "3rd Place"}
                   </span>
-                  <span className="rounded-full border border-[#d4af37]/25 bg-[#d4af37]/10 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[#f0d57b]">
+                  <span className="rounded-full border border-[#d4af37]/25 bg-[#d4af37]/10 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[#f0d57b] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
                     {horizon === "FULL_YEAR"
                       ? `${yePrize?.sharePct ?? 0}% pool (₹${(
                           yePrize?.cashInr ?? 0
@@ -437,20 +540,20 @@ export default function LeagueTelemetryDashboard({
                   </span>
                 </div>
 
-                <div className="mt-2.5 flex items-baseline justify-between gap-3">
-                  <span className="truncate text-lg font-semibold tracking-tight text-white group-hover:text-[#f0d57b]">
+                <div className="relative z-10 mt-2.5 flex items-baseline justify-between gap-3">
+                  <span className="truncate text-lg font-semibold tracking-tight text-white transition-colors group-hover:text-[#f0d57b]">
                     {row.name}
                   </span>
 
                   <div className="shrink-0 text-right tabular-nums">
                     {horizon === "FULL_YEAR" ? (
                       <span className="text-xl font-semibold text-white">
-                        {pct.toFixed(1)}%
+                        <RollingNumber value={pct} decimals={1} suffix="%" />
                       </span>
                     ) : (
                       <>
                         <span className="text-xl font-semibold text-white">
-                          {Math.round(row.splitPoints)}
+                          <RollingNumber value={Math.round(row.splitPoints)} />
                         </span>
                         <span className="ml-1 text-xs text-[#8a8f98]">pts</span>
                       </>
@@ -458,7 +561,7 @@ export default function LeagueTelemetryDashboard({
                   </div>
                 </div>
 
-                <div className="mt-1.5 flex items-center justify-between text-xs tabular-nums text-[#8a8f98]">
+                <div className="relative z-10 mt-1.5 flex items-center justify-between text-xs tabular-nums text-[#8a8f98]">
                   <span>
                     {horizon === "FULL_YEAR"
                       ? `${fmtKm(ytd)} km logged`
@@ -466,7 +569,7 @@ export default function LeagueTelemetryDashboard({
                   </span>
                   <span>{pct.toFixed(0)}% year</span>
                 </div>
-              </Link>
+              </SpotlightSurface>
             );
           })}
         </section>
@@ -482,16 +585,27 @@ export default function LeagueTelemetryDashboard({
             const pct = full?.completion ?? row.annualCompletionPct;
             const isAuto = idx === 0;
             return (
-              <Link
-                key={row.name}
+              <SpotlightSurface
+                key={`chal-spot-${idx}`}
                 href={`/runners/${encodeURIComponent(row.name)}`}
-                className={`group flex items-center justify-between gap-4 rounded-2xl border p-4 transition-[border-color,transform] duration-150 active:scale-[0.99] sm:px-5 ${
+                sheen
+                accentRgb={isAuto ? "45, 212, 191" : "251, 191, 36"}
+                className={`group flex items-center justify-between gap-4 overflow-hidden rounded-2xl border p-4 transition-[border-color,transform] duration-200 hover:-translate-y-[1px] active:scale-[0.99] sm:px-5 ${
                   isAuto
-                    ? "border-[#2dd4bf]/30 bg-[#0d1414]/90 hover:border-[#2dd4bf]/50"
-                    : "border-white/[0.08] bg-[#0e1013]/85 hover:border-white/15"
+                    ? "border-[#2dd4bf]/30 hover:border-[#2dd4bf]/50"
+                    : "border-white/[0.08] hover:border-white/15"
                 }`}
               >
-                <div className="min-w-0">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background: isAuto
+                      ? "radial-gradient(260px circle at 0% 0%, rgba(45,212,191,0.11), transparent 72%)"
+                      : "radial-gradient(240px circle at 0% 0%, rgba(251,191,36,0.06), transparent 72%)",
+                  }}
+                />
+                <div className="relative z-10 min-w-0">
                   <div className="flex items-center gap-2 text-xs">
                     <span
                       className="font-mono font-semibold tabular-nums"
@@ -511,7 +625,7 @@ export default function LeagueTelemetryDashboard({
                         : `Week ${selectedSplitEval.split.playoffWeek} Playoff Seat`}
                     </span>
                   </div>
-                  <div className="mt-1 truncate text-base font-semibold tracking-tight text-white">
+                  <div className="mt-1 truncate text-base font-semibold tracking-tight text-white transition-transform duration-200 group-hover:translate-x-0.5">
                     {row.name}
                   </div>
                   <div className="mt-0.5 text-xs tabular-nums text-[#8a8f98]">
@@ -520,27 +634,35 @@ export default function LeagueTelemetryDashboard({
                   </div>
                 </div>
 
-                <div className="shrink-0 text-right tabular-nums">
+                <div className="relative z-10 shrink-0 text-right tabular-nums">
                   <div className="text-2xl font-semibold tracking-tight text-white">
-                    {Math.round(row.splitPoints)}
+                    <RollingNumber value={Math.round(row.splitPoints)} />
                   </div>
                   <div className="text-[11px] text-[#8a8f98]">Split pts</div>
                 </div>
-              </Link>
+              </SpotlightSurface>
             );
           })}
         </section>
       )}
 
       {/* ── 3. THE HERO STANDINGS TABLE ── */}
-      <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0d0e11]/92 shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-md">
+      <SpotlightSurface
+        as="section"
+        accentRgb={accentRgb}
+        radiusPx={340}
+        className="overflow-hidden rounded-2xl border border-white/[0.08]"
+      >
         {/* Table Masthead */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3.5 sm:px-6">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] bg-white/[0.012] px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: accentHex }}
+              className="h-2 w-2 rounded-full transition-[background-color,box-shadow] duration-500"
+              style={{
+                backgroundColor: accentHex,
+                boxShadow: `0 0 10px ${accentHex}88`,
+              }}
             />
             <h2 className="text-sm font-semibold tracking-tight text-white">
               {isPremier ? "Premier League" : "Challengers"}{" "}
@@ -563,7 +685,7 @@ export default function LeagueTelemetryDashboard({
         </div>
 
         {/* Mobile Cards (< md) */}
-        <div className="divide-y divide-white/[0.06] md:hidden">
+        <div className="relative z-10 divide-y divide-white/[0.06] md:hidden">
           {divisionRows.length === 0 ? (
             <div className="px-4 py-12 text-center text-xs text-[#8a8f98]">
               No runners seeded in this division yet.
@@ -665,12 +787,12 @@ export default function LeagueTelemetryDashboard({
                     <div className="shrink-0 text-right tabular-nums">
                       {horizon === "FULL_YEAR" ? (
                         <span className="text-base font-semibold text-white">
-                          {completion.toFixed(1)}%
+                          <RollingNumber value={completion} decimals={1} suffix="%" />
                         </span>
                       ) : (
                         <>
                           <span className="text-base font-semibold text-white">
-                            {Math.round(row.splitPoints)}
+                            <RollingNumber value={Math.round(row.splitPoints)} />
                           </span>
                           <span className="ml-1 text-[11px] text-[#8a8f98]">pts</span>
                         </>
@@ -762,10 +884,13 @@ export default function LeagueTelemetryDashboard({
         </div>
 
         {/* Desktop Standings Table (>= md) */}
-        <div className="hidden overflow-x-auto md:block">
+        <div
+          className="relative z-10 hidden overflow-x-auto md:block"
+          onMouseLeave={() => setHoveredRow(null)}
+        >
           <table className="w-full min-w-[900px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-white/[0.07] bg-white/[0.015] text-[11px] font-medium text-[#8a8f98]">
+              <tr className="border-b border-white/[0.07] bg-white/[0.018] text-[11px] font-medium text-[#8a8f98]">
                 <th className="w-12 py-3 pl-6 pr-2">Pos</th>
                 <th className="py-3 px-3">Runner</th>
                 <th
@@ -851,23 +976,23 @@ export default function LeagueTelemetryDashboard({
                     : hasSubCutlineAbove
                     ? "border-t border-t-[#2dd4bf]/35"
                     : idx > 0
-                    ? "border-t border-t-white/[0.05]"
+                    ? "border-t border-t-white/[0.055]"
                     : "";
 
                   const statusTag = isAutoDrop
                     ? {
                         label: "Relegation",
-                        cls: "border-rose-500/30 bg-rose-500/10 text-rose-300",
+                        cls: "border-rose-500/30 bg-rose-500/10 text-rose-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
                       }
                     : isAutoPromo
                     ? {
                         label: "Auto ↑",
-                        cls: "border-[#2dd4bf]/30 bg-[#2dd4bf]/10 text-[#5eead4]",
+                        cls: "border-[#2dd4bf]/30 bg-[#2dd4bf]/10 text-[#5eead4] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]",
                       }
                     : isPlayoffDef || isPlayoffChal
                     ? {
                         label: "Playoff",
-                        cls: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+                        cls: "border-amber-500/30 bg-amber-500/10 text-amber-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]",
                       }
                     : row.badgeEnteringSplit === "RELEGATED"
                     ? {
@@ -881,20 +1006,46 @@ export default function LeagueTelemetryDashboard({
                       }
                     : null;
 
+                  const isRowHovered = hoveredRow === row.name;
+                  const isDimmed = hoveredRow !== null && !isRowHovered;
+
                   return (
                     <motion.tr
                       key={row.name}
                       layout={reduceMotion ? false : "position"}
-                      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+                      transition={{
+                        duration: motionTokens.duration.fast,
+                        ease: motionTokens.easing.sharp,
+                      }}
+                      onMouseEnter={() => setHoveredRow(row.name)}
                       onClick={() => router.push(`/runners/${encodeURIComponent(row.name)}`)}
-                      className={`group cursor-pointer transition-colors duration-150 hover:bg-white/[0.035] ${borderClass}`}
+                      style={
+                        isRowHovered
+                          ? {
+                              backgroundImage: `linear-gradient(90deg, rgba(${accentRgb}, 0.08) 0%, rgba(255,255,255,0.025) 38%, transparent 100%)`,
+                            }
+                          : undefined
+                      }
+                      className={`group cursor-pointer transition-[background-color,opacity] duration-150 ${
+                        isDimmed ? "opacity-75" : "opacity-100"
+                      } ${borderClass}`}
                     >
                       {/* Pos */}
-                      <td className="py-3.5 pl-6 pr-2 font-mono text-xs font-semibold tabular-nums">
+                      <td className="relative py-3.5 pl-6 pr-2 font-mono text-xs font-semibold tabular-nums">
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute inset-y-1.5 left-0 w-[2px] rounded-r-full transition-[opacity,transform] duration-150 ${
+                            isRowHovered ? "scale-y-100 opacity-100" : "scale-y-50 opacity-0"
+                          }`}
+                          style={{
+                            backgroundColor: isAutoDrop ? "#fb7185" : accentHex,
+                            boxShadow: `0 0 10px ${isAutoDrop ? "#fb7185" : accentHex}`,
+                          }}
+                        />
                         <span
                           style={{
                             color:
-                              idx === 0
+                              idx === 0 || isRowHovered
                                 ? accentHex
                                 : isAutoDrop
                                 ? "#fb7185"
@@ -908,7 +1059,7 @@ export default function LeagueTelemetryDashboard({
                       {/* Runner */}
                       <td className="py-3.5 px-3 whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
-                          <span className="text-sm font-semibold tracking-tight text-white transition-colors group-hover:text-[#f7f8f8]">
+                          <span className="text-sm font-semibold tracking-tight text-white transition-transform duration-150 group-hover:translate-x-[2px]">
                             {row.name}
                           </span>
                           {statusTag && (
@@ -930,38 +1081,62 @@ export default function LeagueTelemetryDashboard({
                               : "text-[#d0d6e0]"
                           }
                         >
-                          {fmtDec1(row.currentWeekKm)}
+                          <RollingNumber value={row.currentWeekKm} decimals={1} />
                         </span>
                       </td>
 
                       {/* Split Floored KM */}
                       <td className="py-3.5 px-3 text-right text-sm tabular-nums text-[#8a8f98]">
-                        {row.regularSplitKm}
+                        <RollingNumber value={row.regularSplitKm} />
                       </td>
 
                       {/* Weekly Bonuses */}
                       <td className="py-3.5 px-3 text-right text-sm tabular-nums text-[#8a8f98]">
-                        {row.bonusWeeksHit > 0 ? `+${row.bonusWeeksHit * 10}` : "0"}
+                        {row.bonusWeeksHit > 0 ? (
+                          <RollingNumber value={row.bonusWeeksHit * 10} prefix="+" />
+                        ) : (
+                          "0"
+                        )}
                       </td>
 
                       {/* YTD / Target */}
                       <td className="py-3.5 px-3 text-right text-sm tabular-nums">
-                        <span className="font-medium text-white">{fmtKm(yearlyKm)}</span>
-                        <span className="text-xs text-[#62666d]">
-                          /{annualTarget > 0 ? fmtKm(annualTarget) : "—"}
-                        </span>
+                        <div>
+                          <span className="font-medium text-white">
+                            <RollingNumber value={Math.round(yearlyKm)} localeInr />
+                          </span>
+                          <span className="text-xs text-[#62666d]">
+                            /{annualTarget > 0 ? fmtKm(annualTarget) : "—"}
+                          </span>
+                        </div>
+                        {annualTarget > 0 && (
+                          <div
+                            aria-hidden="true"
+                            className="ml-auto mt-1 h-[1.5px] w-12 overflow-hidden rounded-full bg-white/[0.06]"
+                          >
+                            <div
+                              className="h-full rounded-full transition-[width] duration-500 ease-out"
+                              style={{
+                                width: `${Math.min(100, Math.max(0, completion))}%`,
+                                backgroundColor: completion >= 100 ? "#10b981" : accentHex,
+                              }}
+                            />
+                          </div>
+                        )}
                       </td>
 
                       {/* Year % */}
                       <td className="py-3.5 px-3 text-right text-sm tabular-nums text-[#d0d6e0]">
-                        {completion.toFixed(1)}%
+                        <RollingNumber value={completion} decimals={1} suffix="%" />
                       </td>
 
                       {/* Primary Score (Split Pts or Full Year %) */}
                       <td className="py-3.5 px-3 text-right text-[15px] font-semibold tabular-nums text-white">
-                        {horizon === "FULL_YEAR"
-                          ? `${completion.toFixed(1)}%`
-                          : Math.round(row.splitPoints)}
+                        {horizon === "FULL_YEAR" ? (
+                          <RollingNumber value={completion} decimals={1} suffix="%" />
+                        ) : (
+                          <RollingNumber value={Math.round(row.splitPoints)} />
+                        )}
                       </td>
 
                       {/* Sparkline */}
@@ -989,9 +1164,9 @@ export default function LeagueTelemetryDashboard({
                               const hitBonus = wk.km > 0 && wk.km >= row.bonusThresholdKm;
                               const active = wk.km > 0;
                               const circleCls = hitBonus
-                                ? "bg-emerald-500/90 text-neutral-950"
+                                ? "bg-emerald-500/90 text-neutral-950 shadow-[0_0_8px_rgba(16,185,129,0.28),inset_0_1px_0_rgba(255,255,255,0.35)]"
                                 : active
-                                ? "bg-white/[0.12] text-[#d0d6e0]"
+                                ? "bg-white/[0.11] text-[#d0d6e0] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
                                 : "bg-rose-500/20 text-rose-300 border border-rose-500/35";
 
                               return (
@@ -1004,7 +1179,7 @@ export default function LeagueTelemetryDashboard({
                                       ? ""
                                       : " (0 km week)"
                                   }`}
-                                  className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[9.5px] font-semibold tabular-nums ${circleCls}`}
+                                  className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[9.5px] font-semibold tabular-nums transition-transform duration-150 hover:scale-110 ${circleCls}`}
                                 >
                                   {active ? Math.round(wk.km) : "0"}
                                 </span>
@@ -1057,10 +1232,11 @@ export default function LeagueTelemetryDashboard({
         </div>
 
         {/* Table Legend Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] px-5 py-3 text-[11px] text-[#8a8f98] sm:px-6">
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.07] bg-black/20 px-5 py-3 text-[11px] text-[#8a8f98] sm:px-6">
           <div className="flex flex-wrap items-center gap-4">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" /> Target hit (+
+              <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]" />{" "}
+              Target hit (+
               {WEEKLY_BONUS_POINTS} pts)
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -1078,11 +1254,16 @@ export default function LeagueTelemetryDashboard({
               : "#1 Auto-Promotes · #2 Playoff Shootout"}
           </span>
         </div>
-      </section>
+      </SpotlightSurface>
 
       {/* ── 4. QUIET SPLIT CONTEXT & TIMELINE STRIP ── */}
-      <section className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0d0e11]/88 backdrop-blur-md">
-        <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.06] sm:grid-cols-4 sm:divide-y-0">
+      <SpotlightSurface
+        as="section"
+        accentRgb={accentRgb}
+        radiusPx={280}
+        className="overflow-hidden rounded-2xl border border-white/[0.08]"
+      >
+        <div className="relative z-10 grid grid-cols-2 divide-x divide-y divide-white/[0.06] sm:grid-cols-4 sm:divide-y-0">
           <div className="p-4 sm:px-5">
             <div className="text-xs text-[#8a8f98]">
               {isPremier ? "Premier leader" : "Challengers leader"}
@@ -1135,11 +1316,13 @@ export default function LeagueTelemetryDashboard({
           <button
             type="button"
             onClick={onOpenPotModal}
-            className="cursor-pointer p-4 text-left transition-colors hover:bg-white/[0.03] sm:px-5"
+            className="group cursor-pointer p-4 text-left transition-colors hover:bg-white/[0.035] sm:px-5"
           >
-            <div className="text-xs text-[#8a8f98]">Club distance &amp; pot ↗</div>
+            <div className="text-xs text-[#8a8f98] transition-colors group-hover:text-[#d0d6e0]">
+              Club distance &amp; pot ↗
+            </div>
             <div className="mt-1 text-base font-semibold tabular-nums text-white">
-              {Math.round(globalStats.totalKm).toLocaleString("en-IN")} km
+              <RollingNumber value={Math.round(globalStats.totalKm)} localeInr /> km
             </div>
             <div className="mt-0.5 text-xs tabular-nums text-[#62666d]">
               ₹{globalStats.totalPot.toLocaleString("en-IN")} active pool
@@ -1148,7 +1331,7 @@ export default function LeagueTelemetryDashboard({
         </div>
 
         {/* Slim Split Progress Footer */}
-        <div className="border-t border-white/[0.06] px-4 py-3 sm:px-6">
+        <div className="relative z-10 border-t border-white/[0.06] bg-black/20 px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8a8f98]">
             <span>
               {horizon === "FULL_YEAR"
@@ -1165,17 +1348,18 @@ export default function LeagueTelemetryDashboard({
             </span>
           </div>
 
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="relative mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
             <div
-              className="h-full rounded-full transition-[width,background-color] duration-500 ease-out"
+              className="relative h-full rounded-full transition-[width,background-color] duration-500 ease-out"
               style={{
                 width: `${splitProgressPct}%`,
                 backgroundColor: accentHex,
+                boxShadow: `0 0 12px ${accentHex}66`,
               }}
             />
           </div>
         </div>
-      </section>
+      </SpotlightSurface>
 
       <style>{`
         @keyframes mmLeaderShimmer {

@@ -114,7 +114,7 @@ export default function SyndicateNav({
         onClick={() => setOpen(true)}
         aria-label="Open navigation menu"
         aria-expanded={open}
-        className={`inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 hover:bg-white/[0.08] active:scale-[0.96] ${
+        className={`mm-machined-btn inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.1] text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 active:scale-[0.96] ${
           compact ? "px-3 py-2" : "px-3.5 py-2"
         }`}
       >

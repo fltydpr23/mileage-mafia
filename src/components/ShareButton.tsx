@@ -50,7 +50,7 @@ export default function ShareButton({
     <button
       type="button"
       onClick={handleShare}
-      className={`inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-[10px] font-black uppercase tracking-[0.16em] text-neutral-300 hover:text-white active:scale-95 transition-all cursor-pointer shrink-0 ${className}`}
+      className={`mm-machined-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/10 hover:border-white/25 text-[10px] font-black uppercase tracking-[0.16em] text-neutral-200 hover:text-white active:scale-95 transition-all cursor-pointer shrink-0 ${className}`}
       aria-label={`Share ${title}`}
     >
       <span>{copied ? "Copied ✓" : label}</span>

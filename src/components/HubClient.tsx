@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
+import React, { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import SyndicateNav from "@/components/SyndicateNav";
 import LeaderboardBackdrop from "@/components/LeaderboardBackdrop";
+import { RollingNumber } from "@/components/KineticPrimitives";
+import { springs } from "@/lib/motion-tokens";
 import PotBreakdownModal from "@/components/PotBreakdownModal";
 import NowPlaying from "@/components/NowPlaying";
 import WelcomeTourModal from "@/components/WelcomeTourModal";
@@ -18,33 +20,6 @@ interface HubClientProps {
   runners: EnrichedRunner[];
   simulation: SeasonSimulationResult;
   globalStats: LeaderboardGlobalStats;
-}
-
-function CountUpInr({ value }: { value: number }) {
-  const reduceMotion = useReducedMotion();
-  const [display, setDisplay] = useState(reduceMotion ? value : 0);
-  const animatedOnce = useRef(false);
-
-  useEffect(() => {
-    if (reduceMotion || animatedOnce.current) {
-      setDisplay(value);
-      return;
-    }
-    animatedOnce.current = true;
-    const duration = 750;
-    const start = performance.now();
-    let raf = 0;
-    const step = (now: number) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setDisplay(Math.round(value * eased));
-      if (t < 1) raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [value, reduceMotion]);
-
-  return <>₹{display.toLocaleString("en-IN")}</>;
 }
 
 export default function HubClient({
@@ -135,6 +110,7 @@ export default function HubClient({
       .map((row, idx) => ({ ...row, position: idx + 1 }));
   }, [activeDivision, horizon, selectedSplitEval, simulation, globalStats.currentWeek, runnerMap]);
 
+  const reduceMotion = useReducedMotion();
   const isPremier = activeDivision === "LEAGUE_1";
   const accentHex = isPremier ? "#d4af37" : "#2dd4bf";
   const activeDeadline = selectedSplitEval.split.auditDateLabel.replace(", 2027", "");
@@ -144,38 +120,52 @@ export default function HubClient({
       : `Split 0${selectedSplitEval.split.id} (${selectedSplitEval.split.months})`;
 
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-[#08090a] text-[#f7f8f8] selection:bg-white/15">
+    <main className="relative min-h-screen overflow-x-hidden bg-[#07080a] text-[#f7f8f8] selection:bg-white/15">
       <LeaderboardBackdrop activeDivision={activeDivision} />
 
       {/* ── STICKY COMPACT BAR ON SCROLL ── */}
       <div
-        className={`fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-[#0a0b0e]/88 backdrop-blur-xl transition-[transform,opacity] duration-200 ${
+        className={`fixed inset-x-0 top-0 z-50 border-b border-white/[0.08] bg-[#080a0d]/82 shadow-[0_12px_36px_rgba(0,0,0,0.65),inset_0_-1px_0_rgba(255,255,255,0.04)] backdrop-blur-2xl transition-[transform,opacity] duration-200 ${
           showStickyBar
             ? "translate-y-0 opacity-100"
             : "pointer-events-none -translate-y-full opacity-0"
         }`}
       >
         <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-4 py-2.5 sm:px-8">
-          <div className="inline-flex rounded-xl border border-white/[0.08] bg-white/[0.03] p-0.5">
+          <div className="mm-obsidian-rail inline-flex rounded-xl border border-white/[0.08] p-0.5">
             <button
               type="button"
               onClick={() => handleDivisionChange("LEAGUE_1")}
-              className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
-                isPremier ? "bg-white/[0.11] text-white" : "text-[#8a8f98] hover:text-white"
+              className={`relative inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                isPremier ? "text-white" : "text-[#8a8f98] hover:text-white"
               }`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#d4af37]" />
-              <span>Premier</span>
+              {isPremier && (
+                <motion.span
+                  layoutId="mm-sticky-division-pill"
+                  transition={reduceMotion ? { duration: 0 } : springs.pill}
+                  className="mm-machined-pill pointer-events-none absolute inset-0 rounded-lg"
+                />
+              )}
+              <span className="relative z-10 h-1.5 w-1.5 rounded-full bg-[#d4af37]" />
+              <span className="relative z-10">Premier</span>
             </button>
             <button
               type="button"
               onClick={() => handleDivisionChange("SUB_LEAGUE")}
-              className={`inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
-                !isPremier ? "bg-white/[0.11] text-white" : "text-[#8a8f98] hover:text-white"
+              className={`relative inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                !isPremier ? "text-white" : "text-[#8a8f98] hover:text-white"
               }`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-[#2dd4bf]" />
-              <span>Challengers</span>
+              {!isPremier && (
+                <motion.span
+                  layoutId="mm-sticky-division-pill"
+                  transition={reduceMotion ? { duration: 0 } : springs.pill}
+                  className="mm-machined-pill pointer-events-none absolute inset-0 rounded-lg"
+                />
+              )}
+              <span className="relative z-10 h-1.5 w-1.5 rounded-full bg-[#2dd4bf]" />
+              <span className="relative z-10">Challengers</span>
             </button>
           </div>
 
@@ -184,7 +174,7 @@ export default function HubClient({
               type="button"
               onClick={() => setShowShareModal(true)}
               aria-label="Share standings card"
-              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-[#d0d6e0] transition-[background-color,transform] duration-150 hover:bg-white/[0.08] hover:text-white active:scale-[0.96]"
+              className="mm-machined-btn inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-white/[0.1] px-3 py-1.5 text-xs font-medium text-[#d0d6e0] transition-[background-color,border-color,transform,color] duration-150 hover:border-white/20 hover:text-white active:scale-[0.96]"
             >
               <svg
                 width="14"
@@ -218,15 +208,25 @@ export default function HubClient({
       {/* ── MAIN PAGE CONTAINER ── */}
       <div className="relative z-10 mx-auto max-w-[1280px] px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 sm:px-8 sm:pb-24 sm:pt-9">
         {/* ── CLEAN BROADCAST HEADER (Logo / Meta + Prize Pool + Share + Menu) ── */}
-        <header className="flex flex-col gap-5 border-b border-white/[0.08] pb-6 md:flex-row md:items-end md:justify-between">
+        <header className="relative flex flex-col gap-5 border-b border-white/[0.08] pb-6 md:flex-row md:items-end md:justify-between">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-px transition-colors duration-700"
+            style={{
+              background: `linear-gradient(90deg, ${accentHex}55 0%, rgba(255,255,255,0.08) 38%, transparent 100%)`,
+            }}
+          />
           <div className="min-w-0">
             <div className="flex items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#8a8f98]">
                 <span className="inline-flex items-center gap-1.5 font-medium text-[#d0d6e0]">
                   <span
                     aria-hidden="true"
-                    className="h-2 w-2 rounded-full transition-colors duration-500"
-                    style={{ backgroundColor: accentHex }}
+                    className="h-2 w-2 rounded-full transition-[background-color,box-shadow] duration-500"
+                    style={{
+                      backgroundColor: accentHex,
+                      boxShadow: `0 0 10px ${accentHex}88`,
+                    }}
                   />
                   Season 03
                 </span>
@@ -247,7 +247,7 @@ export default function HubClient({
                   type="button"
                   onClick={() => setShowShareModal(true)}
                   aria-label="Share standings card"
-                  className="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-2 text-xs font-medium text-[#f7f8f8] transition-[background-color,transform] duration-150 hover:bg-white/[0.08] active:scale-[0.96]"
+                  className="mm-machined-btn inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-xl border border-white/[0.1] px-3 py-2 text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 active:scale-[0.96]"
                 >
                   <svg
                     width="15"
@@ -274,7 +274,7 @@ export default function HubClient({
               </div>
             </div>
 
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-5xl">
+            <h1 className="mt-2 bg-gradient-to-b from-white via-white to-white/80 bg-clip-text text-3xl font-semibold tracking-tight text-transparent sm:text-5xl">
               Mileage Mafia
             </h1>
           </div>
@@ -285,15 +285,21 @@ export default function HubClient({
               type="button"
               onClick={() => setShowPotModal(true)}
               title="Open prize pool & fine ledger breakdown"
-              className="group cursor-pointer text-left transition-transform duration-150 active:scale-[0.98] md:text-right"
+              className="group -mx-2.5 cursor-pointer rounded-xl px-2.5 py-1 text-left transition-[background-color,transform] duration-150 hover:bg-white/[0.035] active:scale-[0.98] md:text-right"
             >
-              <div className="text-[11px] font-medium text-[#8a8f98] group-hover:text-[#d0d6e0]">
+              <div className="text-[11px] font-medium text-[#8a8f98] transition-colors group-hover:text-[#d0d6e0]">
                 Club Prize Pool ↗
               </div>
               <div className="text-2xl font-semibold tracking-tight tabular-nums text-white sm:text-3xl">
-                <CountUpInr value={globalStats.totalPot} />
+                <RollingNumber
+                  value={globalStats.totalPot}
+                  prefix="₹"
+                  localeInr
+                  durationMs={680}
+                  animateOnMount
+                />
               </div>
-              <div className="text-[11px] tabular-nums text-[#62666d]">
+              <div className="text-[11px] tabular-nums text-[#62666d] transition-colors group-hover:text-[#8a8f98]">
                 ₹{globalStats.oathPot.toLocaleString("en-IN")} base + ₹
                 {globalStats.penaltyFund.toLocaleString("en-IN")} fine pool
               </div>
@@ -303,7 +309,7 @@ export default function HubClient({
               <button
                 type="button"
                 onClick={() => setShowShareModal(true)}
-                className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 hover:bg-white/[0.08] active:scale-[0.96]"
+                className="mm-machined-btn inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl border border-white/[0.1] px-3.5 py-2 text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 active:scale-[0.96]"
               >
                 <svg
                   width="14"
