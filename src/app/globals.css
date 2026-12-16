@@ -318,16 +318,43 @@ html, body { height: 100%;
   background-color: rgba(0, 0, 0, 0.30);
 }
 
-/* Obsidian glass architectural sheet */
+/* Plane 1: Standalone Hero Chronograph Housing */
+.reg-chrono {
+  position: relative;
+  border-radius: 1.25rem; /* 20px outer -> p-3 (12px) or p-3.5 -> 12px inner well */
+  overflow: hidden;
+  background:
+    radial-gradient(520px circle at 50% 0%, rgba(34, 211, 238, 0.11), transparent 72%),
+    linear-gradient(180deg, rgba(16, 20, 26, 0.90) 0%, rgba(9, 11, 15, 0.92) 100%);
+  backdrop-filter: blur(24px) saturate(120%);
+  -webkit-backdrop-filter: blur(24px) saturate(120%);
+  box-shadow:
+    inset 0 1px 0 rgba(165, 243, 252, 0.32),
+    0 0 0 1px rgba(165, 243, 252, 0.20),
+    0 22px 54px -14px rgba(0, 0, 0, 0.82);
+}
+
+.reg-chrono-well {
+  border-radius: 0.75rem; /* 12px concentric inside 20px outer w/ 12px-14px inset */
+  background: rgba(4, 6, 9, 0.78);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Plane 2: Elevated Foreground Stage Sheet */
 .reg-frame {
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 1.25rem;
+  border-radius: 1.375rem; /* 22px */
   overflow: hidden;
-  background: var(--reg-panel);
-  backdrop-filter: blur(24px) saturate(110%);
-  -webkit-backdrop-filter: blur(24px) saturate(110%);
-  box-shadow: 0 32px 96px rgba(0, 0, 0, 0.72);
+  background: linear-gradient(180deg, rgba(17, 18, 23, 0.92) 0%, rgba(10, 11, 14, 0.94) 100%);
+  backdrop-filter: blur(28px) saturate(115%);
+  -webkit-backdrop-filter: blur(28px) saturate(115%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 1px rgba(255, 255, 255, 0.10),
+    0 36px 96px -12px rgba(0, 0, 0, 0.84);
 }
 
 .reg-row-grid {
@@ -394,29 +421,30 @@ html, body { height: 100%;
   font-variant-numeric: tabular-nums;
 }
 
-/* Buttons: Runner's Dossier pill geometry */
+/* Buttons: Clear primary vs secondary elevation & scale hierarchy */
 .reg-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 46px;
-  padding: 0 26px;
+  padding: 0 24px;
   border-radius: 9999px;
   border: 1px solid var(--reg-field);
-  background: transparent;
+  background: rgba(255, 255, 255, 0.03);
   color: var(--reg-fg);
   font-family: var(--font-reg-sans), system-ui, sans-serif;
   font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.16em;
+  font-weight: 800;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   cursor: pointer;
-  transition-property: scale, background-color, color, border-color, opacity;
-  transition-duration: 140ms;
+  transition-property: scale, background-color, color, border-color, box-shadow, opacity;
+  transition-duration: 150ms;
   transition-timing-function: var(--reg-ease);
 }
 .reg-btn:hover:not(:disabled) { background: var(--reg-fg); color: var(--reg-bg); }
-.reg-btn:active:not(:disabled) { scale: 0.97; }
+.reg-btn:active:not(:disabled) { scale: 0.96; }
 .reg-btn:focus-visible,
 .reg-key:focus-visible,
 .reg-chip:focus-visible {
@@ -425,48 +453,68 @@ html, body { height: 100%;
 }
 
 .reg-btn-primary {
-  background: var(--reg-cta);
-  border-color: var(--reg-cta);
-  color: var(--reg-cta-ink);
+  min-height: 54px;
+  padding-inline: 34px 31px;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  background: linear-gradient(180deg, #ffffff 0%, #e7eaef 100%);
+  border-color: transparent;
+  color: #090a0d;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 12px 30px -6px rgba(255, 255, 255, 0.24),
+    0 4px 12px rgba(0, 0, 0, 0.5);
 }
 .reg-btn-primary:hover:not(:disabled) {
   background: #ffffff;
-  border-color: #ffffff;
+  border-color: transparent;
   color: #000000;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 0 0 1px #ffffff,
+    0 16px 36px -6px rgba(165, 243, 252, 0.34),
+    0 6px 16px rgba(0, 0, 0, 0.55);
 }
 
 .reg-btn-ghost {
-  border-color: var(--reg-field);
+  min-height: 46px;
+  padding: 0 22px;
+  border-color: rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.025);
   color: var(--reg-muted);
 }
 .reg-btn-ghost:hover:not(:disabled) {
-  background: var(--reg-elevated);
-  border-color: var(--reg-fg);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.24);
   color: var(--reg-fg);
 }
 
 .reg-btn:disabled {
-  background: rgba(24, 24, 24, 0.7);
-  border-color: var(--reg-line);
-  color: var(--reg-subtle);
+  background: rgba(22, 23, 28, 0.72);
+  border-color: rgba(255, 255, 255, 0.06);
+  color: #5c606a;
+  box-shadow: none;
   cursor: not-allowed;
 }
 
-/* Fields */
+/* Fields: Recessed physical wells with crisp focus lift */
 .reg-input {
   width: 100%;
-  min-height: 52px;
+  min-height: 54px;
   padding: 0 16px;
-  background: var(--reg-surface);
-  border: 1px solid var(--reg-field);
-  border-radius: 0.75rem;
+  background: rgba(5, 6, 9, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 0.875rem;
   color: var(--reg-fg);
   font-family: var(--font-reg-sans), system-ui, sans-serif;
   font-size: 16px; /* 16px stops iOS input zoom */
   font-weight: 500;
   letter-spacing: 0.01em;
-  transition-property: border-color, background-color;
-  transition-duration: 140ms;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+  transition-property: border-color, background-color, box-shadow;
+  transition-duration: 150ms;
 }
 .reg-input.reg-num {
   font-family: var(--font-reg-mono), ui-monospace, monospace;
@@ -474,8 +522,11 @@ html, body { height: 100%;
 .reg-input:focus,
 .reg-input:focus-visible {
   outline: none;
-  border-color: var(--reg-fg);
-  background: var(--reg-elevated);
+  border-color: rgba(165, 243, 252, 0.65);
+  background: rgba(12, 16, 22, 0.88);
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.4),
+    0 0 0 3px rgba(34, 211, 238, 0.14);
 }
 .reg-input::placeholder {
   color: #67655f;
@@ -503,26 +554,29 @@ html, body { height: 100%;
 }
 .reg-numeral:focus { outline: none; border-bottom-color: var(--reg-signal); }
 
-/* Stepper keys: Dossier obsidian tiles */
+/* Stepper keys: Elevated hardware paddles */
 .reg-key {
   flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: 0.75rem;
+  width: 60px;
+  height: 60px;
+  border-radius: 0.875rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
-  background: var(--reg-surface);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 100%);
   color: var(--reg-fg);
-  border: 1px solid var(--reg-field);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 6px 16px rgba(0, 0, 0, 0.45);
   font-family: var(--font-reg-sans), system-ui, sans-serif;
   font-weight: 900;
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
-  transition-property: scale, background-color, border-color;
+  transition-property: scale, background-color, border-color, box-shadow;
   transition-duration: 120ms;
   transition-timing-function: var(--reg-ease);
 }
@@ -532,12 +586,13 @@ html, body { height: 100%;
 .reg-key:disabled { opacity: 0.35; cursor: not-allowed; }
 
 .reg-chip {
-  min-height: 38px;
-  padding: 0 16px;
+  min-height: 40px;
+  padding: 0 18px;
   border-radius: 9999px;
-  background: var(--reg-surface);
+  background: rgba(255, 255, 255, 0.035);
   color: var(--reg-muted);
-  border: 1px solid var(--reg-line);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   font-family: var(--font-reg-sans), system-ui, sans-serif;
   font-size: 11px;
   font-weight: 800;
@@ -545,17 +600,18 @@ html, body { height: 100%;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition-property: scale, background-color, color, border-color;
-  transition-duration: 120ms;
+  transition-property: scale, background-color, color, border-color, box-shadow;
+  transition-duration: 130ms;
   transition-timing-function: var(--reg-ease);
 }
-.reg-chip:hover { color: var(--reg-fg); border-color: var(--reg-field); }
+.reg-chip:hover { color: var(--reg-fg); border-color: rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.07); }
 .reg-chip:active { scale: 0.96; }
 .reg-chip[aria-pressed="true"] {
   background: var(--reg-fg);
   color: var(--reg-bg);
   border-color: var(--reg-fg);
-  font-weight: 700;
+  box-shadow: 0 6px 20px -4px rgba(255, 255, 255, 0.28);
+  font-weight: 800;
 }
 
 /* Centered stage across viewports. The rules list and QR ledger stay left-aligned for readability. */

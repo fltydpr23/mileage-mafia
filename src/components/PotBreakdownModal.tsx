@@ -32,10 +32,10 @@ export default function PotBreakdownModal({
   if (!mounted) return null;
 
   const zeroKmFines = globalStats.zeroKmFinesTotal ?? 0;
-  const briberyPenalties = 1000;
+  const penaltyVault = globalStats.penaltyFund ?? 0;
   const oathPot = globalStats.oathPot ?? 0;
   const bountiesCredited = globalStats.bountiesEarnedTotal ?? 0;
-  const totalPot = globalStats.totalPot ?? oathPot + zeroKmFines + briberyPenalties;
+  const totalPot = globalStats.totalPot ?? oathPot + penaltyVault;
   const runnerCount = globalStats.totalRunners ?? Math.round(oathPot / 1000);
 
   return createPortal(
@@ -124,10 +124,10 @@ export default function PotBreakdownModal({
               <div className="flex items-center justify-between p-3.5 rounded-xl bg-black/40 border border-white/5">
                 <div>
                   <div className="text-xs font-black uppercase tracking-wider text-white">
-                    Streak Bounties
+                    Split Prizes &amp; Streaks
                   </div>
                   <div className="text-[10px] font-mono text-neutral-500 mt-0.5">
-                    Auto-credited from Penalty Pool
+                    Funded from up to 70% of split fines
                   </div>
                 </div>
                 <div className="text-sm font-black tabular-nums text-cyan-200">
@@ -138,14 +138,14 @@ export default function PotBreakdownModal({
               <div className="flex items-center justify-between p-3.5 rounded-xl bg-black/40 border border-white/5">
                 <div>
                   <div className="text-xs font-black uppercase tracking-wider text-white">
-                    Disorderly Conduct
+                    Year-End Vault (30%+ Reserve)
                   </div>
                   <div className="text-[10px] font-mono text-neutral-500 mt-0.5">
-                    Enforced syndicate penalties
+                    50% / 30% / 20% Dec 31 Premier Podium
                   </div>
                 </div>
                 <div className="text-sm font-black tabular-nums text-amber-200">
-                  ₹{briberyPenalties.toLocaleString("en-IN")}
+                  ₹{penaltyVault.toLocaleString("en-IN")}
                 </div>
               </div>
             </div>

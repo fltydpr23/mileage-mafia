@@ -30,7 +30,7 @@ export const CHALLENGES_2027: readonly ChallengeDefinition[] = [
     id: "double_tap",
     title: "Double Tap",
     subtitle: "2-Week Target Streak",
-    criteria: "Hit your weekly target (22 km/wk floor in Premier League) 2 weeks in a row within a split.",
+    criteria: "Hit your weekly target 2 weeks in a row within a split.",
     category: "STREAK",
     cashInr: 0,
     splitPoints: 0,
@@ -41,33 +41,44 @@ export const CHALLENGES_2027: readonly ChallengeDefinition[] = [
     id: "monthly_grinder",
     title: "Monthly Grinder",
     subtitle: "4-Week Target Streak",
-    criteria: "Hit your weekly target 4 consecutive weeks within a split.",
+    criteria: "Hit your weekly target 4 consecutive weeks within a split (highest streak tier pays per split).",
     category: "STREAK",
     cashInr: 150,
     splitPoints: 0,
-    cadenceLabel: "1× per split",
+    cadenceLabel: "Highest streak/split",
     badgeLabel: "4-Wk Machine",
+  },
+  {
+    id: "six_week_stride",
+    title: "Six-Week Stride",
+    subtitle: "6-Week Target Streak",
+    criteria: "Hit your weekly target 6 consecutive weeks within a split (highest streak tier pays per split).",
+    category: "STREAK",
+    cashInr: 200,
+    splitPoints: 0,
+    cadenceLabel: "Highest streak/split",
+    badgeLabel: "6-Wk Stride",
   },
   {
     id: "iron_eight",
     title: "Iron Eight",
-    subtitle: "8-Week Active Streak",
-    criteria: "Log >0 km every single week for 8 consecutive weeks inside a split (resets each split).",
+    subtitle: "8-Week Target Streak",
+    criteria: "Hit your weekly target 8 consecutive weeks within a split (highest streak tier pays per split).",
     category: "STREAK",
     cashInr: 300,
     splitPoints: 0,
-    cadenceLabel: "1× per split",
+    cadenceLabel: "Highest streak/split",
     badgeLabel: "Iron Eight",
   },
   {
     id: "centurion_split",
     title: "Centurion Split",
     subtitle: "12+ Target Weeks in a Split",
-    criteria: "Hit your weekly target in at least 12 regular weeks of the split.",
+    criteria: "Hit your weekly target in at least 12 regular weeks of the split (highest streak tier pays per split).",
     category: "STREAK",
-    cashInr: 350,
+    cashInr: 400,
     splitPoints: 0,
-    cadenceLabel: "1× per split",
+    cadenceLabel: "Highest streak/split",
     badgeLabel: "Split Titan",
   },
   {
@@ -97,11 +108,11 @@ export const CHALLENGES_2027: readonly ChallengeDefinition[] = [
     id: "giant_killer",
     title: "Giant Killer",
     subtitle: "Playoff Shootout Upset",
-    criteria: "Win that split's Playoff Week shootout as the #2 Challengers underdog.",
+    criteria: "Win that split's Playoff Week shootout as the #2 Challengers seed (earns promotion + ₹250 Challengers #2 Playoff Win bonus).",
     category: "CALENDAR",
-    cashInr: 250,
+    cashInr: 0,
     splitPoints: 0,
-    cadenceLabel: "Per upset",
+    cadenceLabel: "Playoff badge",
     badgeLabel: "Giant Killer",
   },
   {
@@ -137,6 +148,17 @@ export const CHALLENGES_2027: readonly ChallengeDefinition[] = [
     cadenceLabel: "Season-long",
     badgeLabel: "1.5K First",
   },
+  {
+    id: "unbroken_52",
+    title: "Unbroken 52",
+    subtitle: "No Zero Weeks All Year",
+    criteria: "Log anything more than 0 km every single week for all 52 weeks of the year — zero empty weeks.",
+    category: "MILESTONE",
+    cashInr: 0,
+    splitPoints: 0,
+    cadenceLabel: "Ultra-rare · 52/52 wks",
+    badgeLabel: "Unbroken 52",
+  },
 ] as const;
 
 export const SPLIT_CHALLENGES = CHALLENGES_2027.filter(
@@ -153,6 +175,7 @@ export type UnlockedChallenge = {
   cashInr: number;
   splitPoints: number;
   splitId: 1 | 2 | 3 | null;
+  weekAchieved?: number | null;
   detail: string;
 };
 
@@ -162,6 +185,7 @@ export type RunnerChallengeSummary = {
   tier: LeagueTier;
   currentTargetStreak: number;
   bestTargetStreak: number;
+  targetWeeksHit: number;
   currentActiveStreak: number;
   bestActiveStreak: number;
   unlocked: UnlockedChallenge[];
@@ -201,7 +225,15 @@ export type ClubChallengesEvaluation = {
   byRunnerId: Record<string, RunnerChallengeSummary>;
   /** Active split runner list */
   summaries: RunnerChallengeSummary[];
-  milestoneWinners: Record<string, { name: string; km: number; cashInr: number } | null>;
+  milestoneWinners: Record<
+    string,
+    { runnerId: string; name: string; km: number; weekCrossed: number; cashInr: number } | null
+  >;
+  unbroken52Winners: Array<{ runnerId: string; name: string; yearlyKm: number }>;
+  unbrokenProgressByRunnerId: Record<
+    string,
+    { activeWeeksLogged: number; elapsedWeeks: number; isStillUnbroken: boolean }
+  >;
   totalBountiesEarnedInr: number;
   totalSeasonMilestonesInr: number;
 };
@@ -238,18 +270,21 @@ function evaluateSingleSplitChallenges(
     const unlocked: UnlockedChallenge[] = [];
     let currentTargetStreak = 0;
     let bestTargetStreak = 0;
+    let targetWeeksHit = 0;
     let currentActiveStreak = 0;
     let bestActiveStreak = 0;
     let splitBonusPoints = 0;
 
     if (splitStarted && r.hasWeeklyLogs) {
+      let sixWeekClaimed = false;
       let ironEightClaimed = false;
       let doubleTapClaimed = false;
       let monthlyClaimed = false;
       let centurionClaimed = false;
       let splitHits = 0;
+      let twelfthHitWeek: number | null = null;
 
-      // Active streak inside this split (Weeks regularStartWeek .. splitEndWeek)
+      // Track >0 km active weeks count for telemetry (not used to unlock target streaks)
       for (let w = sp.regularStartWeek; w <= splitEndWeek; w++) {
         const km = Math.max(0, r.weeklyKms[w - 1] ?? 0);
         if (km > 0) {
@@ -257,30 +292,21 @@ function evaluateSingleSplitChallenges(
           if (currentActiveStreak > bestActiveStreak) {
             bestActiveStreak = currentActiveStreak;
           }
-          if (currentActiveStreak >= 8 && !ironEightClaimed) {
-            ironEightClaimed = true;
-            unlocked.push({
-              challengeId: "iron_eight",
-              title: "Iron Eight",
-              badgeLabel: "Iron Eight",
-              cashInr: 300,
-              splitPoints: 0,
-              splitId: sp.id,
-              detail: `8 straight active weeks in Split 0${sp.id} (Wk ${w})`,
-            });
-          }
         } else {
           currentActiveStreak = 0;
         }
       }
 
-      // Target streaks inside regular weeks of this split
+      // Weekly-target streaks inside regular weeks of this split (2, 4, 6, 8 consecutive target hits)
       for (let w = sp.regularStartWeek; w <= regularEnd; w++) {
         const km = Math.max(0, r.weeklyKms[w - 1] ?? 0);
         const hit = bar > 0 && km > 0 && round1(km) >= bar;
 
         if (hit) {
           splitHits += 1;
+          if (splitHits === 12 && twelfthHitWeek === null) {
+            twelfthHitWeek = w;
+          }
           currentTargetStreak += 1;
           if (currentTargetStreak > bestTargetStreak) {
             bestTargetStreak = currentTargetStreak;
@@ -295,7 +321,8 @@ function evaluateSingleSplitChallenges(
               cashInr: 0,
               splitPoints: 0,
               splitId: sp.id,
-              detail: `Split 0${sp.id} · Wk ${w}`,
+              weekAchieved: w,
+              detail: `2 target weeks in a row · Split 0${sp.id} (Wk ${w})`,
             });
           }
 
@@ -308,13 +335,43 @@ function evaluateSingleSplitChallenges(
               cashInr: 150,
               splitPoints: 0,
               splitId: sp.id,
-              detail: `Split 0${sp.id} · Wk ${w}`,
+              weekAchieved: w,
+              detail: `4 target weeks in a row · Split 0${sp.id} (Wk ${w})`,
+            });
+          }
+
+          if (currentTargetStreak >= 6 && !sixWeekClaimed) {
+            sixWeekClaimed = true;
+            unlocked.push({
+              challengeId: "six_week_stride",
+              title: "Six-Week Stride",
+              badgeLabel: "6-Wk Stride",
+              cashInr: 200,
+              splitPoints: 0,
+              splitId: sp.id,
+              weekAchieved: w,
+              detail: `6 target weeks in a row · Split 0${sp.id} (Wk ${w})`,
+            });
+          }
+
+          if (currentTargetStreak >= 8 && !ironEightClaimed) {
+            ironEightClaimed = true;
+            unlocked.push({
+              challengeId: "iron_eight",
+              title: "Iron Eight",
+              badgeLabel: "Iron Eight",
+              cashInr: 300,
+              splitPoints: 0,
+              splitId: sp.id,
+              weekAchieved: w,
+              detail: `8 target weeks in a row · Split 0${sp.id} (Wk ${w})`,
             });
           }
         } else {
           currentTargetStreak = 0;
         }
       }
+      targetWeeksHit = splitHits;
 
       if (splitHits >= 12 && !centurionClaimed) {
         centurionClaimed = true;
@@ -322,19 +379,55 @@ function evaluateSingleSplitChallenges(
           challengeId: "centurion_split",
           title: "Centurion Split",
           badgeLabel: "Split Titan",
-          cashInr: 350,
+          cashInr: 400,
           splitPoints: 0,
           splitId: sp.id,
-          detail: `${splitHits} target weeks hit in Split 0${sp.id}`,
+          weekAchieved: twelfthHitWeek,
+          detail: `${splitHits} target weeks hit in Split 0${sp.id}${
+            twelfthHitWeek ? ` (Wk ${twelfthHitWeek})` : ""
+          }`,
         });
+      }
+
+      // Non-stacking Streak Rule: All badges unlock, but only the single highest cash streak tier pays per split
+      const streakChallengeIds = new Set([
+        "double_tap",
+        "monthly_grinder",
+        "six_week_stride",
+        "iron_eight",
+        "centurion_split",
+      ]);
+      let highestStreak: UnlockedChallenge | null = null;
+      for (const u of unlocked) {
+        if (streakChallengeIds.has(u.challengeId)) {
+          if (!highestStreak || u.cashInr >= highestStreak.cashInr) {
+            highestStreak = u;
+          }
+        }
+      }
+      if (highestStreak && highestStreak.cashInr > 0) {
+        for (const u of unlocked) {
+          if (
+            streakChallengeIds.has(u.challengeId) &&
+            u !== highestStreak &&
+            u.cashInr > 0
+          ) {
+            u.cashInr = 0;
+            u.detail = `${u.detail} · Upgraded to ${highestStreak.title}`;
+          }
+        }
       }
 
       // Monsoon Survival (Split 2 July weeks 27-30)
       if (sp.id === 2 && cappedWeek >= 27) {
         let julyHits = 0;
+        let secondJulyWeek: number | null = null;
         for (let w = 27; w <= Math.min(30, cappedWeek); w++) {
           const km = Math.max(0, r.weeklyKms[w - 1] ?? 0);
-          if (bar > 0 && km > 0 && round1(km) >= bar) julyHits += 1;
+          if (bar > 0 && km > 0 && round1(km) >= bar) {
+            julyHits += 1;
+            if (julyHits === 2 && secondJulyWeek === null) secondJulyWeek = w;
+          }
         }
         if (julyHits >= 2) {
           unlocked.push({
@@ -344,7 +437,10 @@ function evaluateSingleSplitChallenges(
             cashInr: 150,
             splitPoints: 0,
             splitId: 2,
-            detail: `${julyHits}/4 July weeks cleared`,
+            weekAchieved: secondJulyWeek,
+            detail: `${julyHits}/4 July weeks cleared${
+              secondJulyWeek ? ` (Wk ${secondJulyWeek})` : ""
+            }`,
           });
         }
       }
@@ -367,16 +463,17 @@ function evaluateSingleSplitChallenges(
       }
     }
 
-    // Giant Killer Playoff Upset
+    // Giant Killer Playoff Upset (cash ₹250 is awarded via Challengers #2 Playoff Win split prize)
     if (giantKillerId && giantKillerId === id) {
       unlocked.push({
         challengeId: "giant_killer",
         title: "Giant Killer",
         badgeLabel: "Giant Killer",
-        cashInr: 250,
+        cashInr: 0,
         splitPoints: 0,
         splitId: sp.id,
-        detail: `Won Split 0${sp.id} Playoff Shootout from Challengers`,
+        weekAchieved: sp.playoffWeek,
+        detail: `Won Split 0${sp.id} Playoff Shootout (Wk ${sp.playoffWeek} · +₹250)`,
       });
     }
 
@@ -400,6 +497,7 @@ function evaluateSingleSplitChallenges(
       tier: tierForSplit,
       currentTargetStreak,
       bestTargetStreak,
+      targetWeeksHit,
       currentActiveStreak,
       bestActiveStreak,
       unlocked,
@@ -442,25 +540,33 @@ export function evaluateClubChallenges(
     { id: "first_1500", km: 1500, cashInr: 500 },
   ] as const;
 
-  const milestoneWinners: Record<string, { name: string; km: number; cashInr: number } | null> = {
+  const milestoneWinners: ClubChallengesEvaluation["milestoneWinners"] = {
     first_500: null,
     first_1000: null,
     first_1500: null,
   };
 
   for (const m of milestoneThresholds) {
-    let bestCandidate: { name: string; weekCrossed: number; yearlyKm: number; pct: number } | null =
-      null;
+    let bestCandidate: {
+      runnerId: string;
+      name: string;
+      weekCrossed: number;
+      kmAtCross: number;
+      yearlyKm: number;
+      pct: number;
+    } | null = null;
 
     for (const r of runners) {
       if (r.yearlyKm < m.km) continue;
       let weekCrossed = cappedWeek;
+      let kmAtCross = r.yearlyKm;
       if (r.hasWeeklyLogs) {
         let cum = 0;
         for (let w = 1; w <= cappedWeek; w++) {
           cum += Math.max(0, r.weeklyKms[w - 1] ?? 0);
           if (cum >= m.km) {
             weekCrossed = w;
+            kmAtCross = round1(cum);
             break;
           }
         }
@@ -469,14 +575,20 @@ export function evaluateClubChallenges(
       if (
         !bestCandidate ||
         weekCrossed < bestCandidate.weekCrossed ||
-        (weekCrossed === bestCandidate.weekCrossed && r.yearlyKm > bestCandidate.yearlyKm) ||
+        (weekCrossed === bestCandidate.weekCrossed && kmAtCross > bestCandidate.kmAtCross) ||
         (weekCrossed === bestCandidate.weekCrossed &&
+          kmAtCross === bestCandidate.kmAtCross &&
+          r.yearlyKm > bestCandidate.yearlyKm) ||
+        (weekCrossed === bestCandidate.weekCrossed &&
+          kmAtCross === bestCandidate.kmAtCross &&
           r.yearlyKm === bestCandidate.yearlyKm &&
           r.completionPct > bestCandidate.pct)
       ) {
         bestCandidate = {
+          runnerId: resolveCanonicalId(r.name),
           name: r.name,
           weekCrossed,
+          kmAtCross,
           yearlyKm: r.yearlyKm,
           pct: r.completionPct,
         };
@@ -485,8 +597,10 @@ export function evaluateClubChallenges(
 
     if (bestCandidate) {
       milestoneWinners[m.id] = {
+        runnerId: bestCandidate.runnerId,
         name: bestCandidate.name,
         km: bestCandidate.yearlyKm,
+        weekCrossed: bestCandidate.weekCrossed,
         cashInr: m.cashInr,
       };
     }
@@ -525,6 +639,44 @@ export function evaluateClubChallenges(
     };
   }
 
+  // Evaluate Ultra-Rare "Unbroken 52" (>0 km logged in every single week 1..52)
+  const unbroken52Winners: Array<{ runnerId: string; name: string; yearlyKm: number }> = [];
+  const unbrokenProgressByRunnerId: Record<
+    string,
+    { activeWeeksLogged: number; elapsedWeeks: number; isStillUnbroken: boolean }
+  > = {};
+
+  for (const r of runners) {
+    const id = resolveCanonicalId(r.name);
+    let activeWeeksLogged = 0;
+    let allNonZero = r.hasWeeklyLogs && cappedWeek > 0;
+    if (r.hasWeeklyLogs) {
+      for (let w = 1; w <= cappedWeek; w++) {
+        if (Math.max(0, r.weeklyKms[w - 1] ?? 0) > 0) {
+          activeWeeksLogged += 1;
+        } else {
+          allNonZero = false;
+        }
+      }
+    } else {
+      allNonZero = false;
+    }
+
+    unbrokenProgressByRunnerId[id] = {
+      activeWeeksLogged,
+      elapsedWeeks: cappedWeek,
+      isStillUnbroken: allNonZero,
+    };
+
+    if (cappedWeek >= 52 && allNonZero && activeWeeksLogged === 52) {
+      unbroken52Winners.push({
+        runnerId: id,
+        name: r.name,
+        yearlyKm: r.yearlyKm,
+      });
+    }
+  }
+
   const totalSeasonMilestonesInr = Object.values(milestoneWinners).reduce(
     (s, w) => s + (w?.cashInr ?? 0),
     0
@@ -536,6 +688,8 @@ export function evaluateClubChallenges(
     byRunnerId: activeEval.byRunnerId,
     summaries: activeEval.summaries,
     milestoneWinners,
+    unbroken52Winners,
+    unbrokenProgressByRunnerId,
     totalBountiesEarnedInr: activeEval.totalBountiesEarnedInr,
     totalSeasonMilestonesInr,
   };

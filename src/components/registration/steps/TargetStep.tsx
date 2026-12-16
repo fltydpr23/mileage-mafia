@@ -2,15 +2,19 @@
 
 import type { FormEvent } from "react";
 import StepHeading from "../StepHeading";
-import {
-  LEAGUE_1_BONUS_FLOOR_KM,
-  MAX_PLEDGE_KM,
-  MIN_PLEDGE_KM,
-  WEEKLY_BONUS_POINTS,
-} from "@/lib/registration";
+import { MAX_PLEDGE_KM, MIN_PLEDGE_KM } from "@/lib/registration";
 
 const PRESETS = [800, 1000, 1200, 1500, 2000];
 const STEP_KM = 50;
+
+function getWeeklyRhythm(annualKm: number): { runs: number; perRunKm: string } {
+  const weekly = Math.max(0, annualKm) / 52;
+  const runs = annualKm >= 1600 ? 5 : annualKm >= 1000 ? 4 : 3;
+  return {
+    runs,
+    perRunKm: (weekly / runs).toFixed(1),
+  };
+}
 
 export default function TargetStep({
   pledge,
@@ -27,6 +31,7 @@ export default function TargetStep({
 }) {
   const value = parseInt(pledge, 10) || 0;
   const valid = value >= MIN_PLEDGE_KM && value <= MAX_PLEDGE_KM;
+  const rhythm = getWeeklyRhythm(value);
 
   const adjust = (delta: number) => {
     const current = parseInt(pledge, 10) || MIN_PLEDGE_KM;
@@ -46,7 +51,7 @@ export default function TargetStep({
       </StepHeading>
 
       <label htmlFor="reg-target" className="reg-label mb-3 block">
-        Yearly target (km)
+        2027 distance pledge (km)
       </label>
 
       <div className="mx-auto flex max-w-xl items-end gap-3 sm:gap-4">
@@ -122,35 +127,46 @@ export default function TargetStep({
         ))}
       </div>
 
-      <dl className="reg-grid mx-auto mt-8 max-w-md grid-cols-2 text-center">
-        <div className="px-4 py-3.5">
+      {/* Concentric 3-Well Rhythm Breakdown (20px outer = 12px inner + 8px p-2) */}
+      <dl className="mx-auto mt-8 grid max-w-lg grid-cols-1 gap-2 rounded-[20px] border border-white/[0.08] bg-white/[0.02] p-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] sm:grid-cols-3">
+        <div className="reg-chrono-well px-3.5 py-3.5 text-center">
           <dt className="reg-label">Weekly</dt>
-          <dd className="reg-scoreboard mt-1 text-2xl font-black">
-            {(value / 52).toFixed(1)} <span className="reg-muted font-mono text-xs font-normal">km</span>
+          <dd className="reg-scoreboard mt-1.5 text-2xl font-black text-white">
+            {(value / 52).toFixed(1)}{" "}
+            <span className="reg-muted font-mono text-xs font-normal">km</span>
           </dd>
         </div>
-        <div className="px-4 py-3.5">
+
+        <div className="reg-chrono-well px-3.5 py-3.5 text-center">
           <dt className="reg-label">Monthly</dt>
-          <dd className="reg-scoreboard mt-1 text-2xl font-black">
-            {(value / 12).toFixed(1)} <span className="reg-muted font-mono text-xs font-normal">km</span>
+          <dd className="reg-scoreboard mt-1.5 text-2xl font-black text-white">
+            {(value / 12).toFixed(0)}{" "}
+            <span className="reg-muted font-mono text-xs font-normal">km</span>
           </dd>
         </div>
-        <div className="col-span-2 px-4 py-2.5 text-center">
-          <p className="reg-label text-[10px]">
-            Sunday bonus: hit {(value / 52).toFixed(1)} km/wk for +{WEEKLY_BONUS_POINTS} split pts ({LEAGUE_1_BONUS_FLOOR_KM} km/wk floor in Premier League)
-          </p>
+
+        <div className="reg-chrono-well px-3.5 py-3.5 text-center">
+          <dt className="reg-label text-cyan-300/90">Typical Week</dt>
+          <dd className="reg-scoreboard mt-1.5 text-xl font-black text-cyan-200 sm:text-2xl">
+            {rhythm.runs}×{rhythm.perRunKm}{" "}
+            <span className="reg-muted font-mono text-xs font-normal">km</span>
+          </dd>
         </div>
       </dl>
 
-      <div className="mt-10 flex flex-wrap justify-center gap-3">
+      <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
         <button type="button" onClick={onBack} className="reg-btn reg-btn-ghost">
           Back
         </button>
-        <button type="submit" disabled={!valid} className="reg-btn reg-btn-primary">
-          Continue
+        <button
+          type="submit"
+          disabled={!valid}
+          className="reg-btn reg-btn-primary min-w-[210px]"
+        >
+          <span>Continue</span>
+          <span aria-hidden="true">→</span>
         </button>
       </div>
     </form>
   );
 }
-

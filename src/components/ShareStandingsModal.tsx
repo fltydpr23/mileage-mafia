@@ -4,7 +4,11 @@ import React, { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import type { EnrichedRunner, LeaderboardGlobalStats } from "@/app/leaderboard/page";
 import type { LeagueTier, RunnerSplitRow } from "@/lib/league2027";
-import { SPLIT_PODIUM_BONUSES } from "@/lib/registration";
+import {
+  CHALLENGERS_PLAYOFF_WIN_BONUS,
+  CHALLENGERS_SPLIT_WINNER_BONUS,
+  SPLIT_PODIUM_BONUSES,
+} from "@/lib/registration";
 
 interface ShareStandingsModalProps {
   open: boolean;
@@ -242,8 +246,8 @@ export default function ShareStandingsModal({
     ctx.fillStyle = "#8a8f98";
     ctx.fillText(
       isPremier
-        ? "1 km = 1 pt · +10 weekly bonus (22 km floor) · Split Top 3: ₹1k / ₹750 / ₹500"
-        : "1 km = 1 pt · +10 weekly target bonus · #1 Auto-Promotes · #2 Playoff",
+        ? "1 km = 1 pt · +10 weekly target bonus · Split Top 3: ₹1k / ₹750 / ₹500"
+        : `1 km = 1 pt · +10 weekly bonus · #1 Auto-Promotes (+₹${CHALLENGERS_SPLIT_WINNER_BONUS}) · #2 Playoff (+₹${CHALLENGERS_PLAYOFF_WIN_BONUS} if won)`,
       innerX,
       footY
     );
@@ -412,6 +416,14 @@ export default function ShareStandingsModal({
                 const pct = full?.completion ?? row.annualCompletionPct;
                 const splitPrize =
                   !isFullYear && isPremier && idx < 3 ? SPLIT_PODIUM_BONUSES[idx] : null;
+                const chalAutoPrize =
+                  !isFullYear && !isPremier && idx === 0
+                    ? CHALLENGERS_SPLIT_WINNER_BONUS
+                    : null;
+                const chalPlayoffPrize =
+                  !isFullYear && !isPremier && idx === 1
+                    ? CHALLENGERS_PLAYOFF_WIN_BONUS
+                    : null;
 
                 return (
                   <li
@@ -430,6 +442,19 @@ export default function ShareStandingsModal({
                       {splitPrize && (
                         <span className="shrink-0 text-[10px] text-[#e5c76b]">
                           ₹{splitPrize}
+                        </span>
+                      )}
+                      {chalAutoPrize && (
+                        <span className="shrink-0 text-[10px] text-[#5eead4]">
+                          ₹{chalAutoPrize}
+                        </span>
+                      )}
+                      {chalPlayoffPrize && (
+                        <span
+                          className="shrink-0 text-[10px] text-amber-300"
+                          title="Paid only if #2 wins Playoff"
+                        >
+                          ₹{chalPlayoffPrize}*
                         </span>
                       )}
                     </div>
@@ -451,8 +476,8 @@ export default function ShareStandingsModal({
 
             <div className="mt-3.5 border-t border-white/[0.07] pt-2.5 text-[10px] text-[#62666d]">
               {isPremier
-                ? "1 km = 1 pt · +10 wkly bonus (22 km floor) · Split Top 3: ₹1k / ₹750 / ₹500"
-                : "1 km = 1 pt · +10 wkly target bonus · #1 Auto-Promotes · #2 Playoff"}
+                ? "1 km = 1 pt · +10 wkly target bonus · Split Top 3: ₹1k / ₹750 / ₹500"
+                : `1 km = 1 pt · +10 wkly bonus · #1 Auto-Promotes (+₹${CHALLENGERS_SPLIT_WINNER_BONUS}) · *#2 Playoff (+₹${CHALLENGERS_PLAYOFF_WIN_BONUS} if won)`}
             </div>
           </div>
         </div>

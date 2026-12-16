@@ -70,12 +70,11 @@ test("buildRunnerProfile2027 builds 52-week habit bar, week quality, chase gaps,
   assert.equal(profile.identity.isBirthdayWeek, true);
   assert.equal("dobIso" in profile.identity, false);
 
-  // Premier League 22 km floor applied to 800 km runner (15.4/wk personal)
-  assert.equal(profile.topStrip.thisWeek.thresholdKm, 22);
-  assert.equal(profile.topStrip.thisWeek.isFloorApplied, true);
+  // Premier League uses personal weekly target (800 ÷ 52 = 15.4/wk)
+  assert.equal(profile.topStrip.thisWeek.thresholdKm, 15.4);
   assert.equal(profile.topStrip.thisWeek.zeroWeekRisk, true);
 
-  // 52-week habit bar: W1 hit (>=22), W2 partial (14.5 < 22 -> lowest under target!), W3 zero, W4 zero, W5..52 upcoming
+  // 52-week habit bar: W1 hit (23.8 >= 15.4), W2 partial (14.5 < 15.4 -> lowest under target!), W3 zero, W4 zero, W5..52 upcoming
   assert.equal(profile.training.habitWeeks.length, 52);
   assert.equal(profile.training.habitWeeks[0].status, "hit");
   assert.equal(profile.training.habitWeeks[0].flooredPts, 23);
@@ -126,6 +125,5 @@ test("Challengers runner uses personal weekly target and monthly totals sum elap
   assert.equal(profile.identity.division, "SUB_LEAGUE");
   assert.equal(profile.identity.accentHex, CHALLENGER_ACCENT_HEX);
   assert.equal(profile.topStrip.thisWeek.thresholdKm, 15.4);
-  assert.equal(profile.topStrip.thisWeek.isFloorApplied, false);
   assert.equal(profile.training.weekQuality.hitCount, 6);
 });

@@ -27,7 +27,7 @@ interface Runner {
 
 const RUNNERS: readonly Runner[] = [
   { id: "consistent", name: "Consistent", note: `${TARGET_KM} km every week`, weeks: [TARGET_KM, TARGET_KM, TARGET_KM, TARGET_KM] },
-  { id: "binge", name: "Binge & Zero", note: "Random bursts, empty weeks", weeks: [40, 0, 30, 0] },
+  { id: "binge", name: "On & Off", note: "Big weeks, then 0 km", weeks: [40, 0, 30, 0] },
 ];
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -157,7 +157,7 @@ export default function SplitRelayVisual({ embedded = false }: { embedded?: bool
         ? `${leader.runner.name} leads ${fmt(leader.total)} to ${fmt(trailer.total)} points.`
         : `${leader.runner.name} is ahead on distance alone, ${fmt(leader.km)} km to ${fmt(trailer.km)} km.`
       : "Level so far.";
-  const twist = t >= 3.99 && !withBonus ? "Now switch on bonuses." : t >= 3.99 && withBonus ? "Fewer kilometers, more points. Consistency is the only thing the Mafia respects." : "";
+  const twist = t >= 3.99 && !withBonus ? "Now switch on bonuses." : t >= 3.99 && withBonus ? "Fewer kilometers, more points. Showing up every week beats big one-off runs." : "";
 
   const barTransition = smooth ? "width 520ms cubic-bezier(0.2,0,0,1)" : "none";
 

@@ -657,6 +657,7 @@ export default async function RunnerPage({
       overallPeers,
       simulation: bundle?.simulation ?? null,
       challenges: bundle?.challenges ?? null,
+      reserve: bundle?.reserve ?? null,
       onboardingMeta: {
         isVet:
           categoryRaw === "veteran" ||

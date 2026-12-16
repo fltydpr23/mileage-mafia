@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import {
   CLUB_SHARE,
   ENTRY_FEE,
-  LEAGUE_1_BONUS_FLOOR_KM,
   LEAGUE_1_SIZE,
   MIN_PLEDGE_KM,
   POT_SHARE,
@@ -34,9 +33,9 @@ const RULE_METADATA: Record<
   "Strava only": {
     tag: "Tracking",
     pill: "bg-amber-900/50 text-amber-200 border-amber-700/35",
-    highlight: "Sync by Sun 11:59 pm IST",
+    highlight: "Strava · Treadmill HUD exception",
     context:
-      "Runs must be recorded and synced to Strava before Sunday 11:59 pm IST to count toward that week's bonus and playoff totals.",
+      "All runs must be logged on Strava. Manual entries are only allowed for untracked treadmill runs with a clear photo of the final treadmill display.",
   },
   "Running only": {
     tag: "Sport Type",
@@ -63,14 +62,14 @@ const RULE_METADATA: Record<
     tag: "Scoring",
     pill: "bg-emerald-950/80 text-emerald-200 border-emerald-700/35",
     highlight: `1 km = 1 pt · +${WEEKLY_BONUS_POINTS} wk bonus`,
-    context: `Split Points reset to 0 every 4 months. In the Premier League, unlocking the +${WEEKLY_BONUS_POINTS} pt weekly bonus requires clearing MAX(your weekly target, ${LEAGUE_1_BONUS_FLOOR_KM} km/wk).`,
+    context: `Split Points reset to 0 every 4 months. Every runner in both divisions earns +${WEEKLY_BONUS_POINTS} bonus split points each week they hit their personal weekly target (Annual Target ÷ 52).`,
   },
   "Relegation & Playoff Week": {
     tag: "Promotion / Drop",
     pill: "bg-amber-900/50 text-amber-200 border-amber-700/35",
-    highlight: "1 Auto + 1 Playoff Shootout",
+    highlight: "Chal #1 +₹400 · #2 +₹250 Playoff",
     context:
-      "Weeks 17, 34, and 52 host a 7-day raw-km shootout between #5 in the Premier League and #2 in Challengers. Premier League #5 retains their spot on an exact tie.",
+      "Challengers #1 auto-promotes and banks ₹400. Weeks 17, 34, and 52 host a 7-day raw-km shootout between #5 Premier and #2 Challengers — if #2 Challengers wins, they promote and bank ₹250 (Premier #5 retains on an exact tie).",
   },
   "Locked 52-week target": {
     tag: "Commitment",
@@ -92,12 +91,12 @@ const RULE_METADATA: Record<
     context:
       "All fines must be settled in full on Deadline Days: April 30, August 31, and December 31. Your fine is someone else's reward: it funds the yearly/monthly challenges, birthday run bonuses, weekly streak bonuses etc. Relegated runners also wear the ↓ Relegated badge for the entire next split.",
   },
-  "Base pot & Premier League podium": {
-    tag: "Podium Guardrail",
+  "Base pot, split prizes & 70/30 vault": {
+    tag: "70/30 Vault & Podiums",
     pill: "bg-amber-900/50 text-amber-200 border-amber-700/35",
-    highlight: "Premier Survivors Ranked by %",
+    highlight: "70% Split Pool · 30% Year-End Vault",
     context:
-      "Challengers finishers earn their full equal share of the ₹1,000 × N base pot — while Premier League Top 3 earn ₹1,000 / ₹750 / ₹500 each split, plus 50% / 30% / 20% of the remaining Penalty Pool at year-end.",
+      "Up to 70% of each split's fines funds Premier Top 3 (₹1,000 / ₹750 / ₹500), Challengers #1 (₹400) & #2 (₹250 only if Playoff won), and highest-tier split streaks (4-wk ₹150 → 6-wk ₹200 → 8-wk ₹300 → 12-wk ₹400). At least 30% (+ unused surplus) locks into the Dec 31 Year-End Vault (50% / 30% / 20% Premier League podium).",
   },
   "Group votes": {
     tag: "Governance",
@@ -283,13 +282,13 @@ export default function RulesPage() {
                       <div className="text-[9.5px] font-black uppercase tracking-wider text-emerald-200/70">
                         #01 Spot
                       </div>
-                      <div className="font-black text-emerald-200 mt-0.5">↑ Auto Up</div>
+                      <div className="font-black text-emerald-200 mt-0.5">↑ Up +₹400</div>
                     </div>
                     <div className="rounded-lg bg-amber-950/25 border border-amber-700/30 p-2.5">
                       <div className="text-[9.5px] font-black uppercase tracking-wider text-amber-200/70">
                         #02 Spot
                       </div>
-                      <div className="font-black text-amber-200 mt-0.5">Playoff</div>
+                      <div className="font-black text-amber-200 mt-0.5">Playoff +₹250*</div>
                     </div>
                     <div className="rounded-lg bg-black/40 border border-white/5 p-2.5">
                       <div className="text-[9.5px] font-black uppercase tracking-wider text-neutral-500">
@@ -302,7 +301,7 @@ export default function RulesPage() {
               </div>
 
               <p className="text-xs text-neutral-400 leading-relaxed">
-                <strong className="text-amber-200">Playoff Shootout (Wks 17, 34, 52):</strong> #05 Premier League faces #02 Challengers in a 7-day raw-km showdown. Relegated runners pay <strong className="text-rose-200">₹{RELEGATION_FINE}</strong> and carry the <strong className="text-rose-200">↓ Relegated</strong> badge next split.
+                <strong className="text-amber-200">Playoff Shootout (Wks 17, 34, 52):</strong> #05 Premier League faces #02 Challengers in a 7-day raw-km showdown — if #02 Challengers wins, they earn promotion + <strong className="text-emerald-200">₹250</strong>. Relegated runners pay <strong className="text-rose-200">₹{RELEGATION_FINE}</strong> and carry the <strong className="text-rose-200">↓ Relegated</strong> badge next split.
               </p>
             </div>
 
@@ -337,10 +336,10 @@ export default function RulesPage() {
               <div className="space-y-2.5 text-xs">
                 <div className="rounded-xl bg-black/35 border border-white/5 p-3.5">
                   <div className="text-[9.5px] font-black uppercase tracking-[0.2em] text-amber-200 mb-1">
-                    Premier League Bonus Floor · {LEAGUE_1_BONUS_FLOOR_KM} km/wk
+                    Whole-Number Points · Weekly Flooring
                   </div>
                   <p className="text-neutral-400 leading-relaxed">
-                    While competing in the Premier League, unlocking the +{WEEKLY_BONUS_POINTS} weekly bonus requires clearing <strong className="text-white">MAX(weekly target, {LEAGUE_1_BONUS_FLOOR_KM} km/wk)</strong> so low annual targets cannot sandbag the top division.
+                    Points are strictly whole numbers: each week&apos;s distance is rounded down before scoring, so <strong className="text-white">14.7 km earns 14 split points</strong> (+{WEEKLY_BONUS_POINTS} bonus if your personal weekly target is met).
                   </p>
                 </div>
 
@@ -397,7 +396,7 @@ export default function RulesPage() {
                   Ranked by Full-Year Target % Among Split 3 Premier League Survivors
                 </h3>
                 <p className="text-xs text-neutral-400 mt-1">
-                  Funded by Deadline Day fines (₹{ZERO_WEEK_FINE} B2B zero weeks + ₹{RELEGATION_FINE} relegations). Each split pays ₹1,000 / ₹750 / ₹500 to Premier League Top 3; the remaining pool splits 50% / 30% / 20% on December 31.
+                  70 / 30 Split Reserve: Up to 70% of each split&apos;s fines funds Premier Top 3 (₹1,000 / ₹750 / ₹500), Challengers #1 (₹400) &amp; #2 (₹250 only if Playoff won), and highest-tier split streaks (₹150 / ₹200 / ₹300 / ₹400). At least 30% (+ unused surplus) locks into the Year-End Vault and splits 50% / 30% / 20% on December 31.
                 </p>
               </div>
               <span className="px-3 py-1 rounded-full text-[9.5px] font-black uppercase tracking-widest bg-rose-950/80 text-rose-200 border border-rose-700/35">

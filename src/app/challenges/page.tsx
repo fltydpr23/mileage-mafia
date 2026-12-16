@@ -15,6 +15,7 @@ export default async function ChallengesPage({
   return (
     <ChallengesClient
       challenges={JSON.parse(JSON.stringify(bundle.challenges))}
+      reserve={JSON.parse(JSON.stringify(bundle.reserve))}
       currentWeek={bundle.globalStats.currentWeek}
       penaltyFund={bundle.globalStats.penaltyFund}
     />

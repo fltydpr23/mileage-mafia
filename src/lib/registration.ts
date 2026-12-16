@@ -16,10 +16,13 @@ export const MAX_PLEDGE_KM = 10000;
 // 2027 Two-Tier League & Penalty Economy Constants
 export const LEAGUE_1_SIZE = 6;
 export const WEEKLY_BONUS_POINTS = 10;
-export const LEAGUE_1_BONUS_FLOOR_KM = 22;
 export const ZERO_WEEK_FINE = 250;
 export const RELEGATION_FINE = 250;
 export const SPLIT_PODIUM_BONUSES = [1000, 750, 500] as const;
+export const CHALLENGERS_SPLIT_WINNER_BONUS = 400;
+export const CHALLENGERS_PLAYOFF_WIN_BONUS = 250;
+export const SPLIT_PAYOUT_POOL_RATIO = 0.7;
+export const YEAR_END_VAULT_RESERVE_RATIO = 0.3;
 export const YEAR_END_PODIUM_SHARES = [0.5, 0.3, 0.2] as const;
 export const PODIUM_BONUSES = [5000, 3000, 2000] as const; // legacy fallback reference only
 export const AUDIT_DATES = ["April 30", "August 31", "December 31"] as const;
@@ -180,7 +183,7 @@ export const RULES: RuleItem[] = [
   {
     category: "Activity & Tracking",
     title: "Strava only",
-    desc: "Runs must be recorded and synced on Strava before Sunday 11:59 pm IST to count for that week. No manual entries or late-week ambushes.",
+    desc: "All runs must be logged on Strava. Manual entries are not allowed — the only exception is a treadmill run that couldn't be tracked via watch or app, which must include a clear photo of the final treadmill display showing your distance and run details.",
   },
   {
     category: "Activity & Tracking",
@@ -209,7 +212,7 @@ export const RULES: RuleItem[] = [
   {
     category: "Two-League Format & Splits",
     title: "Relegation & Playoff Week",
-    desc: "Every 4 months, #6 in the Premier League is automatically relegated and #1 in Challengers is promoted. #5 in Premier League faces #2 in Challengers in a 1-week sudden-death km shootout.",
+    desc: "Every 4 months, #6 in the Premier League is automatically relegated and #1 in Challengers is promoted (+₹400 split winner bonus). #5 in Premier League faces #2 in Challengers in a 1-week sudden-death km shootout — if #2 Challengers wins the playoff, they earn promotion + a ₹250 bonus.",
   },
 
   // III. Registration & Commitment
@@ -232,8 +235,8 @@ export const RULES: RuleItem[] = [
   },
   {
     category: "Buy-In, Fines & Prize Pot",
-    title: "Base pot & Premier League podium",
-    desc: "Every runner in either league who reaches 100% of their yearly target splits the base pot equally. At the end of each split on Deadline Day, the top 3 in the Premier League win ₹1,000 / ₹750 / ₹500. Whatever remains in the Penalty Pool on December 31 is split 50% / 30% / 20% among the top 3 Premier League finishers ranked by full-year target %.",
+    title: "Base pot, split prizes & 70/30 vault",
+    desc: "Every runner in either league who reaches 100% of their yearly target splits the base pot equally. On each Deadline Day, up to 70% of that split's collected fines funds split prizes — Premier League Top 3 (₹1,000 / ₹750 / ₹500), Challengers #1 (₹400) & #2 (₹250 only if they win the Playoff), plus each runner's highest unlocked split streak (4-wk ₹150, 6-wk ₹200, 8-wk ₹300, 12-wk ₹400; pro-rated if fines are lower). The remaining 30% (plus any unused split surplus) is locked into the Year-End Vault and split 50% / 30% / 20% on December 31 among the top 3 Premier League survivors ranked by full-year target %.",
   },
 
   // V. Governance

@@ -33,8 +33,9 @@ export default async function WaitingRoomPage() {
 
       <div className="mt-10 flex flex-wrap justify-center gap-3">
         {status !== "closed" ? (
-          <Link href="/onboarding-2027" className="reg-btn reg-btn-primary">
-            Register for 2027
+          <Link href="/registrations-2027" className="reg-btn reg-btn-primary">
+            <span>Registrations 2027</span>
+            <span aria-hidden="true">→</span>
           </Link>
         ) : null}
         <ShareButton

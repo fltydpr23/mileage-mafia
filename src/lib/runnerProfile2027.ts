@@ -10,11 +10,12 @@ import {
   type LeagueTier,
   type MovementBadge,
   type RunnerSplitRow,
+  type SeasonReserveSummary,
   type SeasonSimulationResult,
   type SplitEvaluation,
   type TableZone,
 } from "./league2027.ts";
-import { LEAGUE_1_BONUS_FLOOR_KM, ZERO_WEEK_FINE } from "./registration.ts";
+import { ZERO_WEEK_FINE } from "./registration.ts";
 
 export const PREMIER_ACCENT_HEX = "#d4af37";
 export const CHALLENGER_ACCENT_HEX = "#2dd4bf";
@@ -154,7 +155,6 @@ export type RunnerProfile2027Data = {
       thresholdKm: number;
       remainingKm: number;
       earned: boolean;
-      isFloorApplied: boolean;
       zeroWeekRisk: boolean;
       zeroWeekFineInr: number;
     };
@@ -173,6 +173,14 @@ export type RunnerProfile2027Data = {
     divisionTable: DivisionStandingRow[];
     premierTable: DivisionStandingRow[];
     challengersTable: DivisionStandingRow[];
+    tablesBySplit: Record<
+      1 | 2 | 3,
+      {
+        months: string;
+        premierTable: DivisionStandingRow[];
+        challengersTable: DivisionStandingRow[];
+      }
+    >;
     fullClubYearlyTable: FullClubYearlyRow[];
   };
   training: {
@@ -373,6 +381,7 @@ export function buildRunnerProfile2027(params: {
   overallPeers: readonly OverallYearlyPeer[];
   simulation: SeasonSimulationResult | null;
   challenges: ClubChallengesEvaluation | null;
+  reserve?: SeasonReserveSummary | null;
   onboardingMeta?: OnboardingRunnerMeta | null;
   nowMs?: number;
 }): RunnerProfile2027Data {
@@ -388,6 +397,7 @@ export function buildRunnerProfile2027(params: {
     overallPeers,
     simulation,
     challenges,
+    reserve = null,
     onboardingMeta,
     nowMs = Date.now(),
   } = params;
@@ -410,11 +420,7 @@ export function buildRunnerProfile2027(params: {
   const accentHex = division === "LEAGUE_1" ? PREMIER_ACCENT_HEX : CHALLENGER_ACCENT_HEX;
 
   const personalWeekly = annualTargetKm > 0 ? round1(annualTargetKm / 52) : 0;
-  const fallbackThreshold =
-    division === "LEAGUE_1" ? Math.max(personalWeekly, LEAGUE_1_BONUS_FLOOR_KM) : personalWeekly;
-  const thresholdKm = activeFound.row?.bonusThresholdKm ?? fallbackThreshold;
-  const isFloorApplied =
-    division === "LEAGUE_1" && personalWeekly > 0 && thresholdKm > personalWeekly;
+  const thresholdKm = activeFound.row?.bonusThresholdKm ?? personalWeekly;
 
   const loggedThisWeek =
     activeFound.row?.currentWeekKm ?? round1(Math.max(0, weeklyKms[cappedWeek - 1] ?? 0));
@@ -453,6 +459,23 @@ export function buildRunnerProfile2027(params: {
   const challengersTable: DivisionStandingRow[] = activeSplitEval
     ? mapSplitRows(activeSplitEval.subLeague)
     : [];
+  const tablesBySplit = {
+    1: {
+      months: SPLITS_2027[0].months,
+      premierTable: simulation?.splits[0] ? mapSplitRows(simulation.splits[0].league1) : [],
+      challengersTable: simulation?.splits[0] ? mapSplitRows(simulation.splits[0].subLeague) : [],
+    },
+    2: {
+      months: SPLITS_2027[1].months,
+      premierTable: simulation?.splits[1] ? mapSplitRows(simulation.splits[1].league1) : [],
+      challengersTable: simulation?.splits[1] ? mapSplitRows(simulation.splits[1].subLeague) : [],
+    },
+    3: {
+      months: SPLITS_2027[2].months,
+      premierTable: simulation?.splits[2] ? mapSplitRows(simulation.splits[2].league1) : [],
+      challengersTable: simulation?.splits[2] ? mapSplitRows(simulation.splits[2].subLeague) : [],
+    },
+  };
   const divTable: DivisionStandingRow[] =
     division === "LEAGUE_1" ? premierTable : challengersTable;
 
@@ -528,9 +551,7 @@ export function buildRunnerProfile2027(params: {
 
   for (let w = 1; w <= 52; w++) {
     const spDef = SPLITS_2027.find((s) => w >= s.regularStartWeek && w <= s.playoffWeek) ?? SPLITS_2027[2];
-    const spTier = tierBySplit[spDef.id];
-    const wkThresh =
-      spTier === "LEAGUE_1" ? Math.max(personalWeekly, LEAGUE_1_BONUS_FLOOR_KM) : personalWeekly;
+    const wkThresh = personalWeekly;
     const isPlayoffWeek = w === spDef.playoffWeek;
     const km = round1(Math.max(0, weeklyKms[w - 1] ?? 0));
     const flooredPts = isPlayoffWeek ? 0 : Math.floor(km + 1e-9);
@@ -689,52 +710,108 @@ export function buildRunnerProfile2027(params: {
   const unlockedBonuses: UnlockedChallenge[] = [];
   let splitBountiesSum = 0;
   for (const sId of [1, 2, 3] as const) {
+    const scale = reserve?.bySplit[sId]?.payoutScale ?? 1;
     const summary = challenges?.bySplit[sId]?.byRunnerId[runnerId];
     if (summary) {
-      splitBountiesSum += summary.totalCashEarnedInr;
+      splitBountiesSum += Math.round(summary.totalCashEarnedInr * scale);
       for (const u of summary.unlocked) {
-        unlockedBonuses.push(u);
+        const scaledCash = u.cashInr > 0 ? Math.round(u.cashInr * scale) : 0;
+        unlockedBonuses.push({
+          ...u,
+          cashInr: scaledCash,
+        });
       }
     }
   }
 
   let milestoneCashInr = 0;
   if (challenges?.milestoneWinners) {
+    const mScale =
+      reserve && challenges.totalSeasonMilestonesInr > 0
+        ? reserve.settledMilestonesInr / challenges.totalSeasonMilestonesInr
+        : 1;
     for (const [chalId, winner] of Object.entries(challenges.milestoneWinners)) {
       if (
         winner &&
         (resolveCanonicalId(winner.name) === runnerId || matchRunnerNames(winner.name, runnerName))
       ) {
-        milestoneCashInr += winner.cashInr;
+        const scaledCash = Math.round(winner.cashInr * mScale);
+        milestoneCashInr += scaledCash;
         const def = CHALLENGES_2027.find((c) => c.id === chalId);
         unlockedBonuses.push({
           challengeId: chalId,
-          title: def?.title ?? chalId,
+          title: `${def?.title ?? chalId} (Wk ${winner.weekCrossed})`,
           badgeLabel: def?.badgeLabel ?? "Milestone",
-          cashInr: winner.cashInr,
+          cashInr: scaledCash,
           splitPoints: 0,
           splitId: null,
-          detail: `First to ${winner.km} km`,
+          weekAchieved: winner.weekCrossed,
+          detail: `1st in club in Week ${winner.weekCrossed}`,
         });
       }
     }
   }
 
+  if (challenges?.unbroken52Winners) {
+    const ub = challenges.unbroken52Winners.find(
+      (w) => w.runnerId === runnerId || matchRunnerNames(w.name, runnerName)
+    );
+    if (ub) {
+      unlockedBonuses.push({
+        challengeId: "unbroken_52",
+        title: "Unbroken 52 (52/52 Weeks)",
+        badgeLabel: "Unbroken 52",
+        cashInr: 0,
+        splitPoints: 0,
+        splitId: null,
+        detail: "Logged >0 km in all 52 weeks of the year",
+      });
+    }
+  }
+
   let splitPodiumSum = 0;
   for (const sp of simulation?.splits ?? []) {
+    const scale = reserve?.bySplit[sp.split.id]?.payoutScale ?? 1;
     const podiumWin = sp.splitPodiumWinners.find(
       (w) => resolveCanonicalId(w.name) === runnerId
     );
     if (podiumWin) {
-      splitPodiumSum += podiumWin.bonusInr;
+      const scaledBonus = Math.round(podiumWin.bonusInr * scale);
+      splitPodiumSum += scaledBonus;
       unlockedBonuses.push({
         challengeId: `split_podium_${sp.split.id}`,
         title: `Split ${sp.split.id} Premier Podium (#${podiumWin.place})`,
         badgeLabel: `S${sp.split.id} #${podiumWin.place}`,
-        cashInr: podiumWin.bonusInr,
+        cashInr: scaledBonus,
         splitPoints: 0,
         splitId: sp.split.id,
         detail: `Finished #${podiumWin.place} in Premier League (${podiumWin.splitPoints} pts)`,
+      });
+    }
+
+    const chalWin = (sp.challengersSplitWinners ?? []).find(
+      (w) => resolveCanonicalId(w.name) === runnerId
+    );
+    if (chalWin) {
+      const scaledBonus = Math.round(chalWin.bonusInr * scale);
+      splitPodiumSum += scaledBonus;
+      unlockedBonuses.push({
+        challengeId: `chal_split_${sp.split.id}_${chalWin.place}`,
+        title:
+          chalWin.reason === "AUTO_PROMOTE"
+            ? `Split ${sp.split.id} Challengers Winner (#1)`
+            : `Split ${sp.split.id} Challengers Playoff Win (#2)`,
+        badgeLabel:
+          chalWin.reason === "AUTO_PROMOTE"
+            ? `S${sp.split.id} Chal #1`
+            : `S${sp.split.id} Playoff ↑`,
+        cashInr: scaledBonus,
+        splitPoints: 0,
+        splitId: sp.split.id,
+        detail:
+          chalWin.reason === "AUTO_PROMOTE"
+            ? `Auto-promoted #1 from Challengers (${chalWin.splitPoints} pts)`
+            : `Won Split ${sp.split.id} Playoff shootout from Challengers`,
       });
     }
   }
@@ -746,11 +823,11 @@ export function buildRunnerProfile2027(params: {
 
   const activeChal = challenges?.byRunnerId[runnerId] ?? null;
   const curTargetStreak = activeChal?.currentTargetStreak ?? 0;
-  const curActiveStreak = activeChal?.currentActiveStreak ?? 0;
   const streakTiers = [
     { weeks: 2, id: "s2", title: "2-week target streak", reward: "Badge", cur: curTargetStreak },
-    { weeks: 4, id: "s4", title: "4-week target streak", reward: "+₹150", cur: curTargetStreak },
-    { weeks: 8, id: "s8", title: "8-week active streak", reward: "+₹300", cur: curActiveStreak },
+    { weeks: 4, id: "s4", title: "4-week target streak", reward: "₹150 tier", cur: curTargetStreak },
+    { weeks: 6, id: "s6", title: "6-week target streak", reward: "₹200 tier", cur: curTargetStreak },
+    { weeks: 8, id: "s8", title: "8-week target streak", reward: "₹300 tier", cur: curTargetStreak },
   ];
   const nextStreak =
     streakTiers.find((s) => s.cur < s.weeks) ?? streakTiers[streakTiers.length - 1];
@@ -767,11 +844,14 @@ export function buildRunnerProfile2027(params: {
   ];
 
   const kmTiers = [
-    { km: 500, id: "m500", title: "First to 500 km", reward: "₹250 club race" },
-    { km: 1000, id: "m1000", title: "First to 1,000 km", reward: "₹350 club race" },
-    { km: 1500, id: "m1500", title: "First to 1,500 km", reward: "₹500 club race" },
+    { km: 500, chalId: "first_500", id: "m500", title: "First to 500 km", reward: "₹250 club race" },
+    { km: 1000, chalId: "first_1000", id: "m1000", title: "First to 1,000 km", reward: "₹350 club race" },
+    { km: 1500, chalId: "first_1500", id: "m1500", title: "First to 1,500 km", reward: "₹500 club race" },
   ];
-  const nextKm = kmTiers.find((m) => yearlyKm < m.km);
+  // Once a First-to-X race is claimed by anyone in the club, no other runner can achieve it
+  const nextKm = kmTiers.find(
+    (m) => yearlyKm < m.km && !challenges?.milestoneWinners?.[m.chalId]
+  );
   if (nextKm) {
     nextMilestones.push({
       id: nextKm.id,
@@ -818,7 +898,6 @@ export function buildRunnerProfile2027(params: {
         thresholdKm,
         remainingKm: remainingThisWeek,
         earned: earnedThisWeek,
-        isFloorApplied,
         zeroWeekRisk,
         zeroWeekFineInr: ZERO_WEEK_FINE,
       },
@@ -864,6 +943,7 @@ export function buildRunnerProfile2027(params: {
       divisionTable: divTable,
       premierTable,
       challengersTable,
+      tablesBySplit,
       fullClubYearlyTable,
     },
     training: {

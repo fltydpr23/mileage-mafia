@@ -143,7 +143,7 @@ export default function WelcomeTourModal({
                       </span>
                     </div>
                     <p className="text-sm font-bold text-white">
-                      Premier League (Top 6) vs. Challengers — #1 promotes, #6 drops, and #5 vs #2 fight a 1-week Playoff Shootout.
+                      Premier Top 3 win ₹1,000 / ₹750 / ₹500 per split. Challengers #1 auto-promotes (+₹400), and #2 fights #5 Premier in a 1-week Playoff (+₹250 if #2 wins).
                     </p>
                     <p className="text-xs text-neutral-400">
                       Fines &amp; streaks settle on{" "}

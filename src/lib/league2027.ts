@@ -1,11 +1,14 @@
 import {
-  LEAGUE_1_BONUS_FLOOR_KM,
+  CHALLENGERS_PLAYOFF_WIN_BONUS,
+  CHALLENGERS_SPLIT_WINNER_BONUS,
   LEAGUE_1_SIZE,
   PODIUM_BONUSES,
   RELEGATION_FINE,
+  SPLIT_PAYOUT_POOL_RATIO,
   SPLIT_PODIUM_BONUSES,
   WEEKLY_BONUS_POINTS,
   YEAR_END_PODIUM_SHARES,
+  YEAR_END_VAULT_RESERVE_RATIO,
   ZERO_WEEK_FINE,
 } from "./registration.ts";
 
@@ -232,6 +235,14 @@ export type SplitPodiumWinner = {
   bonusInr: number;
 };
 
+export type ChallengersSplitWinner = {
+  place: 1 | 2;
+  name: string;
+  splitPoints: number;
+  bonusInr: number;
+  reason: "AUTO_PROMOTE" | "PLAYOFF_WIN";
+};
+
 export type SplitEvaluation = {
   split: SplitDefinition;
   league1: RunnerSplitRow[];
@@ -242,6 +253,7 @@ export type SplitEvaluation = {
   relegatedNames: string[]; // Computed once split is completed (1 or 2 runners)
   promotedNames: string[]; // Computed once split is completed (1 or 2 runners)
   splitPodiumWinners: SplitPodiumWinner[]; // Premier League Top 3 once split finishes
+  challengersSplitWinners: ChallengersSplitWinner[]; // Challengers #1 (₹400) + #2 (₹250 only if Playoff won)
 };
 
 function round1(n: number): number {
@@ -253,9 +265,9 @@ export function getWeeklyTargetKm(annualTargetKm: number): number {
   return round1(annualTargetKm / 52);
 }
 
-export function getBonusThresholdKm(annualTargetKm: number, tier: LeagueTier): number {
-  const weekly = getWeeklyTargetKm(annualTargetKm);
-  return tier === "LEAGUE_1" ? Math.max(weekly, LEAGUE_1_BONUS_FLOOR_KM) : weekly;
+export function getBonusThresholdKm(annualTargetKm: number, _tier?: LeagueTier): number {
+  void _tier;
+  return getWeeklyTargetKm(annualTargetKm);
 }
 
 export function getActiveSplitForWeek(weekNum: number): SplitDefinition {
@@ -479,6 +491,28 @@ export function evaluateSplit(
         }))
       : [];
 
+  const challengersSplitWinners: ChallengersSplitWinner[] = [];
+  if (currentWeek > split.playoffWeek) {
+    if (subLeague[0]) {
+      challengersSplitWinners.push({
+        place: 1,
+        name: subLeague[0].name,
+        splitPoints: subLeague[0].splitPoints,
+        bonusInr: CHALLENGERS_SPLIT_WINNER_BONUS,
+        reason: "AUTO_PROMOTE",
+      });
+    }
+    if (playoff && playoff.challengerPromoted) {
+      challengersSplitWinners.push({
+        place: 2,
+        name: playoff.challengerName,
+        splitPoints: subLeague[1]?.splitPoints ?? 0,
+        bonusInr: CHALLENGERS_PLAYOFF_WIN_BONUS,
+        reason: "PLAYOFF_WIN",
+      });
+    }
+  }
+
   return {
     split,
     league1,
@@ -489,6 +523,7 @@ export function evaluateSplit(
     relegatedNames,
     promotedNames,
     splitPodiumWinners,
+    challengersSplitWinners,
   };
 }
 
@@ -602,6 +637,11 @@ export function simulateSeason2027(
       splitPodiumCashByRunner[id] = (splitPodiumCashByRunner[id] ?? 0) + w.bonusInr;
       totalSplitPodiumCashInr += w.bonusInr;
     }
+    for (const cw of ev.challengersSplitWinners) {
+      const id = resolveCanonicalId(cw.name);
+      splitPodiumCashByRunner[id] = (splitPodiumCashByRunner[id] ?? 0) + cw.bonusInr;
+      totalSplitPodiumCashInr += cw.bonusInr;
+    }
   }
 
   const podiumWinners = eligibleL1Survivors.slice(0, 3).map((r, idx) => ({
@@ -628,8 +668,8 @@ export function simulateSeason2027(
 }
 
 /**
- * Allocates the remaining Penalty Pool (after streaks, milestones, and ₹1k/₹750/₹500 Split Podiums)
- * dynamically across the top 3 Premier League Split 3 survivors at 50% / 30% / 20%.
+ * Allocates the Year-End Championship Vault dynamically across the top 3
+ * Premier League Split 3 survivors at 50% / 30% / 20%.
  */
 export function allocateDynamicYearEndPodium(
   podiumWinners: SeasonSimulationResult["podiumWinners"],
@@ -641,4 +681,100 @@ export function allocateDynamicYearEndPodium(
     bonusInr: Math.round(pool * (YEAR_END_PODIUM_SHARES[idx] ?? 0)),
     sharePct: Math.round((YEAR_END_PODIUM_SHARES[idx] ?? 0) * 100),
   }));
+}
+
+export type SplitReserveLedger = {
+  splitId: 1 | 2 | 3;
+  isSettled: boolean;
+  finesCollectedInr: number;
+  vaultReserve30Inr: number;
+  splitPool70Inr: number;
+  stickerPayoutsInr: number;
+  effectivePayoutsInr: number;
+  payoutScale: number;
+  surplusToVaultInr: number;
+  totalToYearEndVaultInr: number;
+};
+
+export type SeasonReserveSummary = {
+  bySplit: Record<1 | 2 | 3, SplitReserveLedger>;
+  totalFinesCollectedInr: number;
+  totalStickerSplitPayoutsInr: number;
+  totalEffectiveSplitPayoutsInr: number;
+  grossYearEndVaultInr: number;
+  settledMilestonesInr: number;
+  netYearEndVaultInr: number;
+};
+
+/**
+ * Enforces the 70 / 30 Split Reserve guardrail across all three splits:
+ * - On each Deadline Day, 30% of that split's collected fines is locked directly into
+ *   the December 31 Year-End Vault.
+ * - Up to 70% (`SPLIT_PAYOUT_POOL_RATIO`) funds that split's Premier & Challengers split prizes
+ *   plus non-stacking streak/calendar bounties (pro-rating cleanly if fines are lower so out-of-pocket deficit is ₹0).
+ * - Any unused portion of the 70% split envelope rolls straight into the Year-End Vault.
+ */
+export function settleSeasonReserve70_30(input: {
+  currentWeek: number;
+  splitFinesInr: Record<1 | 2 | 3, number>;
+  splitStickerPayoutsInr: Record<1 | 2 | 3, number>;
+  seasonMilestonesStickerInr: number;
+}): SeasonReserveSummary {
+  const bySplit = {} as Record<1 | 2 | 3, SplitReserveLedger>;
+  let totalFinesCollectedInr = 0;
+  let totalStickerSplitPayoutsInr = 0;
+  let totalEffectiveSplitPayoutsInr = 0;
+  let grossYearEndVaultInr = 0;
+
+  for (const sp of SPLITS_2027) {
+    const id = sp.id;
+    const isSettled = input.currentWeek > sp.playoffWeek;
+    const fines = Math.max(0, Math.round(input.splitFinesInr[id] ?? 0));
+    const sticker = Math.max(0, Math.round(input.splitStickerPayoutsInr[id] ?? 0));
+
+    const vaultReserve30Inr = Math.round(fines * YEAR_END_VAULT_RESERVE_RATIO);
+    const splitPool70Inr = Math.max(0, fines - vaultReserve30Inr);
+    const effectivePayoutsInr = Math.min(sticker, splitPool70Inr);
+    const payoutScale =
+      isSettled && sticker > 0
+        ? Math.min(1, splitPool70Inr / sticker)
+        : 1;
+    const surplusToVaultInr = Math.max(0, splitPool70Inr - sticker);
+    const totalToYearEndVaultInr = vaultReserve30Inr + surplusToVaultInr;
+
+    bySplit[id] = {
+      splitId: id,
+      isSettled,
+      finesCollectedInr: fines,
+      vaultReserve30Inr,
+      splitPool70Inr,
+      stickerPayoutsInr: sticker,
+      effectivePayoutsInr,
+      payoutScale,
+      surplusToVaultInr,
+      totalToYearEndVaultInr,
+    };
+
+    totalFinesCollectedInr += fines;
+    totalStickerSplitPayoutsInr += sticker;
+    totalEffectiveSplitPayoutsInr += effectivePayoutsInr;
+    grossYearEndVaultInr += totalToYearEndVaultInr;
+  }
+
+  const rawMilestones = Math.max(0, Math.round(input.seasonMilestonesStickerInr ?? 0));
+  const settledMilestonesInr = Math.min(grossYearEndVaultInr, rawMilestones);
+  const netYearEndVaultInr = Math.max(0, grossYearEndVaultInr - settledMilestonesInr);
+
+  // Reference SPLIT_PAYOUT_POOL_RATIO so ratio invariant (0.7 + 0.3 = 1.0) stays explicit
+  void SPLIT_PAYOUT_POOL_RATIO;
+
+  return {
+    bySplit,
+    totalFinesCollectedInr,
+    totalStickerSplitPayoutsInr,
+    totalEffectiveSplitPayoutsInr,
+    grossYearEndVaultInr,
+    settledMilestonesInr,
+    netYearEndVaultInr,
+  };
 }

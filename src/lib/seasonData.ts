@@ -7,15 +7,16 @@ import {
   countZeroWeekFineIncidents,
   matchRunnerNames,
   resolveCanonicalId,
+  settleSeasonReserve70_30,
   simulateSeason2027,
   type LeagueTier,
   type RunnerSeasonInput,
+  type SeasonReserveSummary,
   type SeasonSimulationResult,
 } from "@/lib/league2027";
 import {
   evaluateClubChallenges,
   type ClubChallengesEvaluation,
-  type RunnerChallengeSummary,
 } from "@/lib/challenges2027";
 
 export type EnrichedRunner = {
@@ -65,6 +66,7 @@ export type SeasonBundle = {
   runners: EnrichedRunner[];
   simulation: SeasonSimulationResult;
   challenges: ClubChallengesEvaluation;
+  reserve: SeasonReserveSummary;
   globalStats: LeaderboardGlobalStats;
 };
 
@@ -322,14 +324,77 @@ export async function loadSeasonBundle(
   // Split Points come strictly from floored weekly km + weekly target (+10) bonuses
   const simulation = baseSimulation;
 
+  // Compute 70 / 30 Split Reserve across Splits 1, 2, 3
+  const splitFinesInr: Record<1 | 2 | 3, number> = {
+    1: challenges.bySplit[1].totalSplitFinesInr,
+    2: challenges.bySplit[2].totalSplitFinesInr,
+    3: challenges.bySplit[3].totalSplitFinesInr,
+  };
+
+  // Account for any legacy sheet fines not captured in weekly logs (attribute to active split)
+  const zeroKmFinesTotal = seededRows.reduce((s, r) => s + r.baseFine, 0);
+  const relegationFinesTotal = Object.values(simulation.relegationFineByRunner).reduce(
+    (s, n) => s + n,
+    0
+  );
+  const totalActualFines = zeroKmFinesTotal + relegationFinesTotal;
+  const computedSplitFinesSum = splitFinesInr[1] + splitFinesInr[2] + splitFinesInr[3];
+  if (totalActualFines > computedSplitFinesSum) {
+    splitFinesInr[challenges.activeSplitId] += totalActualFines - computedSplitFinesSum;
+  }
+
+  const splitPodiumRawBySplit: Record<1 | 2 | 3, number> = { 1: 0, 2: 0, 3: 0 };
+  for (const spEval of simulation.splits) {
+    const id = spEval.split.id;
+    const premSum = spEval.splitPodiumWinners.reduce((s, w) => s + w.bonusInr, 0);
+    const chalSum = spEval.challengersSplitWinners.reduce((s, w) => s + w.bonusInr, 0);
+    splitPodiumRawBySplit[id] = premSum + chalSum;
+  }
+
+  const splitStickerPayoutsInr: Record<1 | 2 | 3, number> = {
+    1: splitPodiumRawBySplit[1] + challenges.bySplit[1].totalBountiesEarnedInr,
+    2: splitPodiumRawBySplit[2] + challenges.bySplit[2].totalBountiesEarnedInr,
+    3: splitPodiumRawBySplit[3] + challenges.bySplit[3].totalBountiesEarnedInr,
+  };
+
+  const reserve = settleSeasonReserve70_30({
+    currentWeek: effectiveWeek,
+    splitFinesInr,
+    splitStickerPayoutsInr,
+    seasonMilestonesStickerInr: challenges.totalSeasonMilestonesInr,
+  });
+
   const enriched: EnrichedRunner[] = seededRows
     .map((r) => {
       const relegationFine = simulation.relegationFineByRunner[r.id] ?? 0;
-      const chSummary: RunnerChallengeSummary | undefined =
-        challenges.byRunnerId[r.id];
       const totalFine = r.baseFine + relegationFine;
-      const splitPodiumCash = simulation.splitPodiumCashByRunner[r.id] ?? 0;
-      const bountyEarnedInr = (chSummary?.totalCashEarnedInr ?? 0) + splitPodiumCash;
+
+      // Sum settled/live bounties + split podiums across all 3 splits + milestones
+      let runnerBounties = 0;
+      for (const sId of [1, 2, 3] as const) {
+        const scale = reserve.bySplit[sId].payoutScale;
+        const chCash = challenges.bySplit[sId].byRunnerId[r.id]?.totalCashEarnedInr ?? 0;
+        const spEval = simulation.splits[sId - 1];
+        const premWin = spEval.splitPodiumWinners.find(
+          (w) => resolveCanonicalId(w.name) === r.id
+        );
+        const chalWin = spEval.challengersSplitWinners.find(
+          (w) => resolveCanonicalId(w.name) === r.id
+        );
+        const spCash = (premWin?.bonusInr ?? 0) + (chalWin?.bonusInr ?? 0);
+        runnerBounties += Math.round((chCash + spCash) * scale);
+      }
+      for (const w of Object.values(challenges.milestoneWinners)) {
+        if (w && resolveCanonicalId(w.name) === r.id) {
+          const mScale =
+            challenges.totalSeasonMilestonesInr > 0
+              ? reserve.settledMilestonesInr / challenges.totalSeasonMilestonesInr
+              : 1;
+          runnerBounties += Math.round(w.cashInr * mScale);
+        }
+      }
+
+      const bountyEarnedInr = runnerBounties;
 
       return {
         id: r.id,
@@ -368,22 +433,9 @@ export async function loadSeasonBundle(
   const subLeagueCount = simulation.activeSplit.subLeague.length;
 
   const oathPot = totalRunners * POT_SHARE;
-  const briberyPenalties = 1000;
-  const zeroKmFinesTotal = seededRows.reduce((s, r) => s + r.baseFine, 0);
-  const relegationFinesTotal = Object.values(simulation.relegationFineByRunner).reduce(
-    (s, n) => s + n,
-    0
-  );
   const bountiesEarnedTotal =
-    challenges.bySplit[1].totalBountiesEarnedInr +
-    challenges.bySplit[2].totalBountiesEarnedInr +
-    challenges.bySplit[3].totalBountiesEarnedInr +
-    challenges.totalSeasonMilestonesInr +
-    simulation.totalSplitPodiumCashInr;
-  const penaltyFund = Math.max(
-    0,
-    briberyPenalties + zeroKmFinesTotal + relegationFinesTotal - bountiesEarnedTotal
-  );
+    reserve.totalEffectiveSplitPayoutsInr + reserve.settledMilestonesInr;
+  const penaltyFund = reserve.netYearEndVaultInr;
   simulation.podiumWinners = allocateDynamicYearEndPodium(
     simulation.podiumWinners,
     penaltyFund
@@ -397,6 +449,7 @@ export async function loadSeasonBundle(
     runners: enriched,
     simulation,
     challenges,
+    reserve,
     globalStats: {
       totalRunners,
       league1Count,

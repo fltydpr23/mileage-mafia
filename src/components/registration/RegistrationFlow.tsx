@@ -120,8 +120,15 @@ export default function RegistrationFlow({
       <RegistrationShell
         status={status}
         serverNow={serverNow}
-        summary={{ name, pledge: pledgeValue }}
-        stepRail={<StepRail current={step} />}
+        summary={{ name, pledge: pledgeValue, isVeteran }}
+        stepRail={
+          <StepRail
+            current={step}
+            onSelectStep={(n) => {
+              if (n < step && step < 5 && !submitting) go(n);
+            }}
+          />
+        }
         stage3d={stage.enabled}
         stepIndex={step - 1}
       >

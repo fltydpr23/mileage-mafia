@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { RollingNumber, SpotlightSurface } from "@/components/KineticPrimitives";
+import SleekDropdown, { type SleekDropdownOption } from "@/components/SleekDropdown";
 import { motionTokens, springs } from "@/lib/motion-tokens";
 import type { EnrichedRunner, LeaderboardGlobalStats } from "@/app/leaderboard/page";
 import {
-  LEAGUE_1_BONUS_FLOOR_KM,
+  CHALLENGERS_PLAYOFF_WIN_BONUS,
+  CHALLENGERS_SPLIT_WINNER_BONUS,
   RELEGATION_FINE,
   SPLIT_PODIUM_BONUSES,
   WEEKLY_BONUS_POINTS,
@@ -396,89 +398,32 @@ export default function LeagueTelemetryDashboard({
           </button>
         </div>
 
-        {/* Split Horizon Selector */}
-        <div
-          className="mm-obsidian-rail flex items-center gap-1 overflow-x-auto rounded-2xl border border-white/[0.08] p-1"
-          style={{ scrollbarWidth: "none" }}
-          role="tablist"
-          aria-label="Season split"
-        >
-          {simulation.splits.map((s) => {
-            const selected = horizon === s.split.id;
-            const current = s.split.id === simulation.activeSplit.split.id;
-            return (
-              <button
-                key={s.split.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setHorizon(s.split.id)}
-                className={`relative flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-medium transition-[color,transform] duration-150 active:scale-[0.97] ${
-                  selected ? "text-white" : "text-[#8a8f98] hover:text-[#d0d6e0]"
-                }`}
-              >
-                {selected && (
-                  <motion.span
-                    layoutId="mm-horizon-pill"
-                    transition={reduceMotion ? { duration: 0 } : springs.pill}
-                    className="mm-machined-pill pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-2.5 bottom-0 h-px opacity-75"
-                      style={{
-                        background: `linear-gradient(90deg, transparent, ${accentHex}, transparent)`,
-                      }}
-                    />
-                  </motion.span>
-                )}
-                <span className="relative z-10">Split {s.split.id}</span>
-                <span className="relative z-10 hidden text-[11px] text-[#62666d] sm:inline">
-                  {s.split.months}
-                </span>
-                {current && (
-                  <span
-                    className="relative z-10 h-1.5 w-1.5 rounded-full"
-                    style={{
-                      backgroundColor: accentHex,
-                      boxShadow: `0 0 8px ${accentHex}99`,
-                    }}
-                    title="Active split"
-                  />
-                )}
-              </button>
-            );
-          })}
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={horizon === "FULL_YEAR"}
-            onClick={() => setHorizon("FULL_YEAR")}
-            className={`relative min-h-[38px] shrink-0 cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-medium transition-[color,transform] duration-150 active:scale-[0.97] ${
-              horizon === "FULL_YEAR"
-                ? "text-white"
-                : "text-[#8a8f98] hover:text-[#d0d6e0]"
-            }`}
-          >
-            {horizon === "FULL_YEAR" && (
-              <motion.span
-                layoutId="mm-horizon-pill"
-                transition={reduceMotion ? { duration: 0 } : springs.pill}
-                className="mm-machined-pill pointer-events-none absolute inset-0 overflow-hidden rounded-xl"
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-2.5 bottom-0 h-px opacity-75"
-                  style={{
-                    background: `linear-gradient(90deg, transparent, ${accentHex}, transparent)`,
-                  }}
-                />
-              </motion.span>
-            )}
-            <span className="relative z-10">Full Year %</span>
-          </button>
-        </div>
+        {/* Split Horizon Dropdown */}
+        <SleekDropdown<SplitHorizon>
+          value={horizon}
+          onChange={setHorizon}
+          prefixLabel="Split"
+          ariaLabel="Select season split"
+          align="right"
+          minMenuWidthPx={235}
+          options={[
+            ...simulation.splits.map((s): SleekDropdownOption<SplitHorizon> => {
+              const current = s.split.id === simulation.activeSplit.split.id;
+              return {
+                value: s.split.id,
+                label: `Split 0${s.split.id}`,
+                sublabel: s.split.months,
+                dotColor: current ? accentHex : undefined,
+                badge: current ? "Live" : undefined,
+              };
+            }),
+            {
+              value: "FULL_YEAR",
+              label: "Full Year",
+              sublabel: "Target %",
+            },
+          ]}
+        />
       </div>
 
       {/* ── 2. PODIUM / PROMOTION SPOTLIGHT ── */}
@@ -606,7 +551,7 @@ export default function LeagueTelemetryDashboard({
                   }}
                 />
                 <div className="relative z-10 min-w-0">
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span
                       className="font-mono font-semibold tabular-nums"
                       style={{ color: isAuto ? CHALLENGER_HEX : "#fbbf24" }}
@@ -624,6 +569,25 @@ export default function LeagueTelemetryDashboard({
                         ? "Auto-Promotion Seat ↑"
                         : `Week ${selectedSplitEval.split.playoffWeek} Playoff Seat`}
                     </span>
+                    {isAuto ? (
+                      <span className="rounded-full border border-[#2dd4bf]/25 bg-[#2dd4bf]/10 px-2 py-0.5 text-[10.5px] font-medium tabular-nums text-[#5eead4]">
+                        +₹{CHALLENGERS_SPLIT_WINNER_BONUS} split
+                      </span>
+                    ) : isCompletedSplit ? (
+                      selectedSplitEval.playoff?.challengerPromoted ? (
+                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-medium tabular-nums text-emerald-300">
+                          +₹{CHALLENGERS_PLAYOFF_WIN_BONUS} Playoff won ↑
+                        </span>
+                      ) : (
+                        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10.5px] font-medium text-[#8a8f98]">
+                          Playoff lost
+                        </span>
+                      )
+                    ) : (
+                      <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10.5px] font-medium tabular-nums text-amber-200">
+                        +₹{CHALLENGERS_PLAYOFF_WIN_BONUS} if Playoff won
+                      </span>
+                    )}
                   </div>
                   <div className="mt-1 truncate text-base font-semibold tracking-tight text-white transition-transform duration-200 group-hover:translate-x-0.5">
                     {row.name}
@@ -678,8 +642,6 @@ export default function LeagueTelemetryDashboard({
           <span className="text-xs text-[#8a8f98]">
             {horizon === "FULL_YEAR"
               ? "100% target unlocks Base Pot"
-              : isPremier
-              ? `1 km = 1 pt · +${WEEKLY_BONUS_POINTS} bonus (${LEAGUE_1_BONUS_FLOOR_KM} km/wk floor)`
               : `1 km = 1 pt · +${WEEKLY_BONUS_POINTS} weekly target bonus`}
           </span>
         </div>
@@ -702,6 +664,18 @@ export default function LeagueTelemetryDashboard({
               const splitPodiumPrize =
                 isPremier && horizon !== "FULL_YEAR" && idx < 3
                   ? SPLIT_PODIUM_BONUSES[idx]
+                  : null;
+              const chalAutoPrize =
+                !isPremier && horizon !== "FULL_YEAR" && idx === 0
+                  ? CHALLENGERS_SPLIT_WINNER_BONUS
+                  : null;
+              const chalPlayoffPrize =
+                !isPremier && horizon !== "FULL_YEAR" && idx === 1
+                  ? isCompletedSplit
+                    ? selectedSplitEval.playoff?.challengerPromoted
+                      ? CHALLENGERS_PLAYOFF_WIN_BONUS
+                      : null
+                    : CHALLENGERS_PLAYOFF_WIN_BONUS
                   : null;
               const yePrize =
                 isPremier && horizon === "FULL_YEAR"
@@ -862,6 +836,16 @@ export default function LeagueTelemetryDashboard({
                         <span className="text-[#e5c76b]">
                           +₹{splitPodiumPrize.toLocaleString("en-IN")} split
                         </span>
+                      ) : chalAutoPrize ? (
+                        <span className="text-[#5eead4]">
+                          +₹{chalAutoPrize.toLocaleString("en-IN")} split
+                        </span>
+                      ) : chalPlayoffPrize ? (
+                        <span className={isCompletedSplit ? "text-emerald-400" : "text-amber-300"}>
+                          {isCompletedSplit
+                            ? `+₹${chalPlayoffPrize} Playoff`
+                            : `+₹${chalPlayoffPrize} if Playoff`}
+                        </span>
                       ) : yePrize ? (
                         <span className="text-[#e5c76b]">
                           {yePrize.sharePct}% pool (₹{yePrize.cashInr.toLocaleString("en-IN")})
@@ -938,6 +922,18 @@ export default function LeagueTelemetryDashboard({
                   const splitPodiumPrize =
                     isPremier && horizon !== "FULL_YEAR" && idx < 3
                       ? SPLIT_PODIUM_BONUSES[idx]
+                      : null;
+                  const chalAutoPrize =
+                    !isPremier && horizon !== "FULL_YEAR" && idx === 0
+                      ? CHALLENGERS_SPLIT_WINNER_BONUS
+                      : null;
+                  const chalPlayoffPrize =
+                    !isPremier && horizon !== "FULL_YEAR" && idx === 1
+                      ? isCompletedSplit
+                        ? selectedSplitEval.playoff?.challengerPromoted
+                          ? CHALLENGERS_PLAYOFF_WIN_BONUS
+                          : null
+                        : CHALLENGERS_PLAYOFF_WIN_BONUS
                       : null;
                   const yePrize =
                     isPremier && horizon === "FULL_YEAR"
@@ -1194,9 +1190,29 @@ export default function LeagueTelemetryDashboard({
                         {splitPodiumPrize ? (
                           <span
                             className="text-[#e5c76b]"
-                            title={`Split podium +₹${splitPodiumPrize.toLocaleString("en-IN")}`}
+                            title={`Premier Split podium +₹${splitPodiumPrize.toLocaleString("en-IN")}`}
                           >
                             +₹{splitPodiumPrize.toLocaleString("en-IN")}
+                          </span>
+                        ) : chalAutoPrize ? (
+                          <span
+                            className="text-[#5eead4]"
+                            title={`Challengers #1 guaranteed +₹${chalAutoPrize} split bonus`}
+                          >
+                            +₹{chalAutoPrize}
+                          </span>
+                        ) : chalPlayoffPrize ? (
+                          <span
+                            className={isCompletedSplit ? "text-emerald-400" : "text-amber-300"}
+                            title={
+                              isCompletedSplit
+                                ? `Won Playoff shootout (+₹${chalPlayoffPrize})`
+                                : `Wins +₹${chalPlayoffPrize} only if #2 wins the Playoff shootout`
+                            }
+                          >
+                            {isCompletedSplit
+                              ? `+₹${chalPlayoffPrize}`
+                              : `+₹${chalPlayoffPrize} if Playoff`}
                           </span>
                         ) : yePrize ? (
                           <span

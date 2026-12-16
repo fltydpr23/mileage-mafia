@@ -7,6 +7,7 @@ import {
   countZeroWeekFineIncidents,
   get2026SeedRank,
   getBonusThresholdKm,
+  settleSeasonReserve70_30,
   simulateSeason2027,
 } from "./league2027.ts";
 
@@ -50,11 +51,11 @@ test("Opening tiers reserve League 1 for Top 6 pre-cutoff and auto-callup #7 pos
   assert.equal(finalized.find((r) => r.name === "Sai")?.openingTier, "SUB_LEAGUE");
 });
 
-test("League 1 enforces the 22 km/wk bonus floor while Sub League uses personal weekly target", () => {
-  // 800 km target = 15.4 km/wk
+test("Both divisions use each runner's personal weekly target (Annual Target ÷ 52)", () => {
+  // 800 km target = 15.4 km/wk in both Premier League and Challengers
   assert.equal(getBonusThresholdKm(800, "SUB_LEAGUE"), 15.4);
-  assert.equal(getBonusThresholdKm(800, "LEAGUE_1"), 22);
-  // 1560 km target = 30.0 km/wk (exceeds 22 floor)
+  assert.equal(getBonusThresholdKm(800, "LEAGUE_1"), 15.4);
+  // 1560 km target = 30.0 km/wk
   assert.equal(getBonusThresholdKm(1560, "LEAGUE_1"), 30);
 });
 
@@ -73,8 +74,13 @@ test("Hybrid Split Points, 1 Auto + 1 Playoff promotion/relegation, ₹250 fines
     { name: "Kushal", annualTargetKm: 1400, weeklyKms: mkWeeks(28, 25) },
     // #5 in L1: Adhi runs 20 km/wk (320 SP), enters Week 17 Playoff and runs 24 km
     { name: "Adhi", annualTargetKm: 2000, weeklyKms: mkWeeks(20, 24) },
-    // #6 in L1: Raja runs 16 km/wk on 800 target -> misses 22 km L1 bonus floor -> 256 SP -> Auto Relegated!
-    { name: "Raja", annualTargetKm: 800, weeklyKms: mkWeeks(16, 16) },
+    // #6 in L1: Raja runs 14 km/wk in Splits 1-2 (< 15.4/wk personal target -> 0 bonuses = 224 SP -> Auto Relegated!),
+    // then surges to 26 km/wk in Split 3 while down in Challengers (944 km = 118% yearly completion)
+    {
+      name: "Raja",
+      annualTargetKm: 800,
+      weeklyKms: Array.from({ length: 52 }, (_, i) => (i >= 34 ? 26 : 14)),
+    },
 
     // Sub League starters
     // #1 in Sub: Boba runs 20 km/wk on 1040 target (20 km/wk -> hits +10 every week = 320 + 160 = 480 SP) -> Auto Promoted!
@@ -90,10 +96,10 @@ test("Hybrid Split Points, 1 Auto + 1 Playoff promotion/relegation, ₹250 fines
   const s1 = sim.splits[0];
   const s2 = sim.splits[1];
 
-  // Verify Raja didn't get cheap +10 bonuses in League 1 (16 km < 22 km floor)
+  // Verify Raja missed +10 bonuses in Split 1 (14 km < 15.4 km personal weekly target)
   const rajaS1 = s1.league1.find((r) => r.name === "Raja");
   assert.equal(rajaS1?.bonusWeeksHit, 0);
-  assert.equal(rajaS1?.splitPoints, 256);
+  assert.equal(rajaS1?.splitPoints, 224);
   assert.equal(rajaS1?.zone, "AUTO_RELEGATE");
 
   // Verify Boba got +10 bonuses in Sub League (20 km >= 20 km personal target)
@@ -127,7 +133,28 @@ test("Hybrid Split Points, 1 Auto + 1 Playoff promotion/relegation, ₹250 fines
     fullYearSim.splits[0].splitPodiumWinners.map((w) => w.bonusInr),
     [1000, 750, 500]
   );
-  assert.equal(fullYearSim.totalSplitPodiumCashInr, 6750);
+  // Split 1 Challengers: #1 Boba gets ₹400, #2 Bhat won Playoff (31 vs 24 km) so gets ₹250
+  assert.deepEqual(
+    fullYearSim.splits[0].challengersSplitWinners.map((w) => ({
+      name: w.name,
+      bonusInr: w.bonusInr,
+      reason: w.reason,
+    })),
+    [
+      { name: "Boba", bonusInr: 400, reason: "AUTO_PROMOTE" },
+      { name: "Bhat", bonusInr: 250, reason: "PLAYOFF_WIN" },
+    ]
+  );
+  // Split 2 Challengers: #1 Adhi (320 SP) gets ₹400, #2 Raja (14 km) loses Playoff to Boba (20 km) so #2 gets ₹0!
+  assert.deepEqual(
+    fullYearSim.splits[1].challengersSplitWinners.map((w) => ({
+      name: w.name,
+      bonusInr: w.bonusInr,
+    })),
+    [{ name: "Adhi", bonusInr: 400 }]
+  );
+  // Total across 3 splits = S1 (2250 + 650) + S2 (2250 + 400) + S3 (2250 + 400, Bhat 18 km < Boba 20 km in Wk 52 Playoff) = 8200
+  assert.equal(fullYearSim.totalSplitPodiumCashInr, 8200);
 
   // Dynamic Year-End Podium splits remaining Penalty Pool 50% / 30% / 20%
   const dyn = allocateDynamicYearEndPodium(fullYearSim.podiumWinners, 8000);
@@ -137,6 +164,41 @@ test("Hybrid Split Points, 1 Auto + 1 Playoff promotion/relegation, ₹250 fines
   );
   // Raja has 104% completion (832 / 800 km) down in Sub League, must NOT be on the podium!
   assert.equal(fullYearSim.podiumWinners.some((p) => p.name === "Raja"), false);
+});
+
+test("70/30 Split Reserve locks >=30% of fines for Year-End Vault and caps low-fine splits at 70%", () => {
+  const res = settleSeasonReserve70_30({
+    currentWeek: 53,
+    // S1 low fines (₹2,000), S2 healthy fines (₹8,000), S3 moderate fines (₹6,000) = ₹16,000 total
+    splitFinesInr: { 1: 2000, 2: 8000, 3: 6000 },
+    // S1 sticker ₹4,000 (> 70% of 2000 = ₹1,400), S2 sticker ₹4,500 (<= 70% of 8000 = ₹5,600), S3 sticker ₹4,200 (= 70% of 6000)
+    splitStickerPayoutsInr: { 1: 4000, 2: 4500, 3: 4200 },
+    seasonMilestonesStickerInr: 1100,
+  });
+
+  // Split 1 pro-rated to ₹1,400 (scale = 0.35), ₹600 locked in vault
+  assert.equal(res.bySplit[1].effectivePayoutsInr, 1400);
+  assert.equal(res.bySplit[1].totalToYearEndVaultInr, 600);
+  assert.equal(res.bySplit[1].payoutScale, 0.35);
+
+  // Split 2 paid 100% (₹4,500), ₹2,400 reserve + ₹1,100 surplus = ₹3,500 to vault
+  assert.equal(res.bySplit[2].effectivePayoutsInr, 4500);
+  assert.equal(res.bySplit[2].payoutScale, 1);
+  assert.equal(res.bySplit[2].totalToYearEndVaultInr, 3500);
+
+  // Split 3 paid 100% (₹4,200), ₹1,800 to vault
+  assert.equal(res.bySplit[3].effectivePayoutsInr, 4200);
+  assert.equal(res.bySplit[3].totalToYearEndVaultInr, 1800);
+
+  // Gross vault = 600 + 3500 + 1800 = ₹5,900; minus ₹1,100 milestones = ₹4,800 net Year-End Podium Vault
+  assert.equal(res.grossYearEndVaultInr, 5900);
+  assert.equal(res.settledMilestonesInr, 1100);
+  assert.equal(res.netYearEndVaultInr, 4800);
+  // Zero out-of-pocket invariant: total paid + net vault === total fines collected (₹16,000)
+  assert.equal(
+    res.totalEffectiveSplitPayoutsInr + res.settledMilestonesInr + res.netYearEndVaultInr,
+    res.totalFinesCollectedInr
+  );
 });
 
 test("Back-to-back zero week fine counter bills ₹250 per consecutive pair", () => {

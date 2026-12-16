@@ -2,7 +2,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  LEAGUE_1_BONUS_FLOOR_KM,
   LEAGUE_1_SIZE,
   RELEGATION_FINE,
   RULES,
@@ -71,7 +70,6 @@ test("validatePbTime allows blank and valid 2026 times, rejects invalid text", (
 test("2027 league constants and unified ₹250 fine parameters are locked", () => {
   assert.equal(LEAGUE_1_SIZE, 6);
   assert.equal(WEEKLY_BONUS_POINTS, 10);
-  assert.equal(LEAGUE_1_BONUS_FLOOR_KM, 22);
   assert.equal(ZERO_WEEK_FINE, 250);
   assert.equal(RELEGATION_FINE, 250);
   assert.ok(RULES.length >= 10);

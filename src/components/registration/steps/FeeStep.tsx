@@ -72,25 +72,27 @@ export default function FeeStep({
         Pay {inr(ENTRY_FEE)} via UPI to lock your spot on the 2027 grid. Add your payment note below so we can verify your transfer.
       </p>
 
-      <div className="reg-left mx-auto grid max-w-2xl gap-8 md:grid-cols-[248px_1fr] md:items-center">
-        <div className="mx-auto w-full max-w-[280px] border border-[var(--reg-field)] bg-[var(--reg-surface)] p-3 md:max-w-[248px]">
+      <div className="reg-left mx-auto grid max-w-2xl gap-6 md:grid-cols-[264px_1fr] md:items-start">
+        {/* Concentric QR Housing (20px outer = 12px inner + 12px p-3) */}
+        <div className="mx-auto w-full max-w-[290px] rounded-[20px] border border-white/[0.1] bg-black/45 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_18px_40px_-12px_rgba(0,0,0,0.75)] md:max-w-[264px]">
           <button
             type="button"
             onClick={() => setRevealed(true)}
             disabled={revealed}
             aria-label={revealed ? "UPI payment QR code" : "Reveal UPI payment QR code"}
-            className="relative block w-full overflow-hidden bg-white p-2.5 text-left disabled:cursor-default"
+            className="relative block w-full cursor-pointer overflow-hidden rounded-xl bg-white p-2.5 text-left transition-transform duration-150 active:scale-[0.98] disabled:cursor-default disabled:active:scale-100"
           >
             <Image
               src="/gpay-qr-clean.png"
               alt={revealed ? "UPI payment QR code for Mileage Mafia" : ""}
               width={976}
               height={905}
-              className="h-auto w-full outline outline-1 -outline-offset-1 outline-black/10"
+              className="h-auto w-full rounded-lg outline outline-1 -outline-offset-1 outline-black/10"
               style={{
                 filter: revealed ? "none" : "blur(18px)",
                 transform: revealed ? "scale(1)" : "scale(1.04)",
-                transition: "filter 450ms cubic-bezier(0.2,0,0,1), transform 450ms cubic-bezier(0.2,0,0,1)",
+                transition:
+                  "filter 450ms cubic-bezier(0.2,0,0,1), transform 450ms cubic-bezier(0.2,0,0,1)",
               }}
               priority
             />
@@ -102,17 +104,18 @@ export default function FeeStep({
                 transition: "opacity 250ms ease-out",
               }}
             >
-              <span className="rounded-full bg-black/80 px-3.5 py-1.5 text-xs font-semibold text-white">
+              <span className="rounded-full bg-black/85 px-4 py-2 text-xs font-semibold text-white shadow-lg">
                 Tap to reveal QR
               </span>
             </span>
           </button>
+
           <p className="reg-label mt-2.5 text-center text-[10px]">Scan with any UPI app</p>
 
           <a
             href="/gpay-qr-clean.png"
             download="mileage-mafia-upi-qr.png"
-            className="reg-chip mt-3 flex min-h-[44px] w-full items-center justify-center"
+            className="reg-chip mt-3 flex min-h-[42px] w-full items-center justify-center"
           >
             Download QR
           </a>
@@ -123,39 +126,42 @@ export default function FeeStep({
               <a
                 key={app.label}
                 href={app.build(upiQuery(note))}
-                className="reg-chip flex min-h-[44px] items-center justify-center text-center"
+                className="reg-chip flex min-h-[42px] items-center justify-center text-center"
               >
                 {app.label}
               </a>
             ))}
           </div>
-          <p className="mt-2 text-center text-[10px] text-neutral-500">App buttons work on your phone.</p>
+          <p className="mt-2 text-center text-[10px] text-neutral-500">
+            App buttons work on your phone.
+          </p>
         </div>
 
-        <div className="flex flex-col gap-6">
+        {/* Elevated Fee Breakdown & Payment Note Card */}
+        <div className="flex flex-col gap-5 rounded-[20px] border border-white/[0.09] bg-white/[0.025] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] sm:p-6">
           <dl>
-            <div className="flex items-baseline justify-between gap-4 py-2.5 reg-line-b">
-              <dt className="reg-label">Prize pot</dt>
-              <dd className="reg-num text-sm font-bold text-[var(--reg-fg)]">{inr(POT_SHARE)}</dd>
+            <div className="flex items-baseline justify-between gap-4 border-b border-white/[0.07] py-2.5">
+              <dt className="reg-label">Base finisher pot</dt>
+              <dd className="reg-num text-sm font-bold text-emerald-300">{inr(POT_SHARE)}</dd>
             </div>
-            <div className="flex items-baseline justify-between gap-4 py-2.5 reg-line-b">
-              <dt className="reg-label">Hosting & upkeep</dt>
-              <dd className="reg-num text-sm font-bold text-[var(--reg-fg)]">{inr(CLUB_SHARE)}</dd>
+            <div className="flex items-baseline justify-between gap-4 border-b border-white/[0.07] py-2.5">
+              <dt className="reg-label">Hosting &amp; upkeep</dt>
+              <dd className="reg-num text-sm font-bold text-neutral-300">{inr(CLUB_SHARE)}</dd>
             </div>
-            <div className="flex items-baseline justify-between gap-4 py-3">
-              <dt className="reg-label text-[var(--reg-fg)]">Total buy-in</dt>
-              <dd className="reg-num text-2xl font-bold text-[var(--reg-fg)]">{inr(ENTRY_FEE)}</dd>
+            <div className="flex items-baseline justify-between gap-4 pt-3.5">
+              <dt className="reg-label text-white">Total buy-in</dt>
+              <dd className="reg-num text-2xl font-bold text-white">{inr(ENTRY_FEE)}</dd>
             </div>
           </dl>
 
           <div>
             <p className="reg-label mb-2">Required UPI note</p>
             <div className="flex items-center gap-2.5">
-              <code className="reg-num min-w-0 flex-1 break-all border border-[var(--reg-field)] bg-[var(--reg-surface)] px-3.5 py-3 text-sm text-[var(--reg-fg)]">
+              <code className="reg-num min-w-0 flex-1 break-all rounded-xl border border-white/[0.11] bg-black/55 px-3.5 py-3 text-sm text-white shadow-[inset_0_2px_5px_rgba(0,0,0,0.5)]">
                 {note}
               </code>
               <button type="button" onClick={copy} className="reg-chip min-h-[46px] shrink-0">
-                {copied ? "Copied" : "Copy"}
+                {copied ? "Copied ✓" : "Copy"}
               </button>
             </div>
           </div>
@@ -165,18 +171,29 @@ export default function FeeStep({
       {error ? (
         <p
           role="alert"
-          className="mx-auto mt-8 max-w-xl border border-[var(--reg-signal)] bg-[var(--reg-surface)] p-4 font-mono text-xs font-semibold text-[var(--reg-fg)]"
+          className="mx-auto mt-8 max-w-xl rounded-xl border border-[var(--reg-signal)] bg-black/60 p-4 font-mono text-xs font-semibold text-white"
         >
           {error}
         </p>
       ) : null}
 
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <button type="button" onClick={onBack} disabled={submitting} className="reg-btn reg-btn-ghost">
+      <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          disabled={submitting}
+          className="reg-btn reg-btn-ghost"
+        >
           Back
         </button>
-        <button type="button" onClick={onSubmit} disabled={submitting} className="reg-btn reg-btn-primary">
-          {submitting ? "Recording…" : "Submit entry"}
+        <button
+          type="button"
+          onClick={onSubmit}
+          disabled={submitting}
+          className="reg-btn reg-btn-primary min-w-[230px]"
+        >
+          <span>{submitting ? "Recording…" : "Lock In 2027 Entry"}</span>
+          {!submitting ? <span aria-hidden="true">→</span> : null}
         </button>
       </div>
     </div>

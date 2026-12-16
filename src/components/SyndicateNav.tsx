@@ -257,11 +257,11 @@ export default function SyndicateNav({
                   {/* Drawer Footer: 2027 Registration CTA + Data Feed + Deadline Days */}
                   <div className="shrink-0 space-y-3.5 border-t border-white/[0.07] bg-[#0a0b0d] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 sm:px-6 sm:pb-5">
                     <Link
-                      href="/onboarding-2027"
+                      href="/registrations-2027"
                       onClick={() => setOpen(false)}
                       className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-neutral-950 transition-[background-color,transform] duration-150 hover:bg-neutral-200 active:scale-[0.98]"
                     >
-                      <span>2027 Registration</span>
+                      <span>Registrations 2027</span>
                       <span aria-hidden="true">→</span>
                     </Link>
 

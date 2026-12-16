@@ -8,6 +8,7 @@ import { RollingNumber, SpotlightSurface } from "@/components/KineticPrimitives"
 import { motionTokens, springs } from "@/lib/motion-tokens";
 import NowPlaying from "@/components/NowPlaying";
 import ShareButton from "@/components/ShareButton";
+import SleekDropdown from "@/components/SleekDropdown";
 import type {
   HabitWeekCell,
   RunnerProfile2027Data,
@@ -581,7 +582,9 @@ export default function RunnerProfileClient({
   const reduceMotion = useReducedMotion();
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>("chase");
-  const [tableView, setTableView] = useState<"splits" | "yearly">("splits");
+  const [tableView, setTableView] = useState<1 | 2 | 3 | "yearly">(
+    profile2027.topStrip.split.id
+  );
   const [hoveredStandingsRow, setHoveredStandingsRow] = useState<string | null>(null);
 
   useEffect(() => {
@@ -805,7 +808,6 @@ export default function RunnerProfileClient({
                 ) : (
                   <span className="text-[#8a8f98]">
                     {fmtKm(topStrip.thisWeek.remainingKm)} km left by Sunday for +10
-                    {topStrip.thisWeek.isFloorApplied ? " (22 km floor)" : ""}
                   </span>
                 )}
               </p>
@@ -1035,62 +1037,44 @@ export default function RunnerProfileClient({
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
                 <div>
                   <h2 className="text-sm font-semibold tracking-tight text-white">
-                    {tableView === "splits"
-                      ? `Club standings · ${topStrip.split.months}`
+                    {tableView !== "yearly"
+                      ? `Club standings · Split 0${tableView} (${
+                          chase.tablesBySplit?.[tableView]?.months ?? topStrip.split.months
+                        })`
                       : "Full club · Yearly target %"}
                   </h2>
                   <p className="text-xs text-[#8a8f98]">
-                    {tableView === "splits"
+                    {tableView !== "yearly"
                       ? "1 floored km = 1 pt · hitting weekly target = +10 pts"
                       : "Combined club ranking toward 100% yearly targets"}
                   </p>
                 </div>
 
-                <div
-                  className="mm-obsidian-rail inline-flex rounded-lg border border-white/[0.08] p-0.5"
-                  role="group"
-                  aria-label="Standings mode"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setTableView("splits")}
-                    className={`relative min-h-[32px] cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      tableView === "splits"
-                        ? "text-white"
-                        : "text-[#8a8f98] hover:text-[#d0d6e0]"
-                    }`}
-                  >
-                    {tableView === "splits" && (
-                      <motion.span
-                        layoutId="mm-dossier-standings-mode"
-                        transition={reduceMotion ? { duration: 0 } : springs.pill}
-                        className="mm-machined-pill pointer-events-none absolute inset-0 rounded-md"
-                      />
-                    )}
-                    <span className="relative z-10">By split</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTableView("yearly")}
-                    className={`relative min-h-[32px] cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      tableView === "yearly"
-                        ? "text-white"
-                        : "text-[#8a8f98] hover:text-[#d0d6e0]"
-                    }`}
-                  >
-                    {tableView === "yearly" && (
-                      <motion.span
-                        layoutId="mm-dossier-standings-mode"
-                        transition={reduceMotion ? { duration: 0 } : springs.pill}
-                        className="mm-machined-pill pointer-events-none absolute inset-0 rounded-md"
-                      />
-                    )}
-                    <span className="relative z-10">Full club · Year %</span>
-                  </button>
-                </div>
+                <SleekDropdown<1 | 2 | 3 | "yearly">
+                  value={tableView}
+                  onChange={setTableView}
+                  prefixLabel="Split"
+                  ariaLabel="Select standings split"
+                  align="right"
+                  minMenuWidthPx={230}
+                  options={[
+                    ...([1, 2, 3] as const).map((sId) => ({
+                      value: sId,
+                      label: `Split 0${sId}`,
+                      sublabel: chase.tablesBySplit?.[sId]?.months,
+                      dotColor: sId === topStrip.split.id ? accentHex : undefined,
+                      badge: sId === topStrip.split.id ? "Live" : undefined,
+                    })),
+                    {
+                      value: "yearly" as const,
+                      label: "Full Club",
+                      sublabel: "Year %",
+                    },
+                  ]}
+                />
               </div>
 
-              {tableView === "splits" ? (
+              {tableView !== "yearly" ? (
                 <div
                   className="divide-y divide-white/[0.07] border-t border-white/[0.06]"
                   onMouseLeave={() => setHoveredStandingsRow(null)}
@@ -1101,13 +1085,17 @@ export default function RunnerProfileClient({
                         label: "Premier League",
                         dot: "#d4af37",
                         rgb: "212, 175, 55",
-                        rows: chase.premierTable,
+                        rows:
+                          chase.tablesBySplit?.[tableView]?.premierTable ??
+                          chase.premierTable,
                       },
                       {
                         label: "Challengers",
                         dot: "#2dd4bf",
                         rgb: "45, 212, 191",
-                        rows: chase.challengersTable,
+                        rows:
+                          chase.tablesBySplit?.[tableView]?.challengersTable ??
+                          chase.challengersTable,
                       },
                     ] as const
                   ).map((div) =>
@@ -1825,8 +1813,8 @@ export default function RunnerProfileClient({
                     </ul>
                   ) : (
                     <p className="mt-2 text-xs text-[#62666d] leading-relaxed">
-                      None yet. Hit your weekly target 4 weeks in a row within a split for +₹150,
-                      or finish Top 3 in Premier League for ₹1,000 / ₹750 / ₹500.
+                      None yet. Unlock split streaks (4-wk ₹150 → 6-wk ₹200 → 8-wk ₹300 → 12-wk ₹400, highest tier pays),
+                      finish Top 3 in Premier League (₹1,000 / ₹750 / ₹500), or finish Challengers #1 (+₹400) / win Playoff as #2 (+₹250).
                     </p>
                   )}
                 </div>
@@ -1883,7 +1871,7 @@ export default function RunnerProfileClient({
 
               <div className="flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
                 <span className="text-[#8a8f98]">
-                  Premier League podium (₹1k/₹750/₹500 split · 50/30/20% year-end)
+                  Year-end vault podium (50/30/20% of 30%+ fine reserve)
                 </span>
                 <span
                   className="font-medium"

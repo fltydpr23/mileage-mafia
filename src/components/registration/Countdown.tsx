@@ -7,11 +7,9 @@ import { REGISTRATION_CLOSES_AT, formatClosingDate, getTimeLeft } from "@/lib/re
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
- * Ticks once a second toward the cutoff. Starts from the server's clock so the
- * first render matches the server HTML, then follows the server-relative offset
- * so a wrong device clock can't change the deadline. Not a live region: a
- * per-second announcement would be hostile, so the date is plain text for
- * screen readers.
+ * Ticks once a second toward the cutoff inside 4 recessed physical digit wells.
+ * Starts from the server's clock so first render matches server HTML, then tracks
+ * the server-relative offset so a wrong device clock cannot shift the deadline.
  */
 export default function Countdown({ serverNow }: { serverNow: number }) {
   const router = useRouter();
@@ -30,25 +28,39 @@ export default function Countdown({ serverNow }: { serverNow: number }) {
     if (done) router.refresh();
   }, [done, router]);
 
-  const cells: [string, number][] = [
-    ["Days", t.days],
-    ["Hrs", t.hours],
-    ["Min", t.minutes],
-    ["Sec", t.seconds],
+  const cells: [string, number, boolean][] = [
+    ["Days", t.days, false],
+    ["Hours", t.hours, false],
+    ["Mins", t.minutes, false],
+    ["Secs", t.seconds, true],
   ];
 
   return (
-    <time dateTime={REGISTRATION_CLOSES_AT} className="block">
+    <time dateTime={REGISTRATION_CLOSES_AT} className="block px-3 pb-3 pt-2.5 sm:px-4 sm:pb-3.5">
       <span className="sr-only">Registration closes {formatClosingDate()}</span>
-      <span aria-hidden="true" className="reg-row-grid grid-cols-4">
-        {cells.map(([label, value]) => (
-          <span key={label} className="flex flex-col items-center justify-center gap-1 px-3 py-4 text-center sm:py-5">
-            <span className="reg-scoreboard text-3xl font-black leading-none sm:text-4xl">{pad(value)}</span>
-            <span className="reg-label">{label}</span>
+      <span aria-hidden="true" className="grid grid-cols-4 gap-2 sm:gap-3">
+        {cells.map(([label, value, isSeconds]) => (
+          <span
+            key={label}
+            className="reg-chrono-well relative flex flex-col items-center justify-center gap-1.5 px-2 py-3.5 text-center sm:py-4"
+          >
+            <span
+              className={`reg-scoreboard text-3xl font-black leading-none sm:text-[2.5rem] ${
+                isSeconds ? "text-cyan-200" : "text-white"
+              }`}
+            >
+              {pad(value)}
+            </span>
+            <span
+              className={`font-mono text-[9.5px] font-bold uppercase tracking-[0.2em] ${
+                isSeconds ? "text-cyan-300/80" : "text-neutral-400"
+              }`}
+            >
+              {label}
+            </span>
           </span>
         ))}
       </span>
     </time>
   );
 }
-

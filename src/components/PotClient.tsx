@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { POT_SHARE, RELEGATION_FINE, ZERO_WEEK_FINE } from "@/lib/registration";
+import SleekDropdown from "@/components/SleekDropdown";
 import type { SeasonBundle } from "@/lib/seasonData";
 import { countZeroWeekFineIncidents, resolveCanonicalId } from "@/lib/league2027";
 import {
@@ -26,7 +27,7 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
   const [activeTab, setActiveTab] = useState<PotTab>("BASE_POT");
   const [auditSplit, setAuditSplit] = useState<AuditSplitFilter>("ALL");
 
-  const { runners, simulation, challenges, globalStats } = bundle;
+  const { runners, simulation, challenges, reserve, globalStats } = bundle;
 
   // Elapsed-year pace benchmark (week / 52 * 100, with 10% grace buffer for "On Pace")
   const yearPacePct = (globalStats.currentWeek / 52) * 100;
@@ -107,12 +108,41 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
             ? relBySplit[1] + relBySplit[2] + relBySplit[3]
             : relBySplit[auditSplit];
 
+        const splitPodiumAndStreaksBySplit: Record<1 | 2 | 3, number> = { 1: 0, 2: 0, 3: 0 };
+        for (const sId of [1, 2, 3] as const) {
+          const scale = reserve?.bySplit[sId]?.payoutScale ?? 1;
+          const chCash = challenges.bySplit[sId].byRunnerId[r.id]?.totalCashEarnedInr ?? 0;
+          const spEval = simulation.splits[sId - 1];
+          const premWin = spEval.splitPodiumWinners.find(
+            (w) => resolveCanonicalId(w.name) === r.id
+          );
+          const chalWin = spEval.challengersSplitWinners.find(
+            (w) => resolveCanonicalId(w.name) === r.id
+          );
+          const spCash = (premWin?.bonusInr ?? 0) + (chalWin?.bonusInr ?? 0);
+          splitPodiumAndStreaksBySplit[sId] = Math.round((chCash + spCash) * scale);
+        }
+
+        let milestoneEarned = 0;
+        if (auditSplit === "ALL") {
+          for (const w of Object.values(challenges.milestoneWinners)) {
+            if (w && resolveCanonicalId(w.name) === r.id) {
+              const mScale =
+                challenges.totalSeasonMilestonesInr > 0 && reserve
+                  ? reserve.settledMilestonesInr / challenges.totalSeasonMilestonesInr
+                  : 1;
+              milestoneEarned += Math.round(w.cashInr * mScale);
+            }
+          }
+        }
+
         const bounties =
           auditSplit === "ALL"
-            ? (challenges.bySplit[1].byRunnerId[r.id]?.totalCashEarnedInr ?? 0) +
-              (challenges.bySplit[2].byRunnerId[r.id]?.totalCashEarnedInr ?? 0) +
-              (challenges.bySplit[3].byRunnerId[r.id]?.totalCashEarnedInr ?? 0)
-            : challenges.bySplit[auditSplit].byRunnerId[r.id]?.totalCashEarnedInr ?? 0;
+            ? splitPodiumAndStreaksBySplit[1] +
+              splitPodiumAndStreaksBySplit[2] +
+              splitPodiumAndStreaksBySplit[3] +
+              milestoneEarned
+            : splitPodiumAndStreaksBySplit[auditSplit];
 
         // If sheet had legacy 2026 fine (e.g. SD ₹2000) and no computed B2B in ALL view, show sheet fallback
         const effectiveB2b =
@@ -135,7 +165,7 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
         };
       })
       .sort((a, b) => b.totalFines - a.totalFines || b.bounties - a.bounties);
-  }, [runners, simulation.splits, globalStats.currentWeek, auditSplit, challenges.bySplit, divisionByRunnerId]);
+  }, [runners, simulation.splits, globalStats.currentWeek, auditSplit, challenges.bySplit, challenges.milestoneWinners, challenges.totalSeasonMilestonesInr, reserve, divisionByRunnerId]);
 
   const totalB2bDisplayed = penaltyLedgerRows.reduce((s, r) => s + r.b2bFine, 0);
   const totalRelDisplayed = penaltyLedgerRows.reduce((s, r) => s + r.relFine, 0);
@@ -492,10 +522,10 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
 
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <DossierStatTile
-                  label="Net Penalty Pool"
+                  label="Year-End Vault (30%+)"
                   value={`₹${globalStats.penaltyFund.toLocaleString("en-IN")}`}
                   accentText="text-amber-200"
-                  sub="Fines collected − streak bounties"
+                  sub="30% fine reserve + unused split surplus"
                 />
                 <DossierStatTile
                   label="B2B Zero-Week Fines"
@@ -510,18 +540,89 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
                   sub={`₹${RELEGATION_FINE} per Premier League drop`}
                 />
                 <DossierStatTile
-                  label="Split Podiums"
-                  value="₹1k / ₹750 / ₹500"
+                  label="Split Prizes (70% Cap)"
+                  value="Prem Top 3 · Chal #1/#2*"
                   accentText="text-emerald-200"
-                  sub={`₹${totalBountiesDisplayed.toLocaleString(
-                    "en-IN"
-                  )} bounties + split podiums paid`}
+                  sub="Prem ₹1k/750/500 · Chal ₹400 + ₹250 Playoff"
                   barValue={Math.min(10000, globalStats.penaltyFund)}
                   barMax={10000}
                   barColor="bg-amber-500"
                 />
               </div>
             </section>
+
+            {/* 70 / 30 Split Reserve Breakdown */}
+            {reserve && (
+              <section className="space-y-3">
+                <DossierSectionLabel
+                  rightSlot={
+                    <span className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-300">
+                      70% Split Envelope · 30% Year-End Vault
+                    </span>
+                  }
+                >
+                  70 / 30 Split Reserve Guardrail
+                </DossierSectionLabel>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {([1, 2, 3] as const).map((sId) => {
+                    const led = reserve.bySplit[sId];
+                    const spDef = simulation.splits[sId - 1].split;
+                    return (
+                      <div
+                        key={sId}
+                        className="rounded-xl bg-black/35 border border-white/[0.06] p-4 space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-black uppercase tracking-wider text-white">
+                            Split 0{sId} · {spDef.months}
+                          </span>
+                          <span
+                            className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                              led.isSettled
+                                ? "bg-emerald-950/70 text-emerald-200 border border-emerald-700/40"
+                                : "bg-white/5 text-neutral-400 border border-white/10"
+                            }`}
+                          >
+                            {led.isSettled
+                              ? led.payoutScale < 1
+                                ? `Settled (${Math.round(led.payoutScale * 100)}%)`
+                                : "Settled (100%)"
+                              : "Live / Upcoming"}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
+                          <div>
+                            <div className="text-[9.5px] uppercase text-neutral-500 font-bold">
+                              Fines
+                            </div>
+                            <div className="font-bold text-rose-200 mt-0.5">
+                              ₹{led.finesCollectedInr.toLocaleString("en-IN")}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-[9.5px] uppercase text-neutral-500 font-bold">
+                              70% Paid
+                            </div>
+                            <div className="font-bold text-emerald-200 mt-0.5">
+                              ₹{led.effectivePayoutsInr.toLocaleString("en-IN")}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="text-[9.5px] uppercase text-neutral-500 font-bold">
+                              30%+ Vault
+                            </div>
+                            <div className="font-bold text-amber-200 mt-0.5">
+                              ₹{led.totalToYearEndVaultInr.toLocaleString("en-IN")}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
 
             {/* Premier League Podium Allocation Strip */}
             <section className="space-y-3">
@@ -570,22 +671,26 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
                   Deadline Day Fines &amp; Bounty Settlement Ledger
                 </DossierSectionLabel>
 
-                <div className="inline-flex items-center p-1 rounded-xl bg-black/40 border border-white/[0.07] self-start shrink-0">
-                  {(["ALL", 1, 2, 3] as const).map((sp) => (
-                    <button
-                      key={sp}
-                      type="button"
-                      onClick={() => setAuditSplit(sp)}
-                      className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-[0.14em] transition-all cursor-pointer ${
-                        auditSplit === sp
-                          ? "bg-white text-neutral-950"
-                          : "text-neutral-400 hover:text-white"
-                      }`}
-                    >
-                      {sp === "ALL" ? "All Splits" : `Split 0${sp}`}
-                    </button>
-                  ))}
-                </div>
+                <SleekDropdown<AuditSplitFilter>
+                  value={auditSplit}
+                  onChange={setAuditSplit}
+                  prefixLabel="Split"
+                  ariaLabel="Filter settlement ledger by split"
+                  align="right"
+                  minMenuWidthPx={225}
+                  options={[
+                    { value: "ALL", label: "All Splits", sublabel: "Full Season" },
+                    ...simulation.splits.map((s) => ({
+                      value: s.split.id,
+                      label: `Split 0${s.split.id}`,
+                      sublabel: s.split.months,
+                      dotColor:
+                        s.split.id === simulation.activeSplit.split.id
+                          ? "#10b981"
+                          : undefined,
+                    })),
+                  ]}
+                />
               </div>
 
               <div className="rounded-2xl bg-black/35 border border-white/[0.06] overflow-hidden">
