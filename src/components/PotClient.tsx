@@ -652,6 +652,7 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
                         {p.name}
                       </div>
                       <div className="text-xs font-mono text-neutral-400 mt-0.5">
+                        {Math.round(p.totalSplitPoints).toLocaleString("en-IN")} split pts ·{" "}
                         {p.annualCompletionPct.toFixed(1)}% ·{" "}
                         {Math.round(p.yearlyKm).toLocaleString("en-IN")} km
                       </div>

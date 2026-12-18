@@ -537,6 +537,7 @@ export type SeasonSimulationResult = {
   podiumWinners: Array<{
     place: 1 | 2 | 3;
     name: string;
+    totalSplitPoints: number;
     annualCompletionPct: number;
     yearlyKm: number;
     bonusInr: number;
@@ -617,16 +618,31 @@ export function simulateSeason2027(
     relegationFineByRunner[id] = count * RELEGATION_FINE;
   }
 
+  const totalSplitPointsByRunner: Record<string, number> = {};
+  for (const ev of evaluations) {
+    for (const row of ev.league1) {
+      const id = resolveCanonicalId(row.name);
+      totalSplitPointsByRunner[id] = (totalSplitPointsByRunner[id] ?? 0) + row.splitPoints;
+    }
+    for (const row of ev.subLeague) {
+      const id = resolveCanonicalId(row.name);
+      totalSplitPointsByRunner[id] = (totalSplitPointsByRunner[id] ?? 0) + row.splitPoints;
+    }
+  }
+
   const split3 = evaluations[2];
   // Option A Podium Guardrail: Only runners inside League 1 in Split 3 (and not relegated out on Wk 52 if finalized)
   const split3RelegatedIds = new Set(split3.relegatedNames.map(resolveCanonicalId));
   const eligibleL1Survivors = split3.league1
     .filter((r) => !split3RelegatedIds.has(resolveCanonicalId(r.name)))
     .sort((a, b) => {
-      if (b.annualCompletionPct !== a.annualCompletionPct) {
-        return b.annualCompletionPct - a.annualCompletionPct;
+      const spA = totalSplitPointsByRunner[resolveCanonicalId(a.name)] ?? 0;
+      const spB = totalSplitPointsByRunner[resolveCanonicalId(b.name)] ?? 0;
+      if (spB !== spA) return spB - spA;
+      if (b.yearlyKmToDate !== a.yearlyKmToDate) {
+        return b.yearlyKmToDate - a.yearlyKmToDate;
       }
-      return b.yearlyKmToDate - a.yearlyKmToDate;
+      return b.annualCompletionPct - a.annualCompletionPct;
     });
 
   const splitPodiumCashByRunner: Record<string, number> = {};
@@ -647,6 +663,7 @@ export function simulateSeason2027(
   const podiumWinners = eligibleL1Survivors.slice(0, 3).map((r, idx) => ({
     place: (idx + 1) as 1 | 2 | 3,
     name: r.name,
+    totalSplitPoints: totalSplitPointsByRunner[resolveCanonicalId(r.name)] ?? 0,
     annualCompletionPct: r.annualCompletionPct,
     yearlyKm: r.yearlyKmToDate,
     bonusInr: PODIUM_BONUSES[idx],

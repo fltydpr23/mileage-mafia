@@ -235,8 +235,18 @@ export const RULES: RuleItem[] = [
   },
   {
     category: "Buy-In, Fines & Prize Pot",
-    title: "Base pot, split prizes & 70/30 vault",
-    desc: "Every runner in either league who reaches 100% of their yearly target splits the base pot equally. On each Deadline Day, up to 70% of that split's collected fines funds split prizes — Premier League Top 3 (₹1,000 / ₹750 / ₹500), Challengers #1 (₹400) & #2 (₹250 only if they win the Playoff), plus each runner's highest unlocked split streak (4-wk ₹150, 6-wk ₹200, 8-wk ₹300, 12-wk ₹400; pro-rated if fines are lower). The remaining 30% (plus any unused split surplus) is locked into the Year-End Vault and split 50% / 30% / 20% on December 31 among the top 3 Premier League survivors ranked by full-year target %.",
+    title: "The Base Pot (Both Leagues)",
+    desc: "Hit 100% of your yearly target by December 31 and you split the ₹1,000 × runners Base Pot equally — whether you finish in the Premier League or Challengers.",
+  },
+  {
+    category: "Buy-In, Fines & Prize Pot",
+    title: "Split & Streak Prizes (Every 4 Months)",
+    desc: "On each Deadline Day (April 30, August 31, December 31), up to 70% of that split's collected fines funds split rewards: ₹1,000 / ₹750 / ₹500 for Premier League Top 3, ₹400 for Challengers #1 (+₹250 for #2 if they win the Playoff), plus weekly target streak bonuses (scaled to the pool if fines are lower).",
+  },
+  {
+    category: "Buy-In, Fines & Prize Pot",
+    title: "Year-End Premier Podium",
+    desc: "The remaining 30% of every split's fines (plus any unused split pool) is locked for December 31 and split 50% / 30% / 20% among the top 3 Premier League survivors, ranked by total full-year Split Points (Split 1 + Split 2 + Split 3).",
   },
 
   // V. Governance

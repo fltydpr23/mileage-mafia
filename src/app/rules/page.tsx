@@ -91,12 +91,26 @@ const RULE_METADATA: Record<
     context:
       "All fines must be settled in full on Deadline Days: April 30, August 31, and December 31. Your fine is someone else's reward: it funds the yearly/monthly challenges, birthday run bonuses, weekly streak bonuses etc. Relegated runners also wear the ↓ Relegated badge for the entire next split.",
   },
-  "Base pot, split prizes & 70/30 vault": {
-    tag: "70/30 Vault & Podiums",
-    pill: "bg-amber-900/50 text-amber-200 border-amber-700/35",
-    highlight: "70% Split Pool · 30% Year-End Vault",
+  "The Base Pot (Both Leagues)": {
+    tag: "Base Pot",
+    pill: "bg-emerald-950/80 text-emerald-200 border-emerald-700/35",
+    highlight: "100% Target = Equal Share",
     context:
-      "Up to 70% of each split's fines funds Premier Top 3 (₹1,000 / ₹750 / ₹500), Challengers #1 (₹400) & #2 (₹250 only if Playoff won), and highest-tier split streaks (4-wk ₹150 → 6-wk ₹200 → 8-wk ₹300 → 12-wk ₹400). At least 30% (+ unused surplus) locks into the Dec 31 Year-End Vault (50% / 30% / 20% Premier League podium).",
+      "Every runner in either Premier League or Challengers who reaches 100% of their yearly target by December 31 splits the ₹1,000 × N Base Pot equally.",
+  },
+  "Split & Streak Prizes (Every 4 Months)": {
+    tag: "70% Split Pool",
+    pill: "bg-cyan-950/70 text-cyan-200 border-cyan-700/35",
+    highlight: "Prem Top 3 · Chal #1/#2* · Streaks",
+    context:
+      "Up to 70% of each split's fines funds Premier Top 3 (₹1,000 / ₹750 / ₹500), Challengers #1 (₹400) & #2 (₹250 only if Playoff won), and highest-tier split streaks (₹150 / ₹200 / ₹300 / ₹400).",
+  },
+  "Year-End Premier Podium": {
+    tag: "30% Year-End Vault",
+    pill: "bg-amber-900/50 text-amber-200 border-amber-700/35",
+    highlight: "50% / 30% / 20% by Total Split Pts",
+    context:
+      "At least 30% of every split's fines locks into the Dec 31 Year-End Vault and splits 50% / 30% / 20% among the top 3 Premier League survivors ranked by total full-year Split Points (S1 + S2 + S3).",
   },
   "Group votes": {
     tag: "Governance",
@@ -393,7 +407,7 @@ export default function RulesPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-lg font-black uppercase tracking-tight text-white">
-                  Ranked by Full-Year Target % Among Split 3 Premier League Survivors
+                  Ranked by Total Full-Year Split Points Among Split 3 Premier League Survivors
                 </h3>
                 <p className="text-xs text-neutral-400 mt-1">
                   70 / 30 Split Reserve: Up to 70% of each split&apos;s fines funds Premier Top 3 (₹1,000 / ₹750 / ₹500), Challengers #1 (₹400) &amp; #2 (₹250 only if Playoff won), and highest-tier split streaks (₹150 / ₹200 / ₹300 / ₹400). At least 30% (+ unused surplus) locks into the Year-End Vault and splits 50% / 30% / 20% on December 31.
@@ -410,7 +424,7 @@ export default function RulesPage() {
                   <div className="text-[9.5px] font-black uppercase tracking-[0.2em] text-amber-200">
                     01 · Champion
                   </div>
-                  <div className="text-xs text-neutral-400 mt-0.5">Highest Annual %</div>
+                  <div className="text-xs text-neutral-400 mt-0.5">Highest Total Split Pts</div>
                 </div>
                 <span className="text-2xl font-black tabular-nums text-amber-200">
                   50%
@@ -422,7 +436,7 @@ export default function RulesPage() {
                   <div className="text-[9.5px] font-black uppercase tracking-[0.2em] text-neutral-300">
                     02 · Runner-Up
                   </div>
-                  <div className="text-xs text-neutral-400 mt-0.5">2nd Highest %</div>
+                  <div className="text-xs text-neutral-400 mt-0.5">2nd Most Split Pts</div>
                 </div>
                 <span className="text-2xl font-black tabular-nums text-neutral-200">
                   30%
@@ -434,7 +448,7 @@ export default function RulesPage() {
                   <div className="text-[9.5px] font-black uppercase tracking-[0.2em] text-amber-300/80">
                     03 · Third Step
                   </div>
-                  <div className="text-xs text-neutral-400 mt-0.5">3rd Highest %</div>
+                  <div className="text-xs text-neutral-400 mt-0.5">3rd Most Split Pts</div>
                 </div>
                 <span className="text-2xl font-black tabular-nums text-amber-300/90">
                   20%

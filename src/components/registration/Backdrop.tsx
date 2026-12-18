@@ -92,14 +92,6 @@ export default function Backdrop({ activeIndex = 0 }: { activeIndex?: number }) 
 
       {/* Exposure & Vignette Scrim for WCAG AAA Form Legibility */}
       <div className="reg-backdrop-scrim" />
-
-      {/* Subtle Editorial Lookbook Spec Watermark (wide screens only) */}
-      <div className="pointer-events-none fixed bottom-5 left-6 hidden xl:flex items-center gap-3 z-[2] opacity-55">
-        <span className="inline-block h-[1px] w-6 bg-[var(--reg-fg)]/40" />
-        <span className="reg-label tracking-[0.18em] text-[10px]">
-          MM // ENDURANCE ARCHIVE · 52W · ASPHALT DIVISION
-        </span>
-      </div>
     </div>
   );
 }
