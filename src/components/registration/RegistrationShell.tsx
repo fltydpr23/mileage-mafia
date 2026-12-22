@@ -159,12 +159,6 @@ export default function RegistrationShell({
             >
               Starting Grid
             </Link>
-            <Link
-              href="/leaderboard"
-              className="rounded-full bg-white px-3.5 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-neutral-950 shadow-[0_6px_18px_rgba(255,255,255,0.18)] transition-[background-color,transform] duration-150 hover:bg-neutral-200 active:scale-[0.96]"
-            >
-              ← Standings
-            </Link>
           </div>
         </header>
 

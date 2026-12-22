@@ -110,8 +110,8 @@ export default function ConfirmedStep({
         <Link href="/waiting-room" className="reg-btn reg-btn-primary">
           Open waiting room
         </Link>
-        <Link href="/leaderboard" className="reg-btn reg-btn-ghost">
-          2026 leaderboard
+        <Link href="/2026" className="reg-btn reg-btn-ghost">
+          2026 Season Wrapped
         </Link>
       </div>
     </div>

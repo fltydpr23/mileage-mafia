@@ -67,7 +67,7 @@ export default function RulesStep({
       </StepHeading>
 
       <p className="reg-copy mb-6">
-        Read every clause and check it off so the whole starting grid runs under the same terms.
+        Nothing crazy—just read through and tick each one off so everyone&apos;s playing by the same rules all year.
       </p>
 
       {/* Last Date for Registration + Mandatory Deadline Dates Callout */}

@@ -47,9 +47,6 @@ export default async function WaitingRoomPage() {
         <Link href="/rules" className="reg-btn reg-btn-ghost">
           Club rules
         </Link>
-        <Link href="/leaderboard" className="reg-btn reg-btn-ghost">
-          Standings
-        </Link>
       </div>
     </RegistrationShell>
   );

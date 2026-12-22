@@ -12,6 +12,7 @@ import {
   WEEKLY_BONUS_POINTS,
   ZERO_WEEK_FINE,
   formatClosingDate,
+  getRegistrationStatus,
 } from "@/lib/registration";
 import { SPLITS_2027 } from "@/lib/league2027";
 import {
@@ -19,6 +20,8 @@ import {
   DossierDivider,
   DossierSectionLabel,
 } from "@/components/DossierPrimitives";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Club Dossier & Rules · Mileage Mafia",
@@ -122,6 +125,8 @@ const RULE_METADATA: Record<
 };
 
 export default function RulesPage() {
+  const isRegistrationOpen = getRegistrationStatus() !== "closed";
+
   return (
     <main className="min-h-screen bg-[#0a0a0a] text-white relative overflow-x-hidden selection:bg-cyan-500/25 pb-24">
       <DossierAtmosphere auraColor="#a5f3fc" />
@@ -151,18 +156,29 @@ export default function RulesPage() {
             >
               Starting Grid
             </Link>
-            <Link
-              href="/pot"
-              className="px-3.5 py-2 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-[10px] font-black uppercase tracking-[0.16em] text-neutral-300 hover:text-white transition-colors"
-            >
-              Pot &amp; Fines
-            </Link>
-            <Link
-              href="/leaderboard"
-              className="px-4 py-2 rounded-full bg-white text-neutral-950 hover:bg-neutral-200 text-[10px] font-black uppercase tracking-[0.16em] transition-colors"
-            >
-              ← Standings
-            </Link>
+            {isRegistrationOpen ? (
+              <Link
+                href="/registrations-2027"
+                className="px-4 py-2 rounded-full bg-white text-neutral-950 hover:bg-neutral-200 text-[10px] font-black uppercase tracking-[0.16em] transition-colors"
+              >
+                Registrations 2027 →
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/pot"
+                  className="px-3.5 py-2 rounded-full bg-black/40 border border-white/10 hover:border-white/25 text-[10px] font-black uppercase tracking-[0.16em] text-neutral-300 hover:text-white transition-colors"
+                >
+                  Pot &amp; Fines
+                </Link>
+                <Link
+                  href="/leaderboard"
+                  className="px-4 py-2 rounded-full bg-white text-neutral-950 hover:bg-neutral-200 text-[10px] font-black uppercase tracking-[0.16em] transition-colors"
+                >
+                  ← Standings
+                </Link>
+              </>
+            )}
           </div>
         </header>
 
