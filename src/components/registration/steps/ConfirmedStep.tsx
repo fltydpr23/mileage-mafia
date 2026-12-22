@@ -80,7 +80,7 @@ export default function ConfirmedStep({
             <dd className="mt-1 font-mono text-xs font-bold uppercase tracking-[0.08em] text-[var(--reg-fg)]">
               {entry.openingTier === "LEAGUE_1"
                 ? `Premier League · Seed #${entry.seed2026}`
-                : "Challengers · Opening Grid"}
+                : "Challengers League · Opening Grid"}
             </dd>
           </div>
           <div className="col-span-2 p-5">

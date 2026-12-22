@@ -76,7 +76,7 @@ function WeeklySparkline({
   }
 
   if (vals.length < 2 || vals.every((v) => v === 0)) {
-    return <span className="text-xs text-[#62666d]">—</span>;
+    return <span className="text-xs text-[#9aa1ad]">—</span>;
   }
 
   const maxV = Math.max(thresholdKm, ...vals, 1);
@@ -391,7 +391,7 @@ export default function LeagueTelemetryDashboard({
                 boxShadow: !isPremier ? `0 0 8px ${CHALLENGER_HEX}99` : "none",
               }}
             />
-            <span className="relative z-10">Challengers</span>
+            <span className="relative z-10">Challengers League</span>
             <span className="relative z-10 rounded-md bg-white/[0.07] px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-[#d0d6e0]">
               {subCount}
             </span>
@@ -426,196 +426,389 @@ export default function LeagueTelemetryDashboard({
         />
       </div>
 
-      {/* ── 2. PODIUM / PROMOTION SPOTLIGHT ── */}
-      {isPremier && divisionRows.length > 0 && (
-        <section
-          aria-label="Premier League Podium"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
-        >
-          {divisionRows.slice(0, 3).map((row, idx) => {
-            const full = runnerMap.get(row.name.trim().toLowerCase());
-            const ytd = full?.yearlyKm ?? row.yearlyKmToDate;
-            const pct = full?.completion ?? row.annualCompletionPct;
-            const splitPrize = SPLIT_PODIUM_BONUSES[idx] ?? 0;
-            const yePrize = yearEndPodiumByName.get(row.name.trim().toLowerCase());
-            const isFirst = idx === 0;
+      {/* ── 2. STEPPED PODIUM / PROMOTION GATE ── */}
+      {isPremier && divisionRows.length > 0 && (() => {
+        const top3 = divisionRows.slice(0, 3);
+        const leaderScore =
+          horizon === "FULL_YEAR"
+            ? (runnerMap.get(top3[0].name.trim().toLowerCase())?.completion ??
+                top3[0].annualCompletionPct)
+            : top3[0].splitPoints;
 
-            return (
-              <SpotlightSurface
-                key={`podium-${idx}`}
-                href={`/runners/${encodeURIComponent(row.name)}`}
-                sheen
-                accentRgb={isFirst ? "212, 175, 55" : "255, 255, 255"}
-                className={`group block overflow-hidden rounded-2xl border p-4 transition-[border-color,transform] duration-200 hover:-translate-y-[1px] active:scale-[0.99] sm:p-5 ${
-                  isFirst
-                    ? "border-[#d4af37]/30 hover:border-[#d4af37]/50"
-                    : "border-white/[0.08] hover:border-white/15"
-                }`}
-              >
-                {isFirst && (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0"
-                      style={{
-                        background:
-                          "radial-gradient(260px circle at 0% 0%, rgba(212,175,55,0.11), transparent 72%)",
-                      }}
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="mm-leader-shimmer pointer-events-none absolute inset-0"
-                    />
-                  </>
-                )}
+        const plinthConfigs = [
+          {
+            idx: 0,
+            orderCls: "order-2",
+            heightCls: "min-h-[164px] sm:min-h-[252px]",
+            plinthCls: "mm-plinth-gold z-20",
+            rimGradient:
+              "linear-gradient(90deg, transparent 0%, #f5d87a 32%, #d4af37 50%, #f5d87a 68%, transparent 100%)",
+            labelColor: "#f0d57b",
+            badgeCls:
+              "border-[#d4af37]/35 bg-[#d4af37]/12 text-[#f5df8c] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]",
+            numeralColor: "rgba(212, 175, 55, 0.10)",
+            scoreSizeCls: "text-[26px] sm:text-[50px]",
+            title: "1st Place",
+            shortTitle: "1st",
+            accentBar: "#d4af37",
+            riseDelay: 0.12,
+          },
+          {
+            idx: 1,
+            orderCls: "order-1",
+            heightCls: "min-h-[136px] sm:min-h-[212px]",
+            plinthCls: "mm-plinth-silver z-10",
+            rimGradient:
+              "linear-gradient(90deg, transparent 0%, #e2e8f0 35%, #94a3b8 55%, transparent 100%)",
+            labelColor: "#cbd5e1",
+            badgeCls:
+              "border-slate-300/25 bg-slate-200/[0.08] text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]",
+            numeralColor: "rgba(203, 213, 225, 0.08)",
+            scoreSizeCls: "text-[22px] sm:text-[38px]",
+            title: "2nd Place",
+            shortTitle: "2nd",
+            accentBar: "#cbd5e1",
+            riseDelay: 0.06,
+          },
+          {
+            idx: 2,
+            orderCls: "order-3",
+            heightCls: "min-h-[120px] sm:min-h-[186px]",
+            plinthCls: "mm-plinth-bronze z-10",
+            rimGradient:
+              "linear-gradient(90deg, transparent 0%, #e9b27e 35%, #b87333 58%, transparent 100%)",
+            labelColor: "#e2b184",
+            badgeCls:
+              "border-[#cd7f32]/30 bg-[#cd7f32]/12 text-[#ebc198] shadow-[inset_0_1px_0_rgba(255,255,255,0.10)]",
+            numeralColor: "rgba(205, 127, 50, 0.09)",
+            scoreSizeCls: "text-[20px] sm:text-[35px]",
+            title: "3rd Place",
+            shortTitle: "3rd",
+            accentBar: "#cd7f32",
+            riseDelay: 0,
+          },
+        ];
 
-                <div className="relative z-10 flex items-center justify-between gap-2 text-xs">
-                  <span
-                    className="font-mono font-semibold tabular-nums"
-                    style={{ color: isFirst ? PREMIER_HEX : "#8a8f98" }}
+        const podiumSet = new Set(top3.map((r) => r.name));
+        const isPodiumHovered = hoveredRow !== null && podiumSet.has(hoveredRow);
+
+        return (
+          <section
+            aria-label="Premier League Podium"
+            data-division="premier"
+            className="mm-podium-stage pt-2 sm:pt-4"
+            onMouseLeave={() => setHoveredRow(null)}
+          >
+            <div
+              data-division="premier"
+              className="mm-podium-horizon grid grid-cols-3 items-end gap-2 pb-0 sm:gap-3.5"
+            >
+              {plinthConfigs.map((cfg) => {
+                const row = top3[cfg.idx];
+                if (!row) return null;
+
+                const full = runnerMap.get(row.name.trim().toLowerCase());
+                const ytd = full?.yearlyKm ?? row.yearlyKmToDate;
+                const pct = full?.completion ?? row.annualCompletionPct;
+                const splitPrize = SPLIT_PODIUM_BONUSES[cfg.idx] ?? 0;
+                const yePrize = yearEndPodiumByName.get(row.name.trim().toLowerCase());
+                const isFirst = cfg.idx === 0;
+                const isActive = hoveredRow === row.name;
+                const isDimmed = isPodiumHovered && !isActive;
+
+                const rowScore = horizon === "FULL_YEAR" ? pct : row.splitPoints;
+                const gap = Math.max(0, leaderScore - rowScore);
+                const bonusPts = row.bonusWeeksHit * WEEKLY_BONUS_POINTS;
+                const totalPts = Math.max(1, row.regularSplitKm + bonusPts);
+                const kmSharePct = Math.min(100, Math.round((row.regularSplitKm / totalPts) * 100));
+
+                return (
+                  <motion.div
+                    key={`plinth-${horizon}-${row.name}`}
+                    initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+                    animate={{ opacity: isDimmed ? 0.58 : 1, y: isActive ? -5 : 0 }}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : {
+                            opacity: { duration: 0.28, delay: cfg.riseDelay },
+                            y: { type: "spring", stiffness: 280, damping: 26, delay: cfg.riseDelay * 0.6 },
+                          }
+                    }
+                    className={`${cfg.orderCls} relative`}
+                    onMouseEnter={() => setHoveredRow(row.name)}
                   >
-                    0{idx + 1} · {idx === 0 ? "1st Place" : idx === 1 ? "2nd Place" : "3rd Place"}
-                  </span>
-                  <span className="rounded-full border border-[#d4af37]/25 bg-[#d4af37]/10 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-[#f0d57b] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
-                    {horizon === "FULL_YEAR"
-                      ? `${yePrize?.sharePct ?? 0}% pool (₹${(
-                          yePrize?.cashInr ?? 0
-                        ).toLocaleString("en-IN")})`
-                      : `+₹${splitPrize.toLocaleString("en-IN")} split`}
-                  </span>
-                </div>
-
-                <div className="relative z-10 mt-2.5 flex items-baseline justify-between gap-3">
-                  <span className="truncate text-lg font-semibold tracking-tight text-white transition-colors group-hover:text-[#f0d57b]">
-                    {row.name}
-                  </span>
-
-                  <div className="shrink-0 text-right tabular-nums">
-                    {horizon === "FULL_YEAR" ? (
-                      <span className="text-xl font-semibold text-white">
-                        <RollingNumber value={pct} decimals={1} suffix="%" />
-                      </span>
-                    ) : (
-                      <>
-                        <span className="text-xl font-semibold text-white">
-                          <RollingNumber value={Math.round(row.splitPoints)} />
-                        </span>
-                        <span className="ml-1 text-xs text-[#8a8f98]">pts</span>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                <div className="relative z-10 mt-1.5 flex items-center justify-between text-xs tabular-nums text-[#8a8f98]">
-                  <span>
-                    {horizon === "FULL_YEAR"
-                      ? `${fmtKm(ytd)} km logged`
-                      : `${row.regularSplitKm} km + ${row.bonusWeeksHit}×10 bonus`}
-                  </span>
-                  <span>{pct.toFixed(0)}% year</span>
-                </div>
-              </SpotlightSurface>
-            );
-          })}
-        </section>
-      )}
-
-      {!isPremier && horizon !== "FULL_YEAR" && divisionRows.length >= 2 && (
-        <section
-          aria-label="Challengers Promotion Race"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-        >
-          {divisionRows.slice(0, 2).map((row, idx) => {
-            const full = runnerMap.get(row.name.trim().toLowerCase());
-            const pct = full?.completion ?? row.annualCompletionPct;
-            const isAuto = idx === 0;
-            return (
-              <SpotlightSurface
-                key={`chal-spot-${idx}`}
-                href={`/runners/${encodeURIComponent(row.name)}`}
-                sheen
-                accentRgb={isAuto ? "45, 212, 191" : "251, 191, 36"}
-                className={`group flex items-center justify-between gap-4 overflow-hidden rounded-2xl border p-4 transition-[border-color,transform] duration-200 hover:-translate-y-[1px] active:scale-[0.99] sm:px-5 ${
-                  isAuto
-                    ? "border-[#2dd4bf]/30 hover:border-[#2dd4bf]/50"
-                    : "border-white/[0.08] hover:border-white/15"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    background: isAuto
-                      ? "radial-gradient(260px circle at 0% 0%, rgba(45,212,191,0.11), transparent 72%)"
-                      : "radial-gradient(240px circle at 0% 0%, rgba(251,191,36,0.06), transparent 72%)",
-                  }}
-                />
-                <div className="relative z-10 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-xs">
-                    <span
-                      className="font-mono font-semibold tabular-nums"
-                      style={{ color: isAuto ? CHALLENGER_HEX : "#fbbf24" }}
+                    <Link
+                      href={`/runners/${encodeURIComponent(row.name)}`}
+                      aria-label={`${cfg.title}: ${row.name}, ${
+                        horizon === "FULL_YEAR"
+                          ? `${pct.toFixed(1)}% of yearly target`
+                          : `${Math.round(row.splitPoints)} points`
+                      }${!isFirst && gap > 0 ? `, ${Math.round(gap)} behind leader` : ""}`}
+                      className={`mm-plinth ${cfg.plinthCls} ${cfg.heightCls} group flex flex-col justify-between p-2.5 sm:p-5`}
                     >
-                      0{idx + 1}
-                    </span>
-                    <span
-                      className={
+                      {/* Brushed metallic top rim */}
+                      <span
+                        aria-hidden="true"
+                        className="mm-plinth-rim"
+                        style={{ background: cfg.rimGradient }}
+                      />
+
+                      {/* Overhead spotlight cone for #1 */}
+                      {isFirst && (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 top-0 h-32"
+                            style={{
+                              background:
+                                "radial-gradient(85% 100% at 50% 0%, rgba(212,175,55,0.20) 0%, rgba(212,175,55,0.05) 55%, transparent 80%)",
+                            }}
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="mm-leader-shimmer pointer-events-none absolute inset-0"
+                          />
+                        </>
+                      )}
+
+                      {/* Top metadata row: rank label + prize badge */}
+                      <div className="relative z-10 flex items-center justify-between gap-1 sm:gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                          <span
+                            className="truncate font-mono text-[9.5px] font-semibold uppercase tracking-[0.1em] tabular-nums sm:text-[11px] sm:tracking-[0.14em]"
+                            style={{ color: cfg.labelColor }}
+                          >
+                            <span className="sm:hidden">{cfg.shortTitle}</span>
+                            <span className="hidden sm:inline">{cfg.title}</span>
+                          </span>
+                          {!isFirst && gap > 0 && (
+                            <span className="hidden rounded-full border border-white/[0.1] bg-black/45 px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#b0b7c3] sm:inline-flex">
+                              {horizon === "FULL_YEAR"
+                                ? `−${gap.toFixed(1)}%`
+                                : `−${Math.round(gap)} pts`}
+                            </span>
+                          )}
+                        </div>
+
+                        <span
+                          className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[9px] font-medium tabular-nums sm:px-2.5 sm:text-[10.5px] ${cfg.badgeCls}`}
+                        >
+                          {horizon === "FULL_YEAR"
+                            ? `${yePrize?.sharePct ?? 0}%`
+                            : `+₹${splitPrize >= 1000 ? `${(splitPrize / 1000).toFixed(0)}k` : splitPrize}`}
+                        </span>
+                      </div>
+
+                      {/* Middle hero focal point: name + giant tabular display score */}
+                      <div className="relative z-10 mt-2 sm:mt-auto sm:pb-4">
+                        <div className="flex items-baseline gap-2">
+                          <span className="truncate text-[13px] font-semibold tracking-tight text-white transition-colors group-hover:text-[#f5df8c] sm:text-2xl">
+                            {row.name}
+                          </span>
+                          {isFirst && (
+                            <span className="hidden rounded border border-[#d4af37]/30 bg-[#d4af37]/10 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#f0d57b] sm:inline-block">
+                              Leader
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="mt-1 flex items-baseline gap-1 tabular-nums sm:gap-1.5">
+                          {horizon === "FULL_YEAR" ? (
+                            <span
+                              className={`${cfg.scoreSizeCls} font-semibold leading-none tracking-[-0.04em] text-white`}
+                            >
+                              <RollingNumber value={pct} decimals={1} suffix="%" />
+                            </span>
+                          ) : (
+                            <>
+                              <span
+                                className={`${cfg.scoreSizeCls} font-semibold leading-none tracking-[-0.04em] text-white`}
+                              >
+                                <RollingNumber value={Math.round(row.splitPoints)} />
+                              </span>
+                              <span className="font-mono text-[9px] uppercase tracking-[0.08em] text-[#9aa1ad] sm:text-xs sm:tracking-[0.1em]">
+                                pts
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Bottom footer: split composition micro-bar + quiet mono labels */}
+                      <div className="relative z-10 mt-2 border-t border-white/[0.06] pt-2 sm:mt-3 sm:pt-2.5">
+                        {horizon !== "FULL_YEAR" && (
+                          <div
+                            aria-hidden="true"
+                            className="mb-1.5 flex h-[2.5px] w-full overflow-hidden rounded-full bg-white/[0.08] sm:mb-2 sm:h-[3px]"
+                          >
+                            <span
+                              className="h-full transition-[width] duration-500"
+                              style={{
+                                width: `${kmSharePct}%`,
+                                backgroundColor: cfg.accentBar,
+                                opacity: isFirst ? 0.9 : 0.65,
+                              }}
+                            />
+                            <span
+                              className="h-full bg-emerald-400/80 transition-[width] duration-500"
+                              style={{ width: `${Math.max(0, 100 - kmSharePct)}%` }}
+                            />
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between gap-1 font-mono text-[9px] tabular-nums text-[#9aa1ad] sm:gap-2 sm:text-[10.5px]">
+                          <span className="truncate">
+                            {horizon === "FULL_YEAR"
+                              ? `${fmtKm(ytd)} km`
+                              : `${row.regularSplitKm} + ${bonusPts}`}
+                          </span>
+                          <span className={pct >= 100 ? "shrink-0 text-emerald-300" : "shrink-0 text-[#b0b7c3]"}>
+                            {pct.toFixed(0)}%
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
+
+      {!isPremier && horizon !== "FULL_YEAR" && divisionRows.length >= 2 && (() => {
+        const top2 = divisionRows.slice(0, 2);
+        const leaderScore = top2[0].splitPoints;
+        const gateSet = new Set(top2.map((r) => r.name));
+        const isGateHovered = hoveredRow !== null && gateSet.has(hoveredRow);
+
+        return (
+          <section
+            aria-label="Challengers League Promotion Race"
+            data-division="challengers"
+            className="mm-podium-stage pt-2 sm:pt-3"
+            onMouseLeave={() => setHoveredRow(null)}
+          >
+            <div
+              data-division="challengers"
+              className="mm-podium-horizon grid grid-cols-2 items-end gap-2 sm:gap-3.5"
+            >
+              {top2.map((row, idx) => {
+                const full = runnerMap.get(row.name.trim().toLowerCase());
+                const pct = full?.completion ?? row.annualCompletionPct;
+                const isAuto = idx === 0;
+                const gap = Math.max(0, leaderScore - row.splitPoints);
+                const bonusPts = row.bonusWeeksHit * WEEKLY_BONUS_POINTS;
+                const isActive = hoveredRow === row.name;
+                const isDimmed = isGateHovered && !isActive;
+
+                return (
+                  <motion.div
+                    key={`chal-plinth-${horizon}-${row.name}`}
+                    initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+                    animate={{ opacity: isDimmed ? 0.6 : 1, y: isActive ? -4 : 0 }}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : {
+                            opacity: { duration: 0.28, delay: isAuto ? 0.08 : 0 },
+                            y: { type: "spring", stiffness: 280, damping: 26 },
+                          }
+                    }
+                    onMouseEnter={() => setHoveredRow(row.name)}
+                  >
+                    <Link
+                      href={`/runners/${encodeURIComponent(row.name)}`}
+                      className={`mm-plinth group flex flex-col justify-between p-3 sm:p-5 ${
                         isAuto
-                          ? "font-medium text-[#5eead4]"
-                          : "font-medium text-amber-300"
-                      }
+                          ? "mm-plinth-teal min-h-[154px] sm:min-h-[208px]"
+                          : "mm-plinth-amber min-h-[132px] sm:min-h-[178px]"
+                      }`}
                     >
-                      {isAuto
-                        ? "Auto-Promotion Seat ↑"
-                        : `Week ${selectedSplitEval.split.playoffWeek} Playoff Seat`}
-                    </span>
-                    {isAuto ? (
-                      <span className="rounded-full border border-[#2dd4bf]/25 bg-[#2dd4bf]/10 px-2 py-0.5 text-[10.5px] font-medium tabular-nums text-[#5eead4]">
-                        +₹{CHALLENGERS_SPLIT_WINNER_BONUS} split
-                      </span>
-                    ) : isCompletedSplit ? (
-                      selectedSplitEval.playoff?.challengerPromoted ? (
-                        <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-medium tabular-nums text-emerald-300">
-                          +₹{CHALLENGERS_PLAYOFF_WIN_BONUS} Playoff won ↑
-                        </span>
-                      ) : (
-                        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10.5px] font-medium text-[#8a8f98]">
-                          Playoff lost
-                        </span>
-                      )
-                    ) : (
-                      <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10.5px] font-medium tabular-nums text-amber-200">
-                        +₹{CHALLENGERS_PLAYOFF_WIN_BONUS} if Playoff won
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-1 truncate text-base font-semibold tracking-tight text-white transition-transform duration-200 group-hover:translate-x-0.5">
-                    {row.name}
-                  </div>
-                  <div className="mt-0.5 text-xs tabular-nums text-[#8a8f98]">
-                    {row.regularSplitKm} km + {row.bonusWeeksHit}×10 bonus · {pct.toFixed(0)}%
-                    year
-                  </div>
-                </div>
+                      <span
+                        aria-hidden="true"
+                        className="mm-plinth-rim"
+                        style={{
+                          background: isAuto
+                            ? "linear-gradient(90deg, transparent 0%, #5eead4 35%, #2dd4bf 55%, transparent 100%)"
+                            : "linear-gradient(90deg, transparent 0%, #fde68a 35%, #fbbf24 55%, transparent 100%)",
+                        }}
+                      />
+                      <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] tabular-nums"
+                            style={{ color: isAuto ? CHALLENGER_HEX : "#fbbf24" }}
+                          >
+                            {isAuto ? "Auto-Promote ↑" : `Wk ${selectedSplitEval.split.playoffWeek} Playoff`}
+                          </span>
+                          {!isAuto && gap > 0 && (
+                            <span className="rounded-full border border-white/[0.09] bg-black/40 px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#9aa0aa]">
+                              −{Math.round(gap)} pts
+                            </span>
+                          )}
+                        </div>
 
-                <div className="relative z-10 shrink-0 text-right tabular-nums">
-                  <div className="text-2xl font-semibold tracking-tight text-white">
-                    <RollingNumber value={Math.round(row.splitPoints)} />
-                  </div>
-                  <div className="text-[11px] text-[#8a8f98]">Split pts</div>
-                </div>
-              </SpotlightSurface>
-            );
-          })}
-        </section>
-      )}
+                        {isAuto ? (
+                          <span className="rounded-full border border-[#2dd4bf]/30 bg-[#2dd4bf]/12 px-2.5 py-0.5 text-[10.5px] font-medium tabular-nums text-[#5eead4]">
+                            +₹{CHALLENGERS_SPLIT_WINNER_BONUS} split
+                          </span>
+                        ) : isCompletedSplit ? (
+                          selectedSplitEval.playoff?.challengerPromoted ? (
+                            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10.5px] font-medium tabular-nums text-emerald-300">
+                              +₹{CHALLENGERS_PLAYOFF_WIN_BONUS} Playoff won ↑
+                            </span>
+                          ) : (
+                            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10.5px] font-medium text-[#8a8f98]">
+                              Playoff lost
+                            </span>
+                          )
+                        ) : (
+                          <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 text-[10.5px] font-medium tabular-nums text-amber-200">
+                            +₹{CHALLENGERS_PLAYOFF_WIN_BONUS} if won
+                          </span>
+                        )}
+                      </div>
 
-      {/* ── 3. THE HERO STANDINGS TABLE ── */}
+                      <div className="relative z-10 mt-4 flex items-end justify-between gap-4 sm:mt-auto">
+                        <div className="min-w-0">
+                          <div className="truncate text-xl font-semibold tracking-tight text-white transition-transform duration-200 group-hover:translate-x-0.5 sm:text-2xl">
+                            {row.name}
+                          </div>
+                          <div className="mt-1 font-mono text-[10.5px] tabular-nums text-[#8a8f98]">
+                            {row.regularSplitKm} km + {bonusPts} bonus · {pct.toFixed(0)}% yr
+                          </div>
+                        </div>
+
+                        <div className="shrink-0 text-right tabular-nums">
+                          <div
+                            className={`${
+                              isAuto ? "text-[38px] sm:text-[44px]" : "text-[32px] sm:text-[36px]"
+                            } font-semibold leading-none tracking-[-0.04em] text-white`}
+                          >
+                            <RollingNumber value={Math.round(row.splitPoints)} />
+                          </div>
+                          <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[#8a8f98]">
+                            pts
+                          </div>
+                        </div>
+                      </div>
+                    </Link>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* ── 3. THE HERO STANDINGS TABLE (Plane 2 — Recessed Ledger) ── */}
       <SpotlightSurface
         as="section"
         accentRgb={accentRgb}
         radiusPx={340}
-        className="overflow-hidden rounded-2xl border border-white/[0.08]"
+        className="mm-ledger-slab overflow-hidden rounded-2xl border border-white/[0.075]"
       >
         {/* Table Masthead */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] bg-white/[0.012] px-4 py-3.5 sm:px-6">
@@ -629,7 +822,7 @@ export default function LeagueTelemetryDashboard({
               }}
             />
             <h2 className="text-sm font-semibold tracking-tight text-white">
-              {isPremier ? "Premier League" : "Challengers"}{" "}
+              {isPremier ? "Premier League" : "Challengers League"}{" "}
               <span className="font-normal text-[#8a8f98]">
                 ·{" "}
                 {horizon === "FULL_YEAR"
@@ -827,7 +1020,7 @@ export default function LeagueTelemetryDashboard({
                           );
                         })
                       ) : (
-                        <span className="text-[11px] text-[#62666d]">Sheet YTD</span>
+                        <span className="text-[11px] text-[#9aa1ad]">Sheet YTD</span>
                       )}
                     </div>
 
@@ -894,7 +1087,7 @@ export default function LeagueTelemetryDashboard({
                 </th>
                 <th className="py-3 px-3 text-right">Year %</th>
                 <th className="py-3 px-3 text-right font-semibold text-white">
-                  {horizon === "FULL_YEAR" ? "Rank %" : "Split pts"}
+                  {horizon === "FULL_YEAR" ? "Rank %" : "Points"}
                 </th>
                 <th className="py-3 px-3 text-center">Trend</th>
                 <th className="py-3 px-3 text-center">Last 5 wks</th>
@@ -1101,7 +1294,7 @@ export default function LeagueTelemetryDashboard({
                           <span className="font-medium text-white">
                             <RollingNumber value={Math.round(yearlyKm)} localeInr />
                           </span>
-                          <span className="text-xs text-[#62666d]">
+                          <span className="text-xs text-[#9aa1ad]">
                             /{annualTarget > 0 ? fmtKm(annualTarget) : "—"}
                           </span>
                         </div>
@@ -1146,14 +1339,14 @@ export default function LeagueTelemetryDashboard({
                             accentHex={accentHex}
                           />
                         ) : (
-                          <span className="text-xs text-[#62666d]">—</span>
+                          <span className="text-xs text-[#9aa1ad]">—</span>
                         )}
                       </td>
 
                       {/* Last 5 Weeks Form Dots */}
                       <td className="py-3.5 px-3 text-center whitespace-nowrap">
                         {!full?.hasWeeklyLogs ? (
-                          <span className="text-xs text-[#62666d]">—</span>
+                          <span className="text-xs text-[#9aa1ad]">—</span>
                         ) : (
                           <div className="inline-flex items-center justify-center gap-1">
                             {last5.map((wk) => {
@@ -1197,7 +1390,7 @@ export default function LeagueTelemetryDashboard({
                         ) : chalAutoPrize ? (
                           <span
                             className="text-[#5eead4]"
-                            title={`Challengers #1 guaranteed +₹${chalAutoPrize} split bonus`}
+                            title={`Challengers League #1 guaranteed +₹${chalAutoPrize} split bonus`}
                           >
                             +₹{chalAutoPrize}
                           </span>
@@ -1236,7 +1429,7 @@ export default function LeagueTelemetryDashboard({
                             −₹{Math.abs(full.netWalletInr).toLocaleString("en-IN")}
                           </span>
                         ) : (
-                          <span className="text-[#62666d]">—</span>
+                          <span className="text-[#9aa1ad]">—</span>
                         )}
                       </td>
                     </motion.tr>
@@ -1264,7 +1457,7 @@ export default function LeagueTelemetryDashboard({
             </span>
           </div>
 
-          <span className="text-[#62666d]">
+          <span className="text-[#9aa1ad]">
             {isPremier
               ? "Top 3 Split Podium (₹1k/₹750/₹500) · #5 Playoff · #6 Relegation"
               : "#1 Auto-Promotes · #2 Playoff Shootout"}
@@ -1272,110 +1465,277 @@ export default function LeagueTelemetryDashboard({
         </div>
       </SpotlightSurface>
 
-      {/* ── 4. QUIET SPLIT CONTEXT & TIMELINE STRIP ── */}
-      <SpotlightSurface
-        as="section"
-        accentRgb={accentRgb}
-        radiusPx={280}
-        className="overflow-hidden rounded-2xl border border-white/[0.08]"
-      >
-        <div className="relative z-10 grid grid-cols-2 divide-x divide-y divide-white/[0.06] sm:grid-cols-4 sm:divide-y-0">
-          <div className="p-4 sm:px-5">
-            <div className="text-xs text-[#8a8f98]">
-              {isPremier ? "Premier leader" : "Challengers leader"}
-            </div>
-            <div className="mt-1 truncate text-base font-semibold text-white">
-              {leaderRow ? leaderRow.name : "—"}
-            </div>
-            <div className="mt-0.5 text-xs tabular-nums text-[#62666d]">
-              {leaderRow
-                ? horizon === "FULL_YEAR"
-                  ? `${leaderRow.annualCompletionPct.toFixed(1)}% of yearly target`
-                  : runnerUpRow
-                  ? `${Math.round(leaderRow.splitPoints)} pts (+${Math.max(
-                      0,
-                      Math.round(leaderRow.splitPoints - runnerUpRow.splitPoints)
-                    )} lead)`
-                  : `${Math.round(leaderRow.splitPoints)} pts`
-                : "Awaiting first run"}
-            </div>
-          </div>
+      {/* ── 4. SEASON PULSE — NON-DUPLICATE TELEMETRY STRIP ── */}
+      {(() => {
+        // Club completion vs combined target
+        const clubPct =
+          globalStats.totalTargetKm > 0
+            ? Math.min(100, (globalStats.totalKm / globalStats.totalTargetKm) * 100)
+            : 0;
 
-          <div className="p-4 sm:px-5">
-            <div className="text-xs text-[#8a8f98]">
-              Week {selectedSplitEval.split.playoffWeek} playoff
-            </div>
-            <div className="mt-1 truncate text-base font-semibold text-white">
-              {playoff ? `${playoff.defenderName} vs ${playoff.challengerName}` : "TBD"}
-            </div>
-            <div className="mt-0.5 truncate text-xs text-[#62666d]">
-              {playoff && playoff.status === "COMPLETED"
-                ? playoff.challengerPromoted
-                  ? `${playoff.challengerName} promoted`
-                  : `${playoff.defenderName} held seat`
-                : "#5 Premier vs #2 Challengers"}
-            </div>
-          </div>
+        // Window of weeks for Hottest Week & Bonus King
+        const pulseStartWk =
+          horizon === "FULL_YEAR" ? 1 : selectedSplitEval.split.regularStartWeek;
+        const pulseEndWk =
+          horizon === "FULL_YEAR"
+            ? globalStats.currentWeek
+            : Math.min(globalStats.currentWeek, selectedSplitEval.split.playoffWeek);
 
-          <div className="p-4 sm:px-5">
-            <div className="text-xs text-[#8a8f98]">Automatic swap</div>
-            <div className="mt-1 truncate text-base font-semibold text-white">
-              {autoPromoted || autoRelegated
-                ? `↑ ${autoPromoted?.name ?? "—"} · ↓ ${autoRelegated?.name ?? "—"}`
-                : "—"}
-            </div>
-            <div className="mt-0.5 text-xs text-[#62666d]">
-              Relegation = ₹{RELEGATION_FINE} fine
-            </div>
-          </div>
+        // Hottest Week (single biggest logged week in current window across this division)
+        let hottest: { name: string; km: number; weekNum: number } | null = null;
+        for (const row of divisionRows) {
+          const full = runnerMap.get(row.name.trim().toLowerCase());
+          if (!full || !full.hasWeeklyLogs) continue;
+          for (let wk = pulseStartWk; wk <= pulseEndWk; wk++) {
+            const km = full.weeklyKms[wk - 1] ?? 0;
+            if (km > 0 && (!hottest || km > hottest.km)) {
+              hottest = { name: row.name, km, weekNum: wk };
+            }
+          }
+        }
 
-          <button
-            type="button"
-            onClick={onOpenPotModal}
-            className="group cursor-pointer p-4 text-left transition-colors hover:bg-white/[0.035] sm:px-5"
+        // Bonus King (most weekly target bonuses hit in this split across this division)
+        let bonusKing: { name: string; hits: number; pts: number } | null = null;
+        for (const row of divisionRows) {
+          const hits = row.bonusWeeksHit;
+          if (hits > 0 && (!bonusKing || hits > bonusKing.hits)) {
+            bonusKing = { name: row.name, hits, pts: hits * WEEKLY_BONUS_POINTS };
+          }
+        }
+
+        // Fine Watch (runners currently sitting on a 0 km latest week in this division)
+        const zeroLatestRunners: string[] = [];
+        for (const row of divisionRows) {
+          const full = runnerMap.get(row.name.trim().toLowerCase());
+          if (!full?.hasWeeklyLogs) continue;
+          const wkKm = full.weeklyKms[formEndWeek - 1] ?? 0;
+          if (wkKm <= 0) zeroLatestRunners.push(row.name);
+        }
+        const totalFines =
+          globalStats.zeroKmFinesTotal + globalStats.relegationFinesTotal;
+
+        // Segmented timeline ticks (discrete weeks in split, or 13 quarter-buckets in Full Year)
+        const tickCount =
+          horizon === "FULL_YEAR" ? 13 : Math.max(1, splitSpanWeeks);
+        const filledTicks =
+          horizon === "FULL_YEAR"
+            ? Math.min(tickCount, Math.ceil(globalStats.currentWeek / 4))
+            : elapsedInSplit;
+
+        return (
+          <SpotlightSurface
+            as="section"
+            accentRgb={accentRgb}
+            radiusPx={280}
+            className="mm-ledger-slab overflow-hidden rounded-2xl border border-white/[0.075]"
           >
-            <div className="text-xs text-[#8a8f98] transition-colors group-hover:text-[#d0d6e0]">
-              Club distance &amp; pot ↗
-            </div>
-            <div className="mt-1 text-base font-semibold tabular-nums text-white">
-              <RollingNumber value={Math.round(globalStats.totalKm)} localeInr /> km
-            </div>
-            <div className="mt-0.5 text-xs tabular-nums text-[#62666d]">
-              ₹{globalStats.totalPot.toLocaleString("en-IN")} active pool
-            </div>
-          </button>
-        </div>
+            <div className="relative z-10 grid grid-cols-2 divide-x divide-y divide-white/[0.06] sm:grid-cols-4 sm:divide-y-0">
+              {/* 1. Club Distance / Target */}
+              <button
+                type="button"
+                onClick={onOpenPotModal}
+                className="group cursor-pointer p-4 text-left transition-colors hover:bg-white/[0.03] sm:px-5"
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a8f98] transition-colors group-hover:text-[#d0d6e0]">
+                  <span>Club Volume</span>
+                  <span className="font-mono text-[10.5px] tabular-nums text-[#a8aeb8]">
+                    {clubPct.toFixed(0)}%
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
+                  <span className="text-lg font-semibold tracking-tight text-white">
+                    <RollingNumber value={Math.round(globalStats.totalKm)} localeInr />
+                  </span>
+                  <span className="text-[11px] text-[#9aa1ad]">
+                    / {fmtKm(globalStats.totalTargetKm)} km
+                  </span>
+                </div>
+                <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-white/[0.06]">
+                  <div
+                    className="h-full rounded-full transition-[width,background-color] duration-500"
+                    style={{
+                      width: `${clubPct}%`,
+                      backgroundColor: accentHex,
+                    }}
+                  />
+                </div>
+              </button>
 
-        {/* Slim Split Progress Footer */}
-        <div className="relative z-10 border-t border-white/[0.06] bg-black/20 px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8a8f98]">
-            <span>
-              {horizon === "FULL_YEAR"
-                ? `Updated through Week ${globalStats.currentWeek} of 52`
-                : `${selectedSplitEval.split.label} · ${elapsedInSplit} of ${splitSpanWeeks} weeks`}
-            </span>
-            <span>
-              {isCompletedSplit ? "Settled on " : "Deadline Day · "}
-              <span className="font-medium text-amber-200 underline decoration-amber-400/60 underline-offset-2">
-                {horizon === "FULL_YEAR"
-                  ? "December 31, 2027"
-                  : selectedSplitEval.split.auditDateLabel}
-              </span>
-            </span>
-          </div>
+              {/* 2. Hottest Week */}
+              {hottest ? (
+                <Link
+                  href={`/runners/${encodeURIComponent(hottest.name)}`}
+                  className="group block p-4 transition-colors hover:bg-white/[0.03] sm:px-5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a8f98] transition-colors group-hover:text-[#d0d6e0]">
+                    <span>Hottest Week</span>
+                    <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#cbd5e1]">
+                      W{hottest.weekNum}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                    <span className="truncate text-lg font-semibold tracking-tight text-white transition-colors group-hover:text-emerald-300">
+                      {hottest.name}
+                    </span>
+                    <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-emerald-400">
+                      {fmtDec1(hottest.km)} km
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[11px] text-[#9aa1ad]">
+                    Top single week in {isPremier ? "Premier" : "Challengers"}
+                  </div>
+                </Link>
+              ) : (
+                <div className="p-4 sm:px-5">
+                  <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a8f98]">
+                    Hottest Week
+                  </div>
+                  <div className="mt-1.5 text-lg font-semibold text-white/40">—</div>
+                  <div className="mt-1 text-[11px] text-[#9aa1ad]">
+                    No logged runs in window
+                  </div>
+                </div>
+              )}
 
-          <div className="relative mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-            <div
-              className="relative h-full rounded-full transition-[width,background-color] duration-500 ease-out"
-              style={{
-                width: `${splitProgressPct}%`,
-                backgroundColor: accentHex,
-                boxShadow: `0 0 12px ${accentHex}66`,
-              }}
-            />
-          </div>
-        </div>
-      </SpotlightSurface>
+              {/* 3. Bonus King */}
+              {bonusKing ? (
+                <Link
+                  href={`/runners/${encodeURIComponent(bonusKing.name)}`}
+                  className="group block p-4 transition-colors hover:bg-white/[0.03] sm:px-5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a8f98] transition-colors group-hover:text-[#d0d6e0]">
+                    <span>Bonus King</span>
+                    <span
+                      className="rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums"
+                      style={{
+                        backgroundColor: `rgba(${accentRgb}, 0.12)`,
+                        color: accentHex,
+                      }}
+                    >
+                      +{bonusKing.pts}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex items-baseline justify-between gap-2">
+                    <span className="truncate text-lg font-semibold tracking-tight text-white transition-colors group-hover:text-[#f0d57b]">
+                      {bonusKing.name}
+                    </span>
+                    <span className="shrink-0 font-mono text-xs tabular-nums text-[#a8aeb8]">
+                      {bonusKing.hits}×10
+                    </span>
+                  </div>
+                  <div className="mt-1 text-[11px] text-[#9aa1ad]">
+                    Most weekly targets hit
+                  </div>
+                </Link>
+              ) : (
+                <div className="p-4 sm:px-5">
+                  <div className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a8f98]">
+                    Bonus King
+                  </div>
+                  <div className="mt-1.5 text-lg font-semibold text-white/40">—</div>
+                  <div className="mt-1 text-[11px] text-[#9aa1ad]">
+                    Awaiting target bonus
+                  </div>
+                </div>
+              )}
+
+              {/* 4. Fine Watch */}
+              <button
+                type="button"
+                onClick={onOpenPotModal}
+                className="group cursor-pointer p-4 text-left transition-colors hover:bg-white/[0.03] sm:px-5"
+              >
+                <div className="flex items-center justify-between gap-2 text-[11px] font-medium uppercase tracking-[0.12em] text-[#8a8f98] transition-colors group-hover:text-[#d0d6e0]">
+                  <span className="inline-flex items-center gap-1.5">
+                    {zeroLatestRunners.length > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.75)]"
+                      />
+                    )}
+                    Fine Watch
+                  </span>
+                  <span className="font-mono text-[10.5px] tabular-nums text-rose-300/90">
+                    W{formEndWeek}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-baseline justify-between gap-2 tabular-nums">
+                  <span className="text-lg font-semibold tracking-tight text-white">
+                    ₹{totalFines.toLocaleString("en-IN")}
+                  </span>
+                  <span
+                    className={`shrink-0 font-mono text-[11px] ${
+                      zeroLatestRunners.length > 0 ? "text-rose-300" : "text-emerald-400"
+                    }`}
+                  >
+                    {zeroLatestRunners.length > 0
+                      ? `${zeroLatestRunners.length} idle`
+                      : "All active"}
+                  </span>
+                </div>
+                <div className="mt-1 truncate text-[11px] text-[#9aa1ad]">
+                  {zeroLatestRunners.length > 0
+                    ? `0 km: ${zeroLatestRunners.slice(0, 2).join(", ")}${
+                        zeroLatestRunners.length > 2
+                          ? ` +${zeroLatestRunners.length - 2}`
+                          : ""
+                      }`
+                    : "Total fines collected ↗"}
+                </div>
+              </button>
+            </div>
+
+            {/* Segmented Week Progress Timeline */}
+            <div className="relative z-10 border-t border-white/[0.06] bg-black/25 px-4 py-3 sm:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8a8f98]">
+                <span className="font-mono text-[11px] tabular-nums">
+                  {horizon === "FULL_YEAR"
+                    ? `Season Progress · Week ${globalStats.currentWeek} of 52`
+                    : `${selectedSplitEval.split.label} · ${elapsedInSplit} of ${splitSpanWeeks} wks`}
+                </span>
+                <span className="text-[11px]">
+                  {isCompletedSplit ? "Settled on " : "Deadline · "}
+                  <span className="font-medium text-amber-200 underline decoration-amber-400/50 underline-offset-2">
+                    {horizon === "FULL_YEAR"
+                      ? "December 31, 2027"
+                      : selectedSplitEval.split.auditDateLabel}
+                  </span>
+                </span>
+              </div>
+
+              <div
+                className="mt-2.5 flex items-center gap-[3px]"
+                aria-label={`${elapsedInSplit} of ${splitSpanWeeks} weeks elapsed`}
+              >
+                {Array.from({ length: tickCount }).map((_, i) => {
+                  const isFilled = i < filledTicks;
+                  const isCurrent = i === filledTicks - 1 && !isCompletedSplit;
+                  const isPlayoffTick = horizon !== "FULL_YEAR" && i === tickCount - 1;
+                  return (
+                    <span
+                      key={i}
+                      className={`h-[5px] flex-1 rounded-[2px] transition-all duration-300 ${
+                        isCurrent ? "mm-telemetry-pulse" : ""
+                      }`}
+                      style={{
+                        backgroundColor: isFilled
+                          ? isPlayoffTick
+                            ? "#fbbf24"
+                            : accentHex
+                          : isPlayoffTick
+                          ? "rgba(251, 191, 36, 0.22)"
+                          : "rgba(255, 255, 255, 0.065)",
+                        opacity: isFilled ? (isCurrent ? 1 : 0.72) : 1,
+                        boxShadow: isCurrent ? `0 0 10px ${accentHex}aa` : "none",
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </SpotlightSurface>
+        );
+      })()}
 
       <style>{`
         @keyframes mmLeaderShimmer {

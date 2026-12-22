@@ -127,7 +127,7 @@ export default function WelcomeTourModal({
                       Hit 100% of your yearly KM target by Dec 31 to split the ₹1,000 × N Base Pot equally.
                     </p>
                     <p className="text-xs text-neutral-400">
-                      Open to every runner in both Premier League and Challengers.
+                      Open to every runner in both Premier League and Challengers League.
                     </p>
                   </div>
 
@@ -143,7 +143,7 @@ export default function WelcomeTourModal({
                       </span>
                     </div>
                     <p className="text-sm font-bold text-white">
-                      Premier Top 3 win ₹1,000 / ₹750 / ₹500 per split. Challengers #1 auto-promotes (+₹400), and #2 fights #5 Premier in a 1-week Playoff (+₹250 if #2 wins).
+                      Premier Top 3 win ₹1,000 / ₹750 / ₹500 per split. Challengers League #1 auto-promotes (+₹400), and #2 fights #5 Premier in a 1-week Playoff (+₹250 if #2 wins).
                     </p>
                     <p className="text-xs text-neutral-400">
                       Fines &amp; streaks settle on{" "}
@@ -174,7 +174,7 @@ export default function WelcomeTourModal({
                   className="space-y-3"
                 >
                   <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                    Every valid km gives <strong className="text-white">1 Split Point</strong>, plus{" "}
+                    Every valid km gives <strong className="text-white">1 point</strong>, plus{" "}
                     <strong className="text-emerald-200">+10 bonus points</strong> each week you hit your target — resetting every 4 months while your Yearly KM keeps climbing.
                   </p>
                   <SplitRelayVisual />
@@ -209,7 +209,7 @@ export default function WelcomeTourModal({
 
                       <div className="text-right">
                         <div className="text-[10px] font-black uppercase tracking-[0.2em] text-neutral-400">
-                          Split Points Earned
+                          Points Earned
                         </div>
                         <div
                           className={`text-3xl font-black tabular-nums mt-0.5 transition-colors ${
@@ -217,7 +217,7 @@ export default function WelcomeTourModal({
                           }`}
                         >
                           {simPoints.toFixed(1)}{" "}
-                          <span className="text-sm font-bold text-neutral-500">SP</span>
+                          <span className="text-sm font-bold text-neutral-500">pts</span>
                         </div>
                       </div>
                     </div>
@@ -236,7 +236,7 @@ export default function WelcomeTourModal({
                       <div className="flex items-center justify-between text-[10px] font-mono text-neutral-500">
                         <span>0 km</span>
                         <span className="text-amber-200 font-bold">
-                          Target: 20.0 km (+10 SP)
+                          Target: 20.0 km (+10 pts)
                         </span>
                         <span>26 km</span>
                       </div>
@@ -250,8 +250,8 @@ export default function WelcomeTourModal({
                       }`}
                     >
                       {bonusHit
-                        ? `✓ Target Hit! ${simKm.toFixed(1)} km + ${WEEKLY_BONUS_POINTS} Sunday Bonus = ${simPoints.toFixed(1)} SP`
-                        : `${(targetKm - simKm).toFixed(1)} km left before Sunday 11:59 pm IST to unlock +${WEEKLY_BONUS_POINTS} Bonus SP!`}
+                        ? `✓ Target Hit! ${simKm.toFixed(1)} km + ${WEEKLY_BONUS_POINTS} Sunday Bonus = ${simPoints.toFixed(1)} pts`
+                        : `${(targetKm - simKm).toFixed(1)} km left before Sunday 11:59 pm IST to unlock +${WEEKLY_BONUS_POINTS} Bonus pts!`}
                     </div>
                   </div>
                 </motion.div>

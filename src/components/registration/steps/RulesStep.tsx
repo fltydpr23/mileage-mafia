@@ -215,7 +215,7 @@ export default function RulesStep({
                               {String(index + 1).padStart(2, "0")} · {rule.title}
                             </span>
 
-                            {rule.title === "Hybrid Split Points" ? (
+                            {rule.title === "Points System" ? (
                               <span className="group relative inline-flex">
                                 <button
                                   type="button"

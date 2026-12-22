@@ -23,7 +23,7 @@ import {
 export const metadata: Metadata = {
   title: "Club Dossier & Rules · Mileage Mafia",
   description:
-    "How Mileage Mafia 2027 works: Premier League vs Challengers, Hybrid Split Points, Playoff Weeks, ₹250 Deadline Day fines, and pace cutoffs.",
+    "How Mileage Mafia 2027 works: Premier League vs Challengers League, Points System, Playoff Weeks, ₹250 Deadline Day fines, and pace cutoffs.",
 };
 
 const RULE_METADATA: Record<
@@ -51,25 +51,25 @@ const RULE_METADATA: Record<
     context:
       "Flat road runs slower than 9:15/km are automatically filtered out. Runs with ≥ 250m elevation gain or designated trail runs relax to 12:00/km.",
   },
-  "Premier League & Challengers": {
+  "Premier League & Challengers League": {
     tag: "Divisions",
     pill: "bg-rose-950/80 text-rose-200 border-rose-700/35",
     highlight: `${LEAGUE_1_SIZE} Fixed Seats`,
     context:
       "2026 Cutoff: Runners who logged more than 1,200 km or hit ≥ 50% of their yearly target in 2026 (PCD, Loaf, SD, Kushal, Raja, Adhi) qualified for the Premier League.",
   },
-  "Hybrid Split Points": {
+  "Points System": {
     tag: "Scoring",
     pill: "bg-emerald-950/80 text-emerald-200 border-emerald-700/35",
     highlight: `1 km = 1 pt · +${WEEKLY_BONUS_POINTS} wk bonus`,
-    context: `Split Points reset to 0 every 4 months. Every runner in both divisions earns +${WEEKLY_BONUS_POINTS} bonus split points each week they hit their personal weekly target (Annual Target ÷ 52).`,
+    context: `Table points reset to 0 every 4 months for each split. Every runner in both divisions earns +${WEEKLY_BONUS_POINTS} bonus points each week they hit their personal weekly target (Annual Target ÷ 52).`,
   },
   "Relegation & Playoff Week": {
     tag: "Promotion / Drop",
     pill: "bg-amber-900/50 text-amber-200 border-amber-700/35",
     highlight: "Chal #1 +₹400 · #2 +₹250 Playoff",
     context:
-      "Challengers #1 auto-promotes and banks ₹400. Weeks 17, 34, and 52 host a 7-day raw-km shootout between #5 Premier and #2 Challengers — if #2 Challengers wins, they promote and bank ₹250 (Premier #5 retains on an exact tie).",
+      "Challengers League #1 auto-promotes and banks ₹400. Weeks 17, 34, and 52 host a 7-day raw-km shootout between #5 Premier and #2 Challengers League — if #2 Challengers League wins, they promote and bank ₹250 (Premier #5 retains on an exact tie).",
   },
   "Locked 52-week target": {
     tag: "Commitment",
@@ -96,21 +96,21 @@ const RULE_METADATA: Record<
     pill: "bg-emerald-950/80 text-emerald-200 border-emerald-700/35",
     highlight: "100% Target = Equal Share",
     context:
-      "Every runner in either Premier League or Challengers who reaches 100% of their yearly target by December 31 splits the ₹1,000 × N Base Pot equally.",
+      "Every runner in either Premier League or Challengers League who reaches 100% of their yearly target by December 31 splits the ₹1,000 × N Base Pot equally.",
   },
   "Split & Streak Prizes (Every 4 Months)": {
     tag: "70% Split Pool",
     pill: "bg-cyan-950/70 text-cyan-200 border-cyan-700/35",
     highlight: "Prem Top 3 · Chal #1/#2* · Streaks",
     context:
-      "Up to 70% of each split's fines funds Premier Top 3 (₹1,000 / ₹750 / ₹500), Challengers #1 (₹400) & #2 (₹250 only if Playoff won), and highest-tier split streaks (₹150 / ₹200 / ₹300 / ₹400).",
+      "Up to 70% of each split's fines funds Premier Top 3 (₹1,000 / ₹750 / ₹500), Challengers League #1 (₹400) & #2 (₹250 only if Playoff won), and highest-tier split streaks (₹150 / ₹200 / ₹300 / ₹400).",
   },
   "Year-End Premier Podium": {
     tag: "30% Year-End Vault",
     pill: "bg-amber-900/50 text-amber-200 border-amber-700/35",
-    highlight: "50% / 30% / 20% by Total Split Pts",
+    highlight: "50% / 30% / 20% by Total Pts",
     context:
-      "At least 30% of every split's fines locks into the Dec 31 Year-End Vault and splits 50% / 30% / 20% among the top 3 Premier League survivors ranked by total full-year Split Points (S1 + S2 + S3).",
+      "At least 30% of every split's fines locks into the Dec 31 Year-End Vault and splits 50% / 30% / 20% among the top 3 Premier League survivors ranked by total full-year Points (S1 + S2 + S3).",
   },
   "Group votes": {
     tag: "Governance",
@@ -216,7 +216,7 @@ export default function RulesPage() {
                 ₹{ENTRY_FEE.toLocaleString("en-IN")}
               </div>
               <div className="text-[10.5px] text-neutral-500 font-mono">
-                ₹1,000 pot + ₹299 upkeep
+                ₹1,000 pot + ₹200 upkeep
               </div>
             </div>
           </div>
@@ -243,10 +243,10 @@ export default function RulesPage() {
                   01 · The Pyramid
                 </div>
                 <h3 className="text-xl font-black uppercase tracking-tight text-white">
-                  Premier League (6 Seats) vs. Challengers
+                  Premier League (6 Seats) vs. Challengers League
                 </h3>
                 <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
-                  The Premier League holds strictly <strong className="text-white">6 seats</strong> all year. Returning #7+ veterans and all 2027 debutants battle upward from Challengers.
+                  The Premier League holds strictly <strong className="text-white">6 seats</strong> all year. Returning veterans and all 2027 debutants battle upward from Challengers League.
                 </p>
               </div>
 
@@ -285,7 +285,7 @@ export default function RulesPage() {
                 <div className="rounded-xl bg-black/35 border border-white/5 p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black uppercase tracking-wider text-white">
-                      Challengers · Contenders Grid
+                      Challengers League · Contenders Grid
                     </span>
                     <span className="text-[10px] font-mono text-neutral-500">
                       Open Grid (N − 6)
@@ -315,22 +315,22 @@ export default function RulesPage() {
               </div>
 
               <p className="text-xs text-neutral-400 leading-relaxed">
-                <strong className="text-amber-200">Playoff Shootout (Wks 17, 34, 52):</strong> #05 Premier League faces #02 Challengers in a 7-day raw-km showdown — if #02 Challengers wins, they earn promotion + <strong className="text-emerald-200">₹250</strong>. Relegated runners pay <strong className="text-rose-200">₹{RELEGATION_FINE}</strong> and carry the <strong className="text-rose-200">↓ Relegated</strong> badge next split.
+                <strong className="text-amber-200">Playoff Shootout (Wks 17, 34, 52):</strong> #05 Premier League faces #02 Challengers League in a 7-day raw-km showdown — if #02 Challengers League wins, they earn promotion + <strong className="text-emerald-200">₹250</strong>. Relegated runners pay <strong className="text-rose-200">₹{RELEGATION_FINE}</strong> and carry the <strong className="text-rose-200">↓ Relegated</strong> badge next split.
               </p>
             </div>
 
-            {/* Card 2: Hybrid Split Points */}
+            {/* Card 2: Points System */}
             <div className="relative rounded-2xl overflow-hidden bg-emerald-950/12 border border-emerald-500/25 p-6 flex flex-col justify-between space-y-5">
               <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-600" />
               <div className="space-y-1">
                 <div className="text-[9.5px] font-black uppercase tracking-[0.22em] text-emerald-200">
-                  02 · Hybrid Split Points
+                  02 · Points System
                 </div>
                 <h3 className="text-xl font-black uppercase tracking-tight text-white">
                   Mileage + Sunday Target Bonus
                 </h3>
                 <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
-                  Standings inside each 4-month split run on <strong className="text-white">Split Points (SP)</strong> — balancing raw volume with weekly consistency.
+                  Standings inside each 4-month split run on <strong className="text-white">Points (pts)</strong> — balancing raw volume with weekly consistency.
                 </p>
               </div>
 
@@ -353,7 +353,7 @@ export default function RulesPage() {
                     Whole-Number Points · Weekly Flooring
                   </div>
                   <p className="text-neutral-400 leading-relaxed">
-                    Points are strictly whole numbers: each week&apos;s distance is rounded down before scoring, so <strong className="text-white">14.7 km earns 14 split points</strong> (+{WEEKLY_BONUS_POINTS} bonus if your personal weekly target is met).
+                    Points are strictly whole numbers: each week&apos;s distance is rounded down before scoring, so <strong className="text-white">14.7 km earns 14 points</strong> (+{WEEKLY_BONUS_POINTS} bonus if your personal weekly target is met).
                   </p>
                 </div>
 
@@ -407,10 +407,10 @@ export default function RulesPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-lg font-black uppercase tracking-tight text-white">
-                  Ranked by Total Full-Year Split Points Among Split 3 Premier League Survivors
+                  Ranked by Total Full-Year Points Among Split 3 Premier League Survivors
                 </h3>
                 <p className="text-xs text-neutral-400 mt-1">
-                  70 / 30 Split Reserve: Up to 70% of each split&apos;s fines funds Premier Top 3 (₹1,000 / ₹750 / ₹500), Challengers #1 (₹400) &amp; #2 (₹250 only if Playoff won), and highest-tier split streaks (₹150 / ₹200 / ₹300 / ₹400). At least 30% (+ unused surplus) locks into the Year-End Vault and splits 50% / 30% / 20% on December 31.
+                  70 / 30 Split Reserve: Up to 70% of each split&apos;s fines funds Premier Top 3 (₹1,000 / ₹750 / ₹500), Challengers League #1 (₹400) &amp; #2 (₹250 only if Playoff won), and highest-tier split streaks (₹150 / ₹200 / ₹300 / ₹400). At least 30% (+ unused surplus) locks into the Year-End Vault and splits 50% / 30% / 20% on December 31.
                 </p>
               </div>
               <span className="px-3 py-1 rounded-full text-[9.5px] font-black uppercase tracking-widest bg-rose-950/80 text-rose-200 border border-rose-700/35">
@@ -424,7 +424,7 @@ export default function RulesPage() {
                   <div className="text-[9.5px] font-black uppercase tracking-[0.2em] text-amber-200">
                     01 · Champion
                   </div>
-                  <div className="text-xs text-neutral-400 mt-0.5">Highest Total Split Pts</div>
+                  <div className="text-xs text-neutral-400 mt-0.5">Highest Total Pts</div>
                 </div>
                 <span className="text-2xl font-black tabular-nums text-amber-200">
                   50%
@@ -436,7 +436,7 @@ export default function RulesPage() {
                   <div className="text-[9.5px] font-black uppercase tracking-[0.2em] text-neutral-300">
                     02 · Runner-Up
                   </div>
-                  <div className="text-xs text-neutral-400 mt-0.5">2nd Most Split Pts</div>
+                  <div className="text-xs text-neutral-400 mt-0.5">2nd Most Pts</div>
                 </div>
                 <span className="text-2xl font-black tabular-nums text-neutral-200">
                   30%
@@ -448,7 +448,7 @@ export default function RulesPage() {
                   <div className="text-[9.5px] font-black uppercase tracking-[0.2em] text-amber-300/80">
                     03 · Third Step
                   </div>
-                  <div className="text-xs text-neutral-400 mt-0.5">3rd Most Split Pts</div>
+                  <div className="text-xs text-neutral-400 mt-0.5">3rd Most Pts</div>
                 </div>
                 <span className="text-2xl font-black tabular-nums text-amber-300/90">
                   20%

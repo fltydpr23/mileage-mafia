@@ -168,7 +168,7 @@ export default function SplitRelayVisual({ embedded = false }: { embedded?: bool
           ? "text-left bg-[#0c0c0e] p-4 sm:p-6"
           : "text-left rounded-2xl border border-white/[0.08] bg-[#0c0c0e] p-4 sm:p-6"
       }
-      aria-label={`How Split Points work: with an 800 km yearly target your weekly target is ${TARGET_KM} km. 1 km is 1 point, plus 10 bonus points each week you hit it`}
+      aria-label={`How Points work: with an 800 km yearly target your weekly target is ${TARGET_KM} km. 1 km is 1 point, plus 10 bonus points each week you hit it`}
     >
       {/* Rule */}
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">

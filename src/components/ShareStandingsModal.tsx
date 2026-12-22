@@ -74,7 +74,7 @@ export default function ShareStandingsModal({
 
   const isPremier = activeDivision === "LEAGUE_1";
   const accentHex = isPremier ? "#d4af37" : "#2dd4bf";
-  const divTitle = isPremier ? "Premier League" : "Challengers";
+  const divTitle = isPremier ? "Premier League" : "Challengers League";
   const displayRows = rows.slice(0, 10);
 
   const buildPngBlob = useCallback(async (): Promise<Blob | null> => {

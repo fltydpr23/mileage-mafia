@@ -236,7 +236,7 @@ export default function WaitingRoom({
           />
 
           <LeagueCard
-            title="Challengers"
+            title="Challengers League"
             accent={CHALLENGER_ACCENT}
             entrants={subLeagueEntrants}
             wanted={wanted}

@@ -7,9 +7,9 @@
 export const REGISTRATION_CLOSES_AT = "2027-01-15T23:59:59+05:30";
 export const CLOSING_SOON_DAYS = 7;
 
-export const ENTRY_FEE = 1299;
+export const ENTRY_FEE = 1200;
 export const POT_SHARE = 1000;
-export const CLUB_SHARE = 299;
+export const CLUB_SHARE = 200;
 export const MIN_PLEDGE_KM = 800;
 export const MAX_PLEDGE_KM = 10000;
 
@@ -183,7 +183,7 @@ export const RULES: RuleItem[] = [
   {
     category: "Activity & Tracking",
     title: "Strava only",
-    desc: "All runs must be logged on Strava. Manual entries are not allowed — the only exception is a treadmill run that couldn't be tracked via watch or app, which must include a clear photo of the final treadmill display showing your distance and run details.",
+    desc: "If it isn't on Strava, it doesn't count. Manual logs are off limits. The only exception is a treadmill run that couldn't be synced via watch or app, verified with a clear photo of the finished treadmill screen showing distance and key details.",
   },
   {
     category: "Activity & Tracking",
@@ -199,27 +199,27 @@ export const RULES: RuleItem[] = [
   // II. Two-League Format & 4-Month Splits
   {
     category: "Two-League Format & Splits",
-    title: "Premier League & Challengers",
-    desc: "The 2026 Top 6 start in the Premier League (strictly 6 seats all year). Returning #7+ veterans and all 2027 debutants start in Challengers.",
+    title: "Premier League & Challengers League",
+    desc: "The 2026 Top 6 start in the Premier League (strictly 6 seats all year). Returning veterans and all 2027 debutants start in Challengers League.",
     tooltip:
       "2026 Cutoff: Runners who logged more than 1,200 km or hit ≥ 50% of their yearly target in 2026 made the Premier League cut.",
   },
   {
     category: "Two-League Format & Splits",
-    title: "Hybrid Split Points",
-    desc: `Across three 4-month splits (Jan–Apr, May–Aug, Sep–Dec), every valid kilometer earns 1 split point + ${WEEKLY_BONUS_POINTS} bonus split points each week you hit your weekly target. The league table is ranked by split points: the more you collect, the higher you climb. Points are whole numbers: each week's distance is rounded down, so 14.7 km counts as 14.`,
+    title: "Points System",
+    desc: `Across three 4-month splits (Jan–Apr, May–Aug, Sep–Dec), every valid kilometer earns 1 point + ${WEEKLY_BONUS_POINTS} bonus points each week you hit your weekly target. The league table is ranked by points: the more you collect, the higher you climb. Points are whole numbers: each week's distance is rounded down, so 14.7 km counts as 14.`,
   },
   {
     category: "Two-League Format & Splits",
     title: "Relegation & Playoff Week",
-    desc: "Every 4 months, #6 in the Premier League is automatically relegated and #1 in Challengers is promoted (+₹400 split winner bonus). #5 in Premier League faces #2 in Challengers in a 1-week sudden-death km shootout — if #2 Challengers wins the playoff, they earn promotion + a ₹250 bonus.",
+    desc: "Every 4 months, #6 in the Premier League is automatically relegated and #1 in Challengers League is promoted (+₹400 split winner bonus). #5 in Premier League faces #2 in Challengers League in a 1-week sudden-death km shootout — if #2 Challengers League wins the playoff, they earn promotion + a ₹250 bonus.",
   },
 
   // III. Registration & Commitment
   {
     category: "Registration & Commitment",
     title: "Locked 52-week target",
-    desc: `Entries close on ${formatClosingDate()}. Every run from 1 January 2027 counts, even if you register later. Until the cutoff, any changes to your details can be requested in the official WhatsApp group. Once registration closes, your yearly target (min ${MIN_PLEDGE_KM} km) is locked for all 52 weeks and cannot be lowered mid-season.`,
+    desc: `Entries close on ${formatClosingDate()}. Every run from 1 January 2027 counts, even if you register later. Any changes to your details can be requested before the cutoff. Once registration closes, your yearly target (min ${MIN_PLEDGE_KM} km) is locked for all 52 weeks and cannot be lowered mid-season.`,
   },
 
   // IV. Buy-In, Fines & Prize Pot
@@ -236,17 +236,17 @@ export const RULES: RuleItem[] = [
   {
     category: "Buy-In, Fines & Prize Pot",
     title: "The Base Pot (Both Leagues)",
-    desc: "Hit 100% of your yearly target by December 31 and you split the ₹1,000 × runners Base Pot equally — whether you finish in the Premier League or Challengers.",
+    desc: "Hit 100% of your yearly target by December 31 and you split the ₹1,000 × runners Base Pot equally — whether you finish in the Premier League or Challengers League.",
   },
   {
     category: "Buy-In, Fines & Prize Pot",
     title: "Split & Streak Prizes (Every 4 Months)",
-    desc: "On each Deadline Day (April 30, August 31, December 31), up to 70% of that split's collected fines funds split rewards: ₹1,000 / ₹750 / ₹500 for Premier League Top 3, ₹400 for Challengers #1 (+₹250 for #2 if they win the Playoff), plus weekly target streak bonuses (scaled to the pool if fines are lower).",
+    desc: "On each Deadline Day (April 30, August 31, December 31), up to 70% of that split's collected fines funds split rewards: ₹1,000 / ₹750 / ₹500 for Premier League Top 3, ₹400 for Challengers League #1 (+₹250 for #2 if they win the Playoff), plus weekly target streak bonuses (scaled to the pool if fines are lower).",
   },
   {
     category: "Buy-In, Fines & Prize Pot",
     title: "Year-End Premier Podium",
-    desc: "The remaining 30% of every split's fines (plus any unused split pool) is locked for December 31 and split 50% / 30% / 20% among the top 3 Premier League survivors, ranked by total full-year Split Points (Split 1 + Split 2 + Split 3).",
+    desc: "The remaining 30% of every split's fines (plus any unused split pool) is locked for December 31 and split 50% / 30% / 20% among the top 3 Premier League survivors, ranked by total full-year Points (Split 1 + Split 2 + Split 3).",
   },
 
   // V. Governance

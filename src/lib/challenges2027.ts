@@ -108,7 +108,7 @@ export const CHALLENGES_2027: readonly ChallengeDefinition[] = [
     id: "giant_killer",
     title: "Giant Killer",
     subtitle: "Playoff Shootout Upset",
-    criteria: "Win that split's Playoff Week shootout as the #2 Challengers seed (earns promotion + ₹250 Challengers #2 Playoff Win bonus).",
+    criteria: "Win that split's Playoff Week shootout as the #2 Challengers League seed (earns promotion + ₹250 Challengers League #2 Playoff Win bonus).",
     category: "CALENDAR",
     cashInr: 0,
     splitPoints: 0,

@@ -17,13 +17,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Mileage Mafia · Premier League & Challengers",
+  title: "Mileage Mafia · Premier League & Challengers League",
   description:
-    "Mileage Mafia running syndicate: Premier League vs Challengers standings, 4-month splits, streaks, bounties, and Runner Dossiers.",
+    "Mileage Mafia running syndicate: Premier League vs Challengers League standings, 4-month splits, streaks, bounties, and Runner Dossiers.",
   openGraph: {
-    title: "Mileage Mafia · Premier League & Challengers",
+    title: "Mileage Mafia · Premier League & Challengers League",
     description:
-      "Track live Premier League & Challengers mileage standings, Split Points, streaks, and Runner Dossiers.",
+      "Track live Premier League & Challengers League mileage standings, Points, streaks, and Runner Dossiers.",
     type: "website",
     siteName: "Mileage Mafia",
   },
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Mileage Mafia · Syndicate Standings",
     description:
-      "Premier League vs Challengers running club standings, streaks, and payouts.",
+      "Premier League vs Challengers League running club standings, streaks, and payouts.",
   },
 };
 

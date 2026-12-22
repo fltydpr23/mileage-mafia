@@ -51,9 +51,9 @@ function AthleteCredentialPass({
   const divisionTitle = isPremierReserved
     ? `Premier League Seat Reserved · '26 Seed #${seed}`
     : seed !== null
-    ? `Challengers Division · '26 Seed #${seed} Veteran`
+    ? `Challengers League · '26 Seed #${seed} Veteran`
     : hasName
-    ? `Challengers Division · ${isVeteran ? "Returning Veteran" : "Season 03 Contender"}`
+    ? `Challengers League · ${isVeteran ? "Returning Veteran" : "Season 03 Contender"}`
     : "2027 Athlete Credential Pass";
 
   const weeklyKm = pledge > 0 ? (pledge / 52).toFixed(1) : null;

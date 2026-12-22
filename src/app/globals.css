@@ -2,8 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body { height: 100%;
+html, body {
+  height: 100%;
   background: #0a0a0a;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Global accessible keyboard focus ring */
+:where(a, button, [role="tab"], [role="button"], input, select, textarea):focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.72);
+  outline-offset: 2px;
 }
 
 /* --- Cinematic Noir Animations --- */
@@ -772,8 +781,222 @@ html, body { height: 100%;
   animation: mmTelemetryBreath 2.8s ease-in-out infinite;
 }
 
+/* ============================================================
+   Stepped Podium Stage — 3-Plane Architectural Depth
+   ============================================================ */
+
+.mm-podium-stage {
+  position: relative;
+}
+
+.mm-podium-stage::before {
+  content: "";
+  position: absolute;
+  inset: -44px 8% auto;
+  height: 180px;
+  pointer-events: none;
+  background: radial-gradient(
+    55% 100% at 50% 0%,
+    rgba(212, 175, 55, 0.14) 0%,
+    rgba(212, 175, 55, 0.04) 48%,
+    transparent 78%
+  );
+  filter: blur(18px);
+}
+
+.mm-podium-stage[data-division="challengers"]::before {
+  background: radial-gradient(
+    55% 100% at 38% 0%,
+    rgba(45, 212, 191, 0.13) 0%,
+    rgba(45, 212, 191, 0.035) 50%,
+    transparent 78%
+  );
+}
+
+.mm-podium-horizon {
+  position: relative;
+}
+
+.mm-podium-horizon::after {
+  content: "";
+  position: absolute;
+  left: -2%;
+  right: -2%;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.09) 18%,
+    rgba(212, 175, 55, 0.34) 50%,
+    rgba(255, 255, 255, 0.09) 82%,
+    transparent 100%
+  );
+}
+
+.mm-podium-horizon[data-division="challengers"]::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 14%,
+    rgba(45, 212, 191, 0.38) 42%,
+    rgba(251, 191, 36, 0.22) 72%,
+    transparent 100%
+  );
+}
+
+.mm-plinth {
+  position: relative;
+  overflow: hidden;
+  border-top-left-radius: 1.125rem;
+  border-top-right-radius: 1.125rem;
+  border-bottom-left-radius: 0.375rem;
+  border-bottom-right-radius: 0.375rem;
+  backdrop-filter: blur(22px) saturate(125%);
+  -webkit-backdrop-filter: blur(22px) saturate(125%);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    opacity 200ms ease;
+}
+
+.mm-plinth-gold {
+  background: linear-gradient(
+    180deg,
+    rgba(36, 30, 18, 0.88) 0%,
+    rgba(16, 16, 20, 0.90) 48%,
+    rgba(8, 9, 12, 0.94) 100%
+  );
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  border-bottom-color: rgba(212, 175, 55, 0.14);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 232, 155, 0.55),
+    inset 0 24px 48px -28px rgba(212, 175, 55, 0.30),
+    0 24px 60px -18px rgba(0, 0, 0, 0.92),
+    0 0 42px -18px rgba(212, 175, 55, 0.28);
+}
+
+.mm-plinth-silver {
+  background: linear-gradient(
+    180deg,
+    rgba(28, 32, 40, 0.82) 0%,
+    rgba(13, 15, 19, 0.88) 54%,
+    rgba(7, 8, 11, 0.92) 100%
+  );
+  border: 1px solid rgba(203, 213, 225, 0.20);
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+  box-shadow:
+    inset 0 1px 0 0 rgba(226, 232, 240, 0.38),
+    inset 0 20px 42px -28px rgba(203, 213, 225, 0.20),
+    0 20px 48px -20px rgba(0, 0, 0, 0.86);
+}
+
+.mm-plinth-bronze {
+  background: linear-gradient(
+    180deg,
+    rgba(30, 22, 18, 0.80) 0%,
+    rgba(13, 14, 18, 0.88) 58%,
+    rgba(7, 8, 11, 0.92) 100%
+  );
+  border: 1px solid rgba(205, 127, 50, 0.24);
+  border-bottom-color: rgba(255, 255, 255, 0.05);
+  box-shadow:
+    inset 0 1px 0 0 rgba(233, 178, 126, 0.34),
+    inset 0 20px 40px -28px rgba(205, 127, 50, 0.22),
+    0 18px 44px -20px rgba(0, 0, 0, 0.84);
+}
+
+.mm-plinth-teal {
+  background: linear-gradient(
+    180deg,
+    rgba(13, 30, 32, 0.86) 0%,
+    rgba(10, 14, 18, 0.90) 52%,
+    rgba(7, 8, 11, 0.94) 100%
+  );
+  border: 1px solid rgba(45, 212, 191, 0.32);
+  border-bottom-color: rgba(45, 212, 191, 0.12);
+  box-shadow:
+    inset 0 1px 0 0 rgba(153, 246, 228, 0.45),
+    inset 0 22px 46px -28px rgba(45, 212, 191, 0.26),
+    0 22px 54px -18px rgba(0, 0, 0, 0.9),
+    0 0 38px -18px rgba(45, 212, 191, 0.24);
+}
+
+.mm-plinth-amber {
+  background: linear-gradient(
+    180deg,
+    rgba(30, 25, 16, 0.80) 0%,
+    rgba(13, 14, 18, 0.88) 58%,
+    rgba(7, 8, 11, 0.92) 100%
+  );
+  border: 1px solid rgba(251, 191, 36, 0.22);
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+  box-shadow:
+    inset 0 1px 0 0 rgba(253, 230, 138, 0.32),
+    inset 0 20px 40px -28px rgba(251, 191, 36, 0.18),
+    0 18px 44px -20px rgba(0, 0, 0, 0.84);
+}
+
+/* Top brushed metallic rim bar inside each plinth */
+.mm-plinth-rim {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* Giant low-opacity watermark numeral behind runner name */
+.mm-plinth-numeral {
+  position: absolute;
+  right: 12px;
+  bottom: -14px;
+  font-family: var(--font-reg-sans), system-ui, sans-serif;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.82;
+  letter-spacing: -0.06em;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+/* Plane 2: Slightly recessed standings ledger sitting below podium */
+.mm-ledger-slab {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 12, 16, 0.86) 0%,
+    rgba(7, 8, 11, 0.92) 100%
+  );
+  backdrop-filter: blur(20px) saturate(115%);
+  -webkit-backdrop-filter: blur(20px) saturate(115%);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
+    0 24px 64px -22px rgba(0, 0, 0, 0.9);
+}
+
+/* Header Prize Pool machined plaque */
+.mm-pool-plaque {
+  background: linear-gradient(
+    180deg,
+    rgba(20, 22, 27, 0.86) 0%,
+    rgba(10, 11, 14, 0.92) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.11),
+    0 12px 32px -12px rgba(0, 0, 0, 0.8);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mm-telemetry-pulse {
     animation: none !important;
+  }
+  .mm-plinth {
+    transition: none !important;
+  }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
   }
 }

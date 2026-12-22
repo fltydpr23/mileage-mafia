@@ -458,10 +458,10 @@ export default function ChallengesClient({
           >
             {rewardText}
           </span>
-          <span className="text-[#62666d]">·</span>
+          <span className="text-[#9aa1ad]">·</span>
           <span
             className={
-              st.unlockers.length > 0 ? "font-medium text-[#d0d6e0]" : "text-[#62666d]"
+              st.unlockers.length > 0 ? "font-medium text-[#d0d6e0]" : "text-[#9aa1ad]"
             }
           >
             {ch.id === "unbroken_52"
@@ -507,9 +507,9 @@ export default function ChallengesClient({
                 />
                 Season 03
               </span>
-              <span className="text-[#62666d]">·</span>
+              <span className="text-[#9aa1ad]">·</span>
               <span className="tabular-nums">Updated through Wk {currentWeek}</span>
-              <span className="text-[#62666d]">·</span>
+              <span className="text-[#9aa1ad]">·</span>
               <span>
                 Deadline{" "}
                 <span className="font-medium text-amber-200 underline decoration-amber-400/60 underline-offset-2">
@@ -595,7 +595,7 @@ export default function ChallengesClient({
                   {String(activeIdx + 1).padStart(2, "0")} /{" "}
                   {String(deckChallenges.length).padStart(2, "0")}
                 </span>
-                <span className="text-[#62666d]">·</span>
+                <span className="text-[#9aa1ad]">·</span>
                 <span className="text-[11px] text-[#8a8f98]">
                   {activeTheme.metalName}
                 </span>
@@ -819,7 +819,7 @@ export default function ChallengesClient({
               )}
 
               {/* Subtle Hint + Carousel Dots */}
-              <p className="mt-4 text-[11px] text-[#62666d]">
+              <p className="mt-4 text-[11px] text-[#9aa1ad]">
                 Tap medal to rotate 180° · Swipe left or right to browse
               </p>
 
@@ -1043,7 +1043,7 @@ export default function ChallengesClient({
                             </td>
                             <td className="py-3 px-3 text-right text-[#d0d6e0]">
                               {r.currentTargetStreak}w{" "}
-                              <span className="text-xs text-[#62666d]">
+                              <span className="text-xs text-[#9aa1ad]">
                                 (best {r.bestTargetStreak})
                               </span>
                             </td>

@@ -99,7 +99,7 @@ function HabitBar52({
             {active.isPlayoffWeek ? (
               <span className="ml-1.5 text-[#8a8f98]">· Playoff week</span>
             ) : null}
-            <span className="mx-1.5 text-[#62666d]">·</span>
+            <span className="mx-1.5 text-[#9aa1ad]">·</span>
             {active.status === "upcoming" ? (
               <span className="text-[#8a8f98]">Upcoming</span>
             ) : (
@@ -133,7 +133,7 @@ function HabitBar52({
           <div key={grp.id}>
             <div className="mb-1.5 flex items-center justify-between text-[11px] text-[#8a8f98]">
               <span>{grp.label}</span>
-              <span className="font-mono text-[10px] text-[#62666d]">
+              <span className="font-mono text-[10px] text-[#9aa1ad]">
                 W{grp.slice[0]?.week}–W{grp.slice[grp.slice.length - 1]?.week}
               </span>
             </div>
@@ -307,7 +307,7 @@ function SheetMileageChart({
           {activePoint ? (
             <p className="mt-0.5 text-xs tabular-nums text-[#8a8f98]">
               <span className="font-mono text-[#d0d6e0]">{activePoint.week}</span>
-              <span className="mx-1.5 text-[#62666d]">·</span>
+              <span className="mx-1.5 text-[#9aa1ad]">·</span>
               {mode === "weekly" ? (
                 <>
                   <span className="font-medium text-white">{fmtKm(activePoint.km)} km</span>
@@ -476,7 +476,7 @@ function SheetMileageChart({
             })}
           </div>
 
-          <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#62666d] tabular-nums">
+          <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#9aa1ad] tabular-nums">
             <span>{filtered[0]?.week}</span>
             {filtered.length > 4 && (
               <span>{filtered[Math.floor(filtered.length / 2)]?.week}</span>
@@ -531,7 +531,7 @@ function SheetMileageChart({
             })}
           </div>
 
-          <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#62666d] tabular-nums">
+          <div className="mt-1.5 flex justify-between font-mono text-[10px] text-[#9aa1ad] tabular-nums">
             <span>{filtered[0]?.week}</span>
             {filtered.length > 4 && (
               <span>{filtered[Math.floor(filtered.length / 2)]?.week}</span>
@@ -696,7 +696,7 @@ export default function RunnerProfileClient({
 
                 {identity.position !== null && (
                   <>
-                    <span className="text-[#62666d]">·</span>
+                    <span className="text-[#9aa1ad]">·</span>
                     <span className="tabular-nums text-[#d0d6e0]">
                       {ordinal(identity.position)}
                       {identity.division === "LEAGUE_1" ? ` of ${identity.divisionSize}` : ""}
@@ -704,7 +704,7 @@ export default function RunnerProfileClient({
                   </>
                 )}
 
-                <span className="text-[#62666d]">·</span>
+                <span className="text-[#9aa1ad]">·</span>
                 <span>
                   {identity.isVet
                     ? identity.seed2026
@@ -715,21 +715,21 @@ export default function RunnerProfileClient({
 
                 {identity.movementBadge === "PROMOTED" && (
                   <>
-                    <span className="text-[#62666d]">·</span>
+                    <span className="text-[#9aa1ad]">·</span>
                     <span className="font-medium text-emerald-400">↑ Promoted</span>
                   </>
                 )}
 
                 {identity.movementBadge === "RELEGATED" && (
                   <>
-                    <span className="text-[#62666d]">·</span>
+                    <span className="text-[#9aa1ad]">·</span>
                     <span className="font-medium text-rose-400">↓ Relegated</span>
                   </>
                 )}
 
                 {identity.isBirthdayWeek && (
                   <>
-                    <span className="text-[#62666d]">·</span>
+                    <span className="text-[#9aa1ad]">·</span>
                     <span className="font-medium text-amber-300">Birthday week</span>
                   </>
                 )}
@@ -751,7 +751,7 @@ export default function RunnerProfileClient({
             <div className="px-5 py-4 sm:px-6">
               <div className="flex items-baseline justify-between gap-2 text-xs text-[#8a8f98]">
                 <span>This split ({topStrip.split.months})</span>
-                <span className="text-[11px] text-[#62666d]">
+                <span className="text-[11px] text-[#9aa1ad]">
                   Ends{" "}
                   <span className="text-amber-200/90 underline decoration-amber-400/60 underline-offset-2">
                     {topStrip.split.deadlineLabel}
@@ -781,7 +781,7 @@ export default function RunnerProfileClient({
             <div className="px-5 py-4 sm:px-6">
               <div className="flex items-baseline justify-between gap-2 text-xs text-[#8a8f98]">
                 <span>This week (W{topStrip.thisWeek.weekNum})</span>
-                <span className="text-[11px] text-[#62666d]">+10 target</span>
+                <span className="text-[11px] text-[#9aa1ad]">+10 target</span>
               </div>
               <div className="mt-1.5 flex items-baseline gap-1.5 tabular-nums">
                 <span className="text-2xl font-semibold tracking-tight text-white">
@@ -1090,7 +1090,7 @@ export default function RunnerProfileClient({
                           chase.premierTable,
                       },
                       {
-                        label: "Challengers",
+                        label: "Challengers League",
                         dot: "#2dd4bf",
                         rgb: "45, 212, 191",
                         rows:
@@ -1113,17 +1113,17 @@ export default function RunnerProfileClient({
                             />
                             {div.label}
                           </span>
-                          <span className="text-[11px] text-[#62666d] tabular-nums">
+                          <span className="text-[11px] text-[#9aa1ad] tabular-nums">
                             {div.rows.length} {div.rows.length === 1 ? "runner" : "runners"}
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-[32px_minmax(0,1fr)_64px_56px] items-center gap-2 border-t border-white/[0.05] px-5 py-2 text-[11px] font-medium text-[#62666d] sm:grid-cols-[40px_minmax(0,1fr)_88px_88px_84px_76px] sm:gap-4 sm:px-6">
+                        <div className="grid grid-cols-[32px_minmax(0,1fr)_64px_56px] items-center gap-2 border-t border-white/[0.05] px-5 py-2 text-[11px] font-medium text-[#9aa1ad] sm:grid-cols-[40px_minmax(0,1fr)_88px_88px_84px_76px] sm:gap-4 sm:px-6">
                           <span>Pos</span>
                           <span>Runner</span>
                           <span className="hidden text-right sm:block">Floored km</span>
                           <span className="hidden text-right sm:block">Wkly bonus</span>
-                          <span className="text-right">Split pts</span>
+                          <span className="text-right">Pts</span>
                           <span className="text-right">Year %</span>
                         </div>
 
@@ -1220,7 +1220,7 @@ export default function RunnerProfileClient({
                 </div>
               ) : (
                 <div onMouseLeave={() => setHoveredStandingsRow(null)}>
-                  <div className="grid grid-cols-[32px_minmax(0,1fr)_72px_58px] items-center gap-2 border-t border-white/[0.06] px-5 py-2 text-[11px] font-medium text-[#62666d] sm:grid-cols-[40px_minmax(0,1fr)_120px_92px_92px_76px] sm:gap-4 sm:px-6">
+                  <div className="grid grid-cols-[32px_minmax(0,1fr)_72px_58px] items-center gap-2 border-t border-white/[0.06] px-5 py-2 text-[11px] font-medium text-[#9aa1ad] sm:grid-cols-[40px_minmax(0,1fr)_120px_92px_92px_76px] sm:gap-4 sm:px-6">
                     <span>Pos</span>
                     <span>Runner</span>
                     <span className="hidden sm:block">Division</span>
@@ -1374,7 +1374,7 @@ export default function RunnerProfileClient({
                   {fmtKm(neededPerWeek)}{" "}
                   <span className="text-xs font-normal text-[#8a8f98]">km/wk</span>
                 </div>
-                <div className="mt-1 text-[11px] text-[#62666d]">To reach 100% by Dec 31</div>
+                <div className="mt-1 text-[11px] text-[#9aa1ad]">To reach 100% by Dec 31</div>
               </div>
 
               <div className="p-4 sm:p-5">
@@ -1383,7 +1383,7 @@ export default function RunnerProfileClient({
                   {fmtKm(avgLast4)}{" "}
                   <span className="text-xs font-normal text-[#8a8f98]">km/wk</span>
                 </div>
-                <div className="mt-1 text-[11px] text-[#62666d] tabular-nums">
+                <div className="mt-1 text-[11px] text-[#9aa1ad] tabular-nums">
                   Target: {fmtKm(weeklyTarget)} km/wk
                 </div>
               </div>
@@ -1394,7 +1394,7 @@ export default function RunnerProfileClient({
                   {fmtKm(training.weekQuality.medianActiveKm)}{" "}
                   <span className="text-xs font-normal text-[#8a8f98]">km</span>
                 </div>
-                <div className="mt-1 text-[11px] text-[#62666d] tabular-nums">
+                <div className="mt-1 text-[11px] text-[#9aa1ad] tabular-nums">
                   {bestWeek ? `Best: ${fmtKm(bestWeek.km)} km (W${bestWeek.weekNum})` : "Median active week"}
                 </div>
               </div>
@@ -1404,7 +1404,7 @@ export default function RunnerProfileClient({
                 <div className="mt-1 text-xl font-semibold tracking-tight text-white tabular-nums">
                   {projectedDateFmt}
                 </div>
-                <div className="mt-1 truncate text-[11px] text-[#62666d]" title={projectionNote}>
+                <div className="mt-1 truncate text-[11px] text-[#9aa1ad]" title={projectionNote}>
                   {projectionNote || "100% unlocks base pot"}
                 </div>
               </div>
@@ -1532,7 +1532,7 @@ export default function RunnerProfileClient({
                           />
                         </div>
                         <span className="text-[10px] text-[#8a8f98]">{m.month}</span>
-                        <span className="text-[10px] tabular-nums text-[#62666d]">
+                        <span className="text-[10px] tabular-nums text-[#9aa1ad]">
                           {m.km > 0 ? Math.round(m.km) : "—"}
                         </span>
                       </div>
@@ -1597,18 +1597,18 @@ export default function RunnerProfileClient({
                   Three-split season
                 </h2>
                 <span className="text-xs text-[#8a8f98]">
-                  Split points reset after each Deadline Day; yearly km never resets
+                  Table points reset after each Deadline Day; yearly km never resets
                 </span>
               </div>
 
               {/* Desktop Table Header */}
-              <div className="hidden grid-cols-[1.15fr_1fr_56px_84px_80px_84px_1.1fr] items-center gap-3 border-t border-white/[0.06] px-6 py-2 text-[11px] font-medium text-[#62666d] sm:grid">
+              <div className="hidden grid-cols-[1.15fr_1fr_56px_84px_80px_84px_1.1fr] items-center gap-3 border-t border-white/[0.06] px-6 py-2 text-[11px] font-medium text-[#9aa1ad] sm:grid">
                 <span>Split</span>
                 <span>Division</span>
                 <span className="text-right">Pos</span>
                 <span className="text-right">Floored km</span>
                 <span className="text-right">Bonuses</span>
-                <span className="text-right">Split pts</span>
+                <span className="text-right">Pts</span>
                 <span className="text-right">Status</span>
               </div>
 
@@ -1767,7 +1767,7 @@ export default function RunnerProfileClient({
                   >
                     ₹{splitsAndMoney.money.zeroWeekFinesInr.toLocaleString("en-IN")}
                   </div>
-                  <div className="text-[11px] text-[#62666d] tabular-nums">
+                  <div className="text-[11px] text-[#9aa1ad] tabular-nums">
                     {splitsAndMoney.money.zeroWeekPairsCount} back-to-back zero{" "}
                     {splitsAndMoney.money.zeroWeekPairsCount === 1 ? "pair" : "pairs"} (₹250 each)
                   </div>
@@ -1782,7 +1782,7 @@ export default function RunnerProfileClient({
                   >
                     ₹{splitsAndMoney.money.relegationFinesInr.toLocaleString("en-IN")}
                   </div>
-                  <div className="text-[11px] text-[#62666d]">₹250 per relegation</div>
+                  <div className="text-[11px] text-[#9aa1ad]">₹250 per relegation</div>
                 </div>
               </div>
 
@@ -1799,7 +1799,7 @@ export default function RunnerProfileClient({
                         >
                           <span>
                             {u.splitId ? (
-                              <span className="mr-1.5 font-mono text-[11px] text-[#62666d]">
+                              <span className="mr-1.5 font-mono text-[11px] text-[#9aa1ad]">
                                 S{u.splitId}
                               </span>
                             ) : null}
@@ -1812,9 +1812,9 @@ export default function RunnerProfileClient({
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-2 text-xs text-[#62666d] leading-relaxed">
+                    <p className="mt-2 text-xs text-[#9aa1ad] leading-relaxed">
                       None yet. Unlock split streaks (4-wk ₹150 → 6-wk ₹200 → 8-wk ₹300 → 12-wk ₹400, highest tier pays),
-                      finish Top 3 in Premier League (₹1,000 / ₹750 / ₹500), or finish Challengers #1 (+₹400) / win Playoff as #2 (+₹250).
+                      finish Top 3 in Premier League (₹1,000 / ₹750 / ₹500), or finish Challengers League #1 (+₹400) / win Playoff as #2 (+₹250).
                     </p>
                   )}
                 </div>

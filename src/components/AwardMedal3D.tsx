@@ -997,7 +997,7 @@ export function HeroInteractiveMedal({
                   <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8a8f98]">
                     Unclaimed So Far
                   </div>
-                  <p className="text-[11px] leading-snug text-[#62666d]">
+                  <p className="text-[11px] leading-snug text-[#9aa1ad]">
                     No runner has locked this award yet.
                   </p>
                 </div>

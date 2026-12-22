@@ -50,7 +50,7 @@ export type FullClubYearlyRow = {
   name: string;
   isMe: boolean;
   division: LeagueTier;
-  divisionLabel: "Premier League" | "Challengers";
+  divisionLabel: "Premier League" | "Challengers League";
   yearlyKm: number;
   annualTarget: number;
   completion: number;
@@ -63,7 +63,7 @@ export type SplitScorecardRow = {
   deadlineLabel: string;
   status: "COMPLETED" | "LIVE" | "UPCOMING";
   division: LeagueTier;
-  divisionLabel: "Premier League" | "Challengers";
+  divisionLabel: "Premier League" | "Challengers League";
   position: number | null;
   divisionSize: number;
   flooredKm: number;
@@ -127,7 +127,7 @@ export type OverallYearlyPeer = {
 export type RunnerProfile2027Data = {
   identity: {
     division: LeagueTier;
-    divisionLabel: "Premier League" | "Challengers";
+    divisionLabel: "Premier League" | "Challengers League";
     accentHex: string;
     position: number | null;
     divisionSize: number;
@@ -265,7 +265,7 @@ export function describeTableSpot(zone: TableZone | null, position: number | nul
     case "PLAYOFF_CHALLENGER":
       return "#2 Playoff spot";
     case "PACK":
-      return position ? `#${position} Challengers` : "Challengers";
+      return position ? `#${position} Challengers League` : "Challengers League";
     default:
       return "Starting grid";
   }
@@ -416,7 +416,7 @@ export function buildRunnerProfile2027(params: {
     : { row: null, table: [], division: "SUB_LEAGUE" as LeagueTier };
 
   const division: LeagueTier = activeFound.row?.tier ?? activeFound.division;
-  const divisionLabel = division === "LEAGUE_1" ? "Premier League" : "Challengers";
+  const divisionLabel = division === "LEAGUE_1" ? "Premier League" : "Challengers League";
   const accentHex = division === "LEAGUE_1" ? PREMIER_ACCENT_HEX : CHALLENGER_ACCENT_HEX;
 
   const personalWeekly = annualTargetKm > 0 ? round1(annualTargetKm / 52) : 0;
@@ -516,7 +516,7 @@ export function buildRunnerProfile2027(params: {
       name: p.name,
       isMe: pId === runnerId || matchRunnerNames(p.name, runnerName),
       division: pDiv,
-      divisionLabel: pDiv === "LEAGUE_1" ? "Premier League" : "Challengers",
+      divisionLabel: pDiv === "LEAGUE_1" ? "Premier League" : "Challengers League",
       yearlyKm: round1(p.yearlyKm),
       annualTarget: p.annualTarget,
       completion: round1(p.completion),
@@ -637,7 +637,7 @@ export function buildRunnerProfile2027(params: {
       : { row: null, table: [], division };
     const sRow = found.row;
     const sDiv = sRow?.tier ?? division;
-    const sDivLabel = sDiv === "LEAGUE_1" ? "Premier League" : "Challengers";
+    const sDivLabel = sDiv === "LEAGUE_1" ? "Premier League" : "Challengers League";
 
     const status: "COMPLETED" | "LIVE" | "UPCOMING" =
       cappedWeek > sDef.playoffWeek
@@ -799,8 +799,8 @@ export function buildRunnerProfile2027(params: {
         challengeId: `chal_split_${sp.split.id}_${chalWin.place}`,
         title:
           chalWin.reason === "AUTO_PROMOTE"
-            ? `Split ${sp.split.id} Challengers Winner (#1)`
-            : `Split ${sp.split.id} Challengers Playoff Win (#2)`,
+            ? `Split ${sp.split.id} Challengers League Winner (#1)`
+            : `Split ${sp.split.id} Challengers League Playoff Win (#2)`,
         badgeLabel:
           chalWin.reason === "AUTO_PROMOTE"
             ? `S${sp.split.id} Chal #1`
@@ -810,8 +810,8 @@ export function buildRunnerProfile2027(params: {
         splitId: sp.split.id,
         detail:
           chalWin.reason === "AUTO_PROMOTE"
-            ? `Auto-promoted #1 from Challengers (${chalWin.splitPoints} pts)`
-            : `Won Split ${sp.split.id} Playoff shootout from Challengers`,
+            ? `Auto-promoted #1 from Challengers League (${chalWin.splitPoints} pts)`
+            : `Won Split ${sp.split.id} Playoff shootout from Challengers League`,
       });
     }
   }

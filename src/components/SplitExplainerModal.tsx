@@ -27,7 +27,7 @@ export default function SplitExplainerModal({ open, onClose }: { open: boolean; 
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="How Split Points work"
+      aria-label="How Points work"
     >
       <div
         className="flex max-h-[90dvh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-white/[0.1] bg-[#0c0c0e] shadow-2xl"
@@ -35,7 +35,7 @@ export default function SplitExplainerModal({ open, onClose }: { open: boolean; 
       >
         <div className="flex shrink-0 items-center justify-between border-b border-white/[0.06] px-4 py-2.5 sm:px-5">
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
-            How Split Points Work
+            How Points Work
           </span>
           <button
             type="button"

@@ -34,12 +34,12 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
 
   // Current division map from active split
   const divisionByRunnerId = useMemo(() => {
-    const m = new Map<string, "Premier League" | "Challengers">();
+    const m = new Map<string, "Premier League" | "Challengers League">();
     for (const r of simulation.activeSplit.league1) {
       m.set(resolveCanonicalId(r.name), "Premier League");
     }
     for (const r of simulation.activeSplit.subLeague) {
-      m.set(resolveCanonicalId(r.name), "Challengers");
+      m.set(resolveCanonicalId(r.name), "Challengers League");
     }
     return m;
   }, [simulation.activeSplit]);
@@ -54,7 +54,7 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
         return {
           ...r,
           pos: idx + 1,
-          division: divisionByRunnerId.get(r.id) ?? "Challengers",
+          division: divisionByRunnerId.get(r.id) ?? "Challengers League",
           status: isLocked
             ? ("LOCKED" as const)
             : isOnPace
@@ -156,7 +156,7 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
         return {
           id: r.id,
           name: r.name,
-          division: divisionByRunnerId.get(r.id) ?? "Challengers",
+          division: divisionByRunnerId.get(r.id) ?? "Challengers League",
           b2bFine: effectiveB2b,
           relFine,
           totalFines,
@@ -652,7 +652,7 @@ export default function PotClient({ bundle }: { bundle: SeasonBundle }) {
                         {p.name}
                       </div>
                       <div className="text-xs font-mono text-neutral-400 mt-0.5">
-                        {Math.round(p.totalSplitPoints).toLocaleString("en-IN")} split pts ·{" "}
+                        {Math.round(p.totalSplitPoints).toLocaleString("en-IN")} pts ·{" "}
                         {p.annualCompletionPct.toFixed(1)}% ·{" "}
                         {Math.round(p.yearlyKm).toLocaleString("en-IN")} km
                       </div>

@@ -114,7 +114,7 @@ export default function SyndicateNav({
         onClick={() => setOpen(true)}
         aria-label="Open navigation menu"
         aria-expanded={open}
-        className={`mm-machined-btn inline-flex min-h-[40px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.1] text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 active:scale-[0.96] ${
+        className={`mm-machined-btn inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.1] text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 active:scale-[0.96] ${
           compact ? "px-3 py-2" : "px-3.5 py-2"
         }`}
       >
@@ -180,14 +180,14 @@ export default function SyndicateNav({
                       <span className="text-sm font-semibold tracking-tight text-white">
                         Mileage Mafia
                       </span>
-                      <span className="text-xs text-[#62666d]">· Season 03</span>
+                      <span className="text-xs text-[#9aa1ad]">· Season 03</span>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => setOpen(false)}
                       aria-label="Close menu"
-                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-xs text-[#d0d6e0] transition-[background-color,transform] duration-150 hover:bg-white/[0.1] hover:text-white active:scale-[0.96]"
+                      className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-sm text-[#d0d6e0] transition-[background-color,transform] duration-150 hover:bg-white/[0.1] hover:text-white active:scale-[0.96]"
                     >
                       ✕
                     </button>
@@ -197,7 +197,7 @@ export default function SyndicateNav({
                   <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
                     {MENU_GROUPS.map((group) => (
                       <div key={group.heading}>
-                        <div className="mb-2 px-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#62666d]">
+                        <div className="mb-2 px-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[#9aa1ad]">
                           {group.heading}
                         </div>
                         <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02] divide-y divide-white/[0.06]">
@@ -223,7 +223,7 @@ export default function SyndicateNav({
                                       {item.desc}
                                     </div>
                                   </div>
-                                  <span aria-hidden="true" className="text-xs text-[#62666d]">
+                                  <span aria-hidden="true" className="text-xs text-[#9aa1ad]">
                                     →
                                   </span>
                                 </button>
@@ -243,7 +243,7 @@ export default function SyndicateNav({
                                     {item.desc}
                                   </div>
                                 </div>
-                                <span aria-hidden="true" className="text-xs text-[#62666d]">
+                                <span aria-hidden="true" className="text-xs text-[#9aa1ad]">
                                   →
                                 </span>
                               </Link>
@@ -270,7 +270,7 @@ export default function SyndicateNav({
                       <DataSourceToggle initialSource={initialDataSource} compact />
                     </div>
 
-                    <p className="text-[11px] leading-relaxed text-[#62666d]">
+                    <p className="text-[11px] leading-relaxed text-[#9aa1ad]">
                       Deadline Days:{" "}
                       {AUDIT_DATES.map((d, i) => (
                         <React.Fragment key={d}>

@@ -165,7 +165,7 @@ export default function HubClient({
                 />
               )}
               <span className="relative z-10 h-1.5 w-1.5 rounded-full bg-[#2dd4bf]" />
-              <span className="relative z-10">Challengers</span>
+              <span className="relative z-10">Challengers League</span>
             </button>
           </div>
 
@@ -230,9 +230,9 @@ export default function HubClient({
                   />
                   Season 03
                 </span>
-                <span className="text-[#62666d]">·</span>
+                <span className="text-[#9aa1ad]">·</span>
                 <span className="tabular-nums">Updated through Wk {globalStats.currentWeek}</span>
-                <span className="text-[#62666d]">·</span>
+                <span className="text-[#9aa1ad]">·</span>
                 <span>
                   Deadline{" "}
                   <span className="font-medium text-amber-200 underline decoration-amber-400/60 underline-offset-2">
@@ -247,7 +247,7 @@ export default function HubClient({
                   type="button"
                   onClick={() => setShowShareModal(true)}
                   aria-label="Share standings card"
-                  className="mm-machined-btn inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-xl border border-white/[0.1] px-3 py-2 text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 active:scale-[0.96]"
+                  className="mm-machined-btn inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-xl border border-white/[0.1] px-3 py-2 text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 active:scale-[0.96]"
                 >
                   <svg
                     width="15"
@@ -279,31 +279,162 @@ export default function HubClient({
             </h1>
           </div>
 
-          {/* Right Cluster: Prize Pool + Desktop Share Card + Desktop Hamburger */}
-          <div className="flex items-center justify-between gap-5 md:justify-end">
-            <button
-              type="button"
-              onClick={() => setShowPotModal(true)}
-              title="Open prize pool & fine ledger breakdown"
-              className="group -mx-2.5 cursor-pointer rounded-xl px-2.5 py-1 text-left transition-[background-color,transform] duration-150 hover:bg-white/[0.035] active:scale-[0.98] md:text-right"
-            >
-              <div className="text-[11px] font-medium text-[#8a8f98] transition-colors group-hover:text-[#d0d6e0]">
-                Club Prize Pool ↗
-              </div>
-              <div className="text-2xl font-semibold tracking-tight tabular-nums text-white sm:text-3xl">
-                <RollingNumber
-                  value={globalStats.totalPot}
-                  prefix="₹"
-                  localeInr
-                  durationMs={680}
-                  animateOnMount
-                />
-              </div>
-              <div className="text-[11px] tabular-nums text-[#62666d] transition-colors group-hover:text-[#8a8f98]">
-                ₹{globalStats.oathPot.toLocaleString("en-IN")} base + ₹
-                {globalStats.penaltyFund.toLocaleString("en-IN")} fine pool
-              </div>
-            </button>
+          {/* Right Cluster: Prize Pool + Countdown Plaque Pair + Desktop Actions */}
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-end">
+            <div className="grid grid-cols-2 gap-2.5 md:flex md:items-stretch md:gap-3">
+              {(() => {
+                const total = Math.max(1, globalStats.totalPot);
+                const basePct = Math.min(100, Math.round((globalStats.oathPot / total) * 100));
+                const finePct = Math.max(0, 100 - basePct);
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setShowPotModal(true)}
+                    aria-label={`Club Prize Pool ₹${globalStats.totalPot.toLocaleString("en-IN")}. Open breakdown`}
+                    className="mm-pool-plaque group relative cursor-pointer overflow-hidden rounded-2xl px-3.5 py-2.5 text-left transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-[1px] hover:border-white/20 active:scale-[0.98] sm:px-4 md:min-w-[206px] md:text-right"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-4 top-0 h-px opacity-80"
+                      style={{
+                        background: `linear-gradient(90deg, transparent, ${accentHex}aa, transparent)`,
+                      }}
+                    />
+                    <div className="flex items-center justify-between gap-2 text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#9aa1ad] transition-colors group-hover:text-[#e2e6ed] md:justify-end">
+                      <span className="truncate">Prize Pool</span>
+                      <span
+                        aria-hidden="true"
+                        className="text-[11px] opacity-75 transition-transform duration-150 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]"
+                      >
+                        ↗
+                      </span>
+                    </div>
+                    <div className="mt-1 text-[22px] font-semibold leading-none tracking-tight tabular-nums text-white sm:text-[30px]">
+                      <RollingNumber
+                        value={globalStats.totalPot}
+                        prefix="₹"
+                        localeInr
+                        durationMs={680}
+                        animateOnMount
+                      />
+                    </div>
+                    {/* Split ratio micro-bar (Base Pot vs Fine Pool) */}
+                    <div
+                      aria-hidden="true"
+                      className="mt-2 flex h-[3px] w-full overflow-hidden rounded-full bg-white/[0.08]"
+                    >
+                      <span
+                        className="h-full bg-white/45 transition-[width] duration-500"
+                        style={{ width: `${basePct}%` }}
+                      />
+                      <span
+                        className="h-full transition-[width,background-color] duration-500"
+                        style={{
+                          width: `${finePct}%`,
+                          backgroundColor: accentHex,
+                          boxShadow: `0 0 8px ${accentHex}88`,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between gap-1.5 font-mono text-[10px] tabular-nums text-[#9aa1ad]">
+                      <span>₹{(globalStats.oathPot / 1000).toFixed(globalStats.oathPot % 1000 === 0 ? 0 : 1)}k base</span>
+                      <span style={{ color: accentHex }}>
+                        ₹{(globalStats.penaltyFund / 1000).toFixed(1)}k fines
+                      </span>
+                    </div>
+                  </button>
+                );
+              })()}
+
+              {/* Companion Stat Plaque: Split Title Gap / Active Weeks Left */}
+              {(() => {
+                const topList =
+                  activeDivision === "LEAGUE_1"
+                    ? selectedSplitEval.league1
+                    : selectedSplitEval.subLeague;
+                const lead = topList[0];
+                const chase = topList[1];
+                const gapPts =
+                  lead && chase ? Math.max(0, Math.round(lead.splitPoints - chase.splitPoints)) : 0;
+                const splitSpan = Math.max(
+                  1,
+                  selectedSplitEval.split.playoffWeek - selectedSplitEval.split.regularStartWeek + 1
+                );
+                const weeksLeft = Math.max(
+                  0,
+                  selectedSplitEval.split.playoffWeek - globalStats.currentWeek + 1
+                );
+                const progressPct = Math.min(
+                  100,
+                  Math.max(
+                    0,
+                    Math.round(((splitSpan - weeksLeft + 1) / splitSpan) * 100)
+                  )
+                );
+
+                return (
+                  <div
+                    className="mm-pool-plaque relative flex flex-col justify-between overflow-hidden rounded-2xl px-3.5 py-2.5 text-left sm:px-4 md:min-w-[172px] md:text-right"
+                    aria-label={
+                      gapPts > 0
+                        ? `Title gap ${gapPts} points. ${weeksLeft} weeks left in split.`
+                        : `${weeksLeft} weeks left in split.`
+                    }
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-4 top-0 h-px opacity-70"
+                      style={{
+                        background:
+                          "linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent)",
+                      }}
+                    />
+                    <div className="flex items-center justify-between gap-2 text-[10.5px] font-medium uppercase tracking-[0.12em] text-[#9aa1ad] md:justify-end">
+                      <span className="truncate">
+                        {weeksLeft > 0 ? "Title Gap" : "Split Done"}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: weeksLeft > 0 ? accentHex : "#10b981" }}
+                      />
+                    </div>
+                    <div className="mt-1 flex items-baseline gap-1 text-[22px] font-semibold leading-none tracking-tight tabular-nums text-white sm:text-[30px] md:justify-end">
+                      {lead && chase ? (
+                        <>
+                          <RollingNumber value={gapPts} durationMs={520} />
+                          <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#9aa1ad]">
+                            pts
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-white/50">—</span>
+                      )}
+                    </div>
+                    <div
+                      aria-hidden="true"
+                      className="mt-2 flex h-[3px] w-full overflow-hidden rounded-full bg-white/[0.08]"
+                    >
+                      <span
+                        className="h-full rounded-full transition-[width] duration-500"
+                        style={{
+                          width: `${progressPct}%`,
+                          backgroundColor: weeksLeft <= 2 ? "#fbbf24" : accentHex,
+                        }}
+                      />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between gap-1.5 font-mono text-[10px] tabular-nums text-[#9aa1ad]">
+                      <span className="truncate">
+                        {lead && chase ? `${lead.name} vs ${chase.name}` : "Top 2"}
+                      </span>
+                      <span className={weeksLeft <= 2 ? "text-amber-300" : "text-[#cbd5e1]"}>
+                        {weeksLeft > 0 ? `${weeksLeft}w left` : "Final"}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
 
             <div className="hidden items-center gap-2.5 md:flex">
               <button
