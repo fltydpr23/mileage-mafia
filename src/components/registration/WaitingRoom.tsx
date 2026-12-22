@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LEAGUE_1_SIZE } from "@/lib/registration";
 import type { WaitingRoomEntrant, WaitingRoomSummary } from "@/lib/waitingRoom";
@@ -8,9 +9,8 @@ import type { WaitingRoomEntrant, WaitingRoomSummary } from "@/lib/waitingRoom";
 const PREMIER_ACCENT = "#d4af37";
 const CHALLENGER_ACCENT = "#2dd4bf";
 
-// TODO: paste the 2026 leaderboard link here once it's ready (e.g. "/2026").
-// While empty, the button shows as "coming soon".
-const LEADERBOARD_2026_URL = "";
+// Season 2 (2026) Wrapped & Final Standings archive route
+const LEADERBOARD_2026_URL = "/2026";
 
 // Shared grid so header and rows always line up.
 const GRID =
@@ -112,25 +112,31 @@ function ColumnHeader() {
 function LeagueCard({
   title,
   accent,
+  titleExtra,
   right,
+  notice,
   entrants,
   wanted,
 }: {
   title: string;
   accent: string;
+  titleExtra?: React.ReactNode;
   right?: React.ReactNode;
+  notice?: React.ReactNode;
   entrants: WaitingRoomEntrant[];
   wanted: string;
 }) {
   return (
     <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#0b0b0c]">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-3 sm:px-5 sm:py-3.5">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-3 sm:px-5 sm:py-3.5">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <span aria-hidden="true" className="h-4 w-[3px] rounded-full" style={{ backgroundColor: accent }} />
           <h3 className="text-sm font-bold uppercase tracking-[0.14em] text-white">{title}</h3>
+          {titleExtra}
         </div>
         {right}
       </div>
+      {notice}
       {entrants.length > 0 ? (
         <>
           <ColumnHeader />
@@ -154,6 +160,7 @@ export default function WaitingRoom({
 }) {
   const [data, setData] = useState<WaitingRoomSummary | null>(initialData ?? null);
   const [loading, setLoading] = useState(!initialData);
+  const [showTopSixInfo, setShowTopSixInfo] = useState(false);
 
   useEffect(() => {
     if (initialData) return;
@@ -191,9 +198,17 @@ export default function WaitingRoom({
     <section aria-label="2027 Waiting Room Roster" className="reg-left mx-auto w-full max-w-3xl">
       <div className="mb-4 flex justify-end">
         {LEADERBOARD_2026_URL ? (
-          <a href={LEADERBOARD_2026_URL} className={`${buttonClass} hover:bg-white/[0.08]`}>
-            2026 Leaderboard <span aria-hidden="true">→</span>
-          </a>
+          <Link
+            href={LEADERBOARD_2026_URL}
+            className="inline-flex items-center gap-2 rounded-full border border-[#d4af37]/35 bg-[#d4af37]/[0.08] px-4 py-1.5 text-xs font-semibold text-[#fde68a] shadow-[inset_0_1px_0_rgba(254,243,199,0.22),0_8px_20px_-8px_rgba(212,175,55,0.35)] transition-[background-color,border-color,transform] duration-150 hover:border-[#d4af37]/60 hover:bg-[#d4af37]/[0.15] active:scale-[0.96]"
+          >
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-[#f5d77a] shadow-[0_0_8px_#f5d77a]"
+            />
+            <span>2026 Season Wrapped</span>
+            <span aria-hidden="true">→</span>
+          </Link>
         ) : (
           <button type="button" disabled className={`${buttonClass} cursor-default opacity-60`}>
             2026 Leaderboard · Coming soon
@@ -212,6 +227,44 @@ export default function WaitingRoom({
             accent={PREMIER_ACCENT}
             entrants={league1Entrants}
             wanted={wanted}
+            titleExtra={
+              <button
+                type="button"
+                onClick={() => setShowTopSixInfo((v) => !v)}
+                aria-expanded={showTopSixInfo}
+                aria-controls="premier-top-six-note"
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.96] ${
+                  showTopSixInfo
+                    ? "border-[#d4af37]/50 bg-[#d4af37]/15 text-[#f5df8c]"
+                    : "border-[#d4af37]/30 bg-[#d4af37]/[0.08] text-[#e5c96e] hover:border-[#d4af37]/50 hover:bg-[#d4af37]/15"
+                }`}
+              >
+                <span aria-hidden="true">ⓘ</span>
+                <span>Why Top {l1Cap}?</span>
+              </button>
+            }
+            notice={
+              showTopSixInfo ? (
+                <div
+                  id="premier-top-six-note"
+                  role="note"
+                  className="border-t border-[#d4af37]/20 bg-[#d4af37]/[0.05] px-3 py-3 text-xs leading-relaxed text-neutral-300 sm:px-5"
+                >
+                  <p className="font-semibold text-[#f5df8c]">
+                    Why strictly {l1Cap} seats in the Premier League?
+                  </p>
+                  <p className="mt-1">
+                    Keeping the top flight to {l1Cap} runners keeps every 4-month split tight and competitive: Top 3 earn podium prizes, #5 fights a sudden-death playoff, and #6 is automatically relegated.
+                  </p>
+                  <p className="mt-1.5 text-neutral-400">
+                    <span className="font-medium text-neutral-200">How they were chosen:</span>{" "}
+                    2026 Cutoff — runners who logged more than{" "}
+                    <span className="font-medium tabular-nums text-white">1,200 km</span> or hit{" "}
+                    <span className="font-medium tabular-nums text-white">≥ 50%</span> of their yearly target in 2026 claimed the opening {l1Cap} seats. Everyone else starts in Challengers League and can earn promotion every split (#1 auto-promotes, #2 plays the playoff).
+                  </p>
+                </div>
+              ) : null
+            }
             right={
               <span className="flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5">
                 <span className="flex items-center gap-1" aria-hidden="true">

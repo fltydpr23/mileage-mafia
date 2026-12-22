@@ -11,7 +11,8 @@ export default function AudioRoot({ children }: { children: React.ReactNode }) {
   const hideAudioPill =
     pathname?.startsWith("/registrations-2027") ||
     pathname?.startsWith("/onboarding-2027") ||
-    pathname?.startsWith("/waiting-room");
+    pathname?.startsWith("/waiting-room") ||
+    pathname?.startsWith("/2026");
 
   return (
     <AudioProvider>

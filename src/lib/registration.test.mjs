@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  DOUBLE_UP_FINE_WRITEOFF,
   LEAGUE_1_SIZE,
   RELEGATION_FINE,
   RULES,
@@ -72,5 +73,7 @@ test("2027 league constants and unified ₹250 fine parameters are locked", () =
   assert.equal(WEEKLY_BONUS_POINTS, 10);
   assert.equal(ZERO_WEEK_FINE, 250);
   assert.equal(RELEGATION_FINE, 250);
-  assert.ok(RULES.length >= 10);
+  assert.equal(DOUBLE_UP_FINE_WRITEOFF, 250);
+  assert.ok(RULES.some((r) => r.title === "Double-Up Fine Write-Off"));
+  assert.ok(RULES.length >= 11);
 });

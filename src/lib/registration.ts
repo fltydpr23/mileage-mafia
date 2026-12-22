@@ -18,6 +18,7 @@ export const LEAGUE_1_SIZE = 6;
 export const WEEKLY_BONUS_POINTS = 10;
 export const ZERO_WEEK_FINE = 250;
 export const RELEGATION_FINE = 250;
+export const DOUBLE_UP_FINE_WRITEOFF = 250;
 export const SPLIT_PODIUM_BONUSES = [1000, 750, 500] as const;
 export const CHALLENGERS_SPLIT_WINNER_BONUS = 400;
 export const CHALLENGERS_PLAYOFF_WIN_BONUS = 250;
@@ -232,6 +233,11 @@ export const RULES: RuleItem[] = [
     category: "Buy-In, Fines & Prize Pot",
     title: "₹250 fines & Deadline Days",
     desc: `Logging two consecutive 0 km weeks triggers a ₹${ZERO_WEEK_FINE} fine, and getting relegated from the Premier League triggers a ₹${RELEGATION_FINE} relegation fine + Badge of Shame. All fines must be settled in full on Deadline Days: April 30, August 31, and December 31. Your fine is someone else's reward. It funds the yearly/monthly challenges, birthday run bonuses, weekly streak bonuses etc - so please settle on Deadline Day.`,
+  },
+  {
+    category: "Buy-In, Fines & Prize Pot",
+    title: "Double-Up Fine Write-Off",
+    desc: `Run double (2×) your weekly target in any week to write off ₹${DOUBLE_UP_FINE_WRITEOFF} from your existing fines. For example, if you already have ₹500 in fines and hit 2× your weekly target for the next two weeks, your fine drops to ₹0. It only reduces fines you already owe (cannot go below ₹0).`,
   },
   {
     category: "Buy-In, Fines & Prize Pot",
