@@ -989,6 +989,90 @@ html, body {
     0 12px 32px -12px rgba(0, 0, 0, 0.8);
 }
 
+/* ============================================================
+   2026 Wrapped — Apple iOS Liquid Glass & Editorial Typography
+   ============================================================ */
+
+.mm-wrapped-root {
+  font-family: var(--font-wrapped-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.mm-wrapped-serif {
+  font-family: var(--font-wrapped-serif), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+/* iOS Liquid Glass Card / Container */
+.mm-liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.115) 0%,
+    rgba(255, 255, 255, 0.045) 52%,
+    rgba(255, 255, 255, 0.065) 100%
+  );
+  backdrop-filter: blur(34px) saturate(185%);
+  -webkit-backdrop-filter: blur(34px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.34),
+    inset 1px 0 0.5px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 1px 0 rgba(0, 0, 0, 0.32),
+    0 20px 50px -16px rgba(0, 0, 0, 0.72);
+}
+
+/* iOS Liquid Glass Capsule / Pill Control */
+.mm-liquid-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.065) 100%
+  );
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.38),
+    0 8px 24px -8px rgba(0, 0, 0, 0.55);
+}
+
+/* /2026: no pill chrome on controls — plain editorial text buttons */
+.mm-wrapped-root .mm-liquid-pill {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: rgba(255, 255, 255, 0.82);
+  padding-inline: 0.5rem;
+}
+.mm-wrapped-root .mm-liquid-pill:hover {
+  color: #fff;
+}
+
+/* Grand Engraved Crystal Award Plaque */
+.mm-liquid-plaque {
+  position: relative;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.15) 0%,
+      rgba(255, 255, 255, 0.04) 38%,
+      rgba(12, 15, 22, 0.42) 72%,
+      rgba(255, 255, 255, 0.09) 100%
+    );
+  backdrop-filter: blur(42px) saturate(190%);
+  -webkit-backdrop-filter: blur(42px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow:
+    inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.48),
+    inset 1.5px 0 1px 0 rgba(255, 255, 255, 0.20),
+    inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45),
+    0 32px 72px -18px rgba(0, 0, 0, 0.85);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mm-telemetry-pulse {
     animation: none !important;

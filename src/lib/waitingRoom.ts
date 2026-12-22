@@ -3,8 +3,10 @@ import { getRegistrationStatus, LEAGUE_1_SIZE, POT_SHARE } from "@/lib/registrat
 import {
   assignOpeningTiers,
   matchRunnerNames,
+  resolveCanonicalId,
   type LeagueTier,
 } from "@/lib/league2027";
+import { PCD_VERIFIED_2026_YTD_KM } from "@/lib/snapshot2026";
 
 export type WaitingRoomEntrant = {
   entryNo: number;
@@ -52,8 +54,12 @@ export async function getWaitingRoomData(): Promise<WaitingRoomSummary> {
   for (const r of leaderboardRows ?? []) {
     const nameStr = String(r?.[8] ?? r?.[0] ?? "").trim();
     if (!nameStr) continue;
-    const targetKm = toNum(r?.[9] ?? r?.[5]);
-    const loggedKm = toNum(r?.[10] ?? r?.[1]);
+    const isPcd = resolveCanonicalId(nameStr) === "pcd";
+    const targetKm = toNum(r?.[9] ?? r?.[5]) || (isPcd ? 1750 : 0);
+    const rawLoggedKm = toNum(r?.[10] ?? r?.[1]);
+    const loggedKm = isPcd
+      ? Math.max(rawLoggedKm, PCD_VERIFIED_2026_YTD_KM)
+      : rawLoggedKm;
     vets2026.push({ name: nameStr, targetKm, loggedKm });
   }
 

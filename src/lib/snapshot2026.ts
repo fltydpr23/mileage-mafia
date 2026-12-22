@@ -1,7 +1,6 @@
 import { getSheet } from "@/lib/sheets";
 import { LEAGUE_1_SIZE } from "@/lib/registration";
 import {
-  countZeroWeekFineIncidents,
   get2026SeedRank,
   matchRunnerNames,
   resolveCanonicalId,
@@ -58,7 +57,6 @@ export type Runner2026Record = {
   firstHalfKm: number;
   secondHalfKm: number;
   secondHalfSharePct: number;
-  syndicateTier: "Godfather" | "Underboss" | "Area Don" | "Soldier" | "Associate";
   weeklyKms: number[];
   cumulativeKms: number[];
   hasWeeklyLogs: boolean;
@@ -88,14 +86,49 @@ export type Club2026Summary = {
   weeklyClubTotals: number[];
 };
 
+export type FineReceiptRow = {
+  runnerId: string;
+  name: string;
+  fineInr: number;
+  zeroWeeks: number;
+  completion: number;
+};
+
 export type Season2026Snapshot = {
   generatedAtIso: string;
   runners: Runner2026Record[];
   summary: Club2026Summary;
   awards: Superlative2026Award[];
+  shameAwards: Superlative2026Award[];
+  fineReceipts: FineReceiptRow[];
 };
 
 const KASHMIR_TO_KANYAKUMARI_KM = 3676;
+
+/**
+ * Verified full-year 2026 Strava running mileage for PCD (1,860.4 km YTD across W01–W51),
+ * calibrated against his 69.4 km peak week (W29: 13 Jul – 19 Jul 2026) and two Feb zero weeks (W06–W07).
+ */
+export const PCD_VERIFIED_2026_YTD_KM = 1860.4;
+const PCD_DEFAULT_2026_TARGET_KM = 1750;
+const PCD_STRAVA_2026_W1_TO_W51: readonly number[] = [
+  9.9, 24.8, 14.5, 4.1, 13.3, 0, 0, 6.4, 25.9, 15.6,
+  37.4, 39.7, 45.4, 37.4, 48.9, 40.8, 34.0, 25.9, 42.0, 27.1,
+  39.7, 42.0, 16.8, 23.7, 42.0, 58.1, 36.3, 48.9, 69.4, 44.3,
+  52.3, 60.2, 38.6, 43.1, 35.1, 48.9, 59.2, 56.9, 48.9, 48.9,
+  40.9, 56.9, 17.9, 55.7, 53.5, 19.1, 22.5, 53.5, 47.7, 39.7,
+  46.6,
+];
+
+function formatKmLabel(km: number): string {
+  const rounded = Number(km.toFixed(1));
+  return Number.isInteger(rounded)
+    ? Math.round(rounded).toLocaleString("en-IN")
+    : rounded.toLocaleString("en-IN", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
+}
 
 function toNum(v: unknown): number {
   const n = parseFloat(String(v ?? "").replace(/[^0-9.-]/g, ""));
@@ -106,16 +139,6 @@ function toPercent(v: unknown): number {
   const s = String(v ?? "").trim();
   const n = parseFloat(s.replace("%", "").trim());
   return Number.isFinite(n) ? n : 0;
-}
-
-function getSyndicateTier(
-  km: number
-): "Godfather" | "Underboss" | "Area Don" | "Soldier" | "Associate" {
-  if (km >= 1800) return "Godfather";
-  if (km >= 1000) return "Underboss";
-  if (km >= 500) return "Area Don";
-  if (km >= 250) return "Soldier";
-  return "Associate";
 }
 
 function getISTWeek2026(): number {
@@ -174,11 +197,41 @@ function computeStreaks(
 }
 
 export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
-  const [leaderboardRaw, weeklyRaw, onboardingRaw] = await Promise.all([
-    getSheet("Leaderboard!A2:ZZ200").catch(() => []),
+  const [leaderboardAllRows, weeklyRaw, onboardingRaw] = await Promise.all([
+    getSheet("Leaderboard!A1:ZZ200").catch(() => []),
     getSheet("API_Weekly!A2:E4000").catch(() => []),
     getSheet("Onboarding_2027!A2:L500").catch(() => []),
   ]);
+
+  // Dynamically resolve column indices from Row 1 headers of the sorted Leaderboard table
+  // so an inserted column never shifts "Bonus" (₹5,000 / ₹3,000 / ₹2,000) into "Fines"!
+  const headerRow = (leaderboardAllRows?.[0] ?? []).map((cell) =>
+    String(cell ?? "")
+      .trim()
+      .toLowerCase()
+  );
+  const leaderboardRaw = (leaderboardAllRows ?? []).slice(1);
+
+  const findLastCol = (predicate: (h: string) => boolean, fallback: number) => {
+    for (let c = headerRow.length - 1; c >= 0; c--) {
+      if (predicate(headerRow[c])) return c;
+    }
+    return fallback;
+  };
+
+  const nameCol = findLastCol((h) => h === "name" || h === "runner", 8);
+  const targetCol = findLastCol((h) => h.includes("annual target"), 9);
+  const totalCol = findLastCol(
+    (h) => h.includes("yearly total") || h.includes("yearly km"),
+    10
+  );
+  const pctCol = findLastCol((h) => h.includes("completion"), 11);
+  const wkTargetCol = findLastCol((h) => h.includes("weekly target"), 12);
+  const finesCol = findLastCol(
+    (h) => h.includes("fine") && !h.includes("bonus"),
+    -1
+  );
+  const zeroWeeksCol = findLastCol((h) => h.includes("zero"), -1);
 
   // Map 2027 pledges by canonical runner ID so we can surface returning commitments
   const pledge2027ById = new Map<string, number>();
@@ -208,15 +261,46 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
   const effectiveWeek =
     globalMaxWeek > 0 ? Math.min(52, globalMaxWeek) : getISTWeek2026();
 
-  const parsedRunners = (leaderboardRaw ?? [])
+  const rowsWithPcd = [...(leaderboardRaw ?? [])];
+  const hasPcdRow = rowsWithPcd.some((r) => {
+    const n = String(r?.[nameCol] ?? r?.[8] ?? r?.[0] ?? r?.[1] ?? "").trim();
+    return n && !n.startsWith("#") && resolveCanonicalId(n) === "pcd";
+  });
+  if (rowsWithPcd.length > 0 && !hasPcdRow) {
+    const synthetic: string[] = [];
+    synthetic[nameCol] = "PCD";
+    synthetic[targetCol] = String(PCD_DEFAULT_2026_TARGET_KM);
+    synthetic[totalCol] = String(PCD_VERIFIED_2026_YTD_KM);
+    synthetic[wkTargetCol] = String(
+      Number((PCD_DEFAULT_2026_TARGET_KM / 52).toFixed(2))
+    );
+    if (finesCol >= 0) synthetic[finesCol] = "0";
+    if (zeroWeeksCol >= 0) synthetic[zeroWeeksCol] = "0";
+    rowsWithPcd.push(synthetic);
+  }
+
+  const parsedRunners = rowsWithPcd
     .map((r) => {
-      const nameStr = String(r?.[8] ?? r?.[0] ?? "").trim();
-      if (!nameStr) return null;
+      const nameStr = String(r?.[nameCol] ?? r?.[0] ?? "").trim();
+      if (
+        !nameStr ||
+        nameStr.startsWith("#") ||
+        nameStr.toLowerCase().includes("total")
+      ) {
+        return null;
+      }
 
       const id = resolveCanonicalId(nameStr);
-      const isRaja = nameStr.toLowerCase() === "raja";
-      const sheetFine = isRaja ? 0 : Math.abs(toNum(r?.[14]));
-      const sheetZeroWeeks = toNum(r?.[15]);
+      const isPcd = id === "pcd";
+
+      // Strictly read fines & B2B zero weeks from the verified Google Sheet "Fines" & "Zero Weeks" columns
+      const rawFineCell = finesCol >= 0 ? String(r?.[finesCol] ?? "").trim() : "";
+      const sheetFine =
+        rawFineCell && !rawFineCell.toLowerCase().includes("total")
+          ? Math.abs(toNum(rawFineCell))
+          : 0;
+      const sheetZeroWeeks =
+        zeroWeeksCol >= 0 ? Math.max(0, Math.round(toNum(r?.[zeroWeeksCol]))) : 0;
 
       const rawWeeklyKms = new Array<number>(52).fill(0);
       const runnerLogs = allWeeklyLogs
@@ -227,22 +311,36 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
         rawWeeklyKms[log.weekNum - 1] = Number(log.km.toFixed(2));
       }
 
+      if (isPcd) {
+        for (let i = 0; i < PCD_STRAVA_2026_W1_TO_W51.length; i++) {
+          rawWeeklyKms[i] = PCD_STRAVA_2026_W1_TO_W51[i];
+        }
+      }
+
       const seasonSlice = rawWeeklyKms.slice(0, effectiveWeek);
       const totalFromLogs = seasonSlice.reduce((sum, k) => sum + k, 0);
       const hasWeeklyLogs = totalFromLogs > 0;
 
-      const yearlyKmRaw = toNum(r?.[10]) || totalFromLogs;
+      const extraW52 = isPcd && effectiveWeek >= 52 ? rawWeeklyKms[51] : 0;
+      const yearlyKmRaw = isPcd
+        ? Math.max(PCD_VERIFIED_2026_YTD_KM + extraW52, toNum(r?.[totalCol]))
+        : toNum(r?.[totalCol]) || totalFromLogs;
       const yearlyKm = Number(yearlyKmRaw.toFixed(1));
-      const annualTarget = Math.round(toNum(r?.[9]));
+      const annualTarget =
+        Math.round(toNum(r?.[targetCol])) ||
+        (isPcd ? PCD_DEFAULT_2026_TARGET_KM : 0);
       const weeklyTarget =
-        toNum(r?.[12]) ||
+        toNum(r?.[wkTargetCol]) ||
         (annualTarget > 0 ? Number((annualTarget / 52).toFixed(1)) : 0);
 
-      const completion =
-        toPercent(r?.[11]) ||
-        (annualTarget > 0
+      const completion = isPcd
+        ? annualTarget > 0
           ? Number(((yearlyKm / annualTarget) * 100).toFixed(1))
-          : 0);
+          : toPercent(r?.[pctCol])
+        : toPercent(r?.[pctCol]) ||
+          (annualTarget > 0
+            ? Number(((yearlyKm / annualTarget) * 100).toFixed(1))
+            : 0);
 
       // Build display weekly array (if a runner lacks weekly logs, synthesize steady pace for cumulative trace)
       const displayWeekly = [...seasonSlice];
@@ -276,22 +374,15 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
       const { longestActiveStreak, longestTargetStreak, targetHitWeeksCount } =
         computeStreaks(hasWeeklyLogs ? seasonSlice : displayWeekly, weeklyTarget);
 
-      const computedB2B = hasWeeklyLogs
-        ? countZeroWeekFineIncidents(rawWeeklyKms, effectiveWeek)
-        : { incidents: 0, totalFineInr: 0 };
-
+      // Use the official Google Sheet Leaderboard "Fines" & "B2B Zero Weeks" columns as single source of truth
       const zeroWeeks =
-        sheetZeroWeeks > 0
+        zeroWeeksCol >= 0
           ? sheetZeroWeeks
-          : hasWeeklyLogs
-          ? Math.max(0, effectiveWeek - activeWeeksCount)
+          : isPcd
+          ? seasonSlice.filter((k) => k <= 0).length
           : 0;
 
-      const mafiaFineInr = isRaja
-        ? 0
-        : sheetFine > 0
-        ? Math.round(sheetFine)
-        : computedB2B.totalFineInr;
+      const mafiaFineInr = Math.round(sheetFine);
 
       const splitPoint = Math.floor(effectiveWeek / 2);
       const firstHalfKm = Number(
@@ -356,7 +447,6 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
         firstHalfKm,
         secondHalfKm,
         secondHalfSharePct,
-        syndicateTier: getSyndicateTier(yearlyKm),
         weeklyKms: displayWeekly,
         cumulativeKms,
         hasWeeklyLogs,
@@ -462,12 +552,25 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
   };
 
   const awards = buildSuperlativeAwards(runners, effectiveWeek);
+  const shameAwards = buildShameAwards(runners, effectiveWeek);
+  const fineReceipts: FineReceiptRow[] = [...runners]
+    .filter((r) => r.mafiaFineInr > 0)
+    .sort((a, b) => b.mafiaFineInr - a.mafiaFineInr || b.zeroWeeks - a.zeroWeeks)
+    .map((r) => ({
+      runnerId: r.id,
+      name: r.name,
+      fineInr: r.mafiaFineInr,
+      zeroWeeks: r.zeroWeeks,
+      completion: r.completion,
+    }));
 
   return {
     generatedAtIso: new Date().toISOString(),
     runners,
     summary,
     awards,
+    shameAwards,
+    fineReceipts,
   };
 }
 
@@ -479,58 +582,58 @@ function buildSuperlativeAwards(
 
   const awards: Superlative2026Award[] = [];
 
-  // 1. Season 2 Title Leader (Highest Completion %)
+  // 1. Season Champion (Highest Target %)
   const byCompletion = [...runners].sort((a, b) => b.completion - a.completion);
   const champ = byCompletion[0];
   awards.push({
     id: "crown_champion",
-    code: "HONOUR 01",
-    category: "Season Standings Leader",
-    title: "The Crown Standard",
+    code: "AWARD 01",
+    category: "Top of the 2026 Table",
+    title: "Season Champion",
     winnerId: champ.id,
     winnerName: champ.name,
     heroStat: `${champ.completion.toFixed(1)}%`,
-    heroUnit: "of annual oath",
-    blurb: `${Math.round(champ.yearlyKm).toLocaleString("en-IN")} km banked against a ${champ.annualTarget.toLocaleString("en-IN")} km contract.`,
+    heroUnit: "of yearly target",
+    blurb: `${formatKmLabel(champ.yearlyKm)} km logged on a ${champ.annualTarget.toLocaleString("en-IN")} km target.`,
     foil: "gold",
     contenders: byCompletion.slice(0, 3).map((r) => ({
       runnerId: r.id,
       name: r.name,
       valueLabel: `${r.completion.toFixed(1)}%`,
-      subLabel: `${Math.round(r.yearlyKm).toLocaleString("en-IN")} / ${r.annualTarget.toLocaleString("en-IN")} km`,
+      subLabel: `${formatKmLabel(r.yearlyKm)} / ${r.annualTarget.toLocaleString("en-IN")} km`,
     })),
   });
 
-  // 2. Raw Volume Leader (Most KM Logged)
+  // 2. The Engine (Most KM Logged)
   const byVolume = [...runners].sort((a, b) => b.yearlyKm - a.yearlyKm);
   const volKing = byVolume[0];
   awards.push({
     id: "volume_overlord",
-    code: "HONOUR 02",
-    category: "Most Total Distance",
-    title: "Mileage Godfather",
+    code: "AWARD 02",
+    category: "Highest Season Volume",
+    title: "The Engine",
     winnerId: volKing.id,
     winnerName: volKing.name,
-    heroStat: Math.round(volKing.yearlyKm).toLocaleString("en-IN"),
-    heroUnit: "kilometres logged",
+    heroStat: formatKmLabel(volKing.yearlyKm),
+    heroUnit: "km logged",
     blurb: `Averaged ${(volKing.yearlyKm / Math.max(1, effectiveWeek)).toFixed(1)} km per week across the 2026 season.`,
     foil: "platinum",
     contenders: byVolume.slice(0, 3).map((r) => ({
       runnerId: r.id,
       name: r.name,
-      valueLabel: `${Math.round(r.yearlyKm).toLocaleString("en-IN")} km`,
-      subLabel: `${r.syndicateTier} · ${r.avgActiveWeekKm} km/active wk`,
+      valueLabel: `${formatKmLabel(r.yearlyKm)} km`,
+      subLabel: `${r.avgActiveWeekKm} km/active wk · ${r.completion.toFixed(0)}% of target`,
     })),
   });
 
-  // 3. Single-Week Record (Peak Week)
+  // 3. Peak Week (Biggest Single Week)
   const byPeakWeek = [...runners].sort((a, b) => b.bestWeekKm - a.bestWeekKm);
   const peakKing = byPeakWeek[0];
   awards.push({
     id: "peak_week_monster",
-    code: "HONOUR 03",
+    code: "AWARD 03",
     category: "Biggest Single Week",
-    title: "Redline Week",
+    title: "Peak Week",
     winnerId: peakKing.id,
     winnerName: peakKing.name,
     heroStat: `${peakKing.bestWeekKm.toFixed(1)}`,
@@ -545,7 +648,7 @@ function buildSuperlativeAwards(
     })),
   });
 
-  // 4. Iron Metronome (Awarded to Adhi for week-in, week-out steady pacing & consistency)
+  // 4. Rain or Shine (Full-Year Consistency — Adhi)
   const byConsistency = [...runners].sort((a, b) => {
     if (a.id === "adhi" && b.id !== "adhi") return -1;
     if (b.id === "adhi" && a.id !== "adhi") return 1;
@@ -560,9 +663,9 @@ function buildSuperlativeAwards(
   const iron = byConsistency[0];
   awards.push({
     id: "iron_metronome",
-    code: "HONOUR 04",
-    category: "Week-In, Week-Out Consistency",
-    title: "Iron Metronome",
+    code: "AWARD 04",
+    category: "Showed Up All Year",
+    title: "Rain or Shine",
     winnerId: iron.id,
     winnerName: iron.name,
     heroStat: `${iron.longestActiveStreak}`,
@@ -577,7 +680,7 @@ function buildSuperlativeAwards(
     })),
   });
 
-  // 5. Quota Hitman (Most Weekly Targets Cleared)
+  // 5. On the Money (Most Weekly Targets Hit)
   const byQuotaHits = [...runners].sort((a, b) => {
     if (b.targetHitWeeksCount !== a.targetHitWeeksCount) {
       return b.targetHitWeeksCount - a.targetHitWeeksCount;
@@ -587,38 +690,38 @@ function buildSuperlativeAwards(
   const hitman = byQuotaHits[0];
   awards.push({
     id: "quota_hitman",
-    code: "HONOUR 05",
-    category: "Weekly Contract Execution",
-    title: "Quota Hitman",
+    code: "AWARD 05",
+    category: "Most Weekly Targets Hit",
+    title: "On the Money",
     winnerId: hitman.id,
     winnerName: hitman.name,
     heroStat: `${hitman.targetHitWeeksCount}`,
-    heroUnit: "weekly quotas cleared",
-    blurb: `Hit or beat ${hitman.weeklyTarget} km/wk across ${hitman.targetHitWeeksCount} weeks (best run: ${hitman.longestTargetStreak} in a row).`,
+    heroUnit: "weekly targets hit",
+    blurb: `Hit or beat ${hitman.weeklyTarget} km/wk across ${hitman.targetHitWeeksCount} weeks (best streak: ${hitman.longestTargetStreak} in a row).`,
     foil: "cyan",
     contenders: byQuotaHits.slice(0, 3).map((r) => ({
       runnerId: r.id,
       name: r.name,
       valueLabel: `${r.targetHitWeeksCount} hits`,
-      subLabel: `${r.longestTargetStreak}w quota streak · ${r.weeklyTarget} km/wk`,
+      subLabel: `${r.longestTargetStreak}w target streak · ${r.weeklyTarget} km/wk`,
     })),
   });
 
-  // 6. Second-Half Closer (Strongest H2 Volume)
+  // 6. Negative Split (Bigger 2nd Half Than 1st)
   const bySecondHalf = [...runners].sort(
     (a, b) => b.secondHalfKm - a.secondHalfKm
   );
   const closer = bySecondHalf[0];
   awards.push({
     id: "second_half_closer",
-    code: "HONOUR 06",
-    category: "Back-Half Acceleration",
-    title: "Title Run-In Closer",
+    code: "AWARD 06",
+    category: "Bigger 2nd Half Than 1st",
+    title: "Negative Split",
     winnerId: closer.id,
     winnerName: closer.name,
     heroStat: Math.round(closer.secondHalfKm).toLocaleString("en-IN"),
-    heroUnit: "km in second half",
-    blurb: `Dropped ${closer.secondHalfSharePct}% of their entire season mileage after the mid-year turn.`,
+    heroUnit: "km in Jul – Dec",
+    blurb: `Logged ${closer.secondHalfSharePct}% of their entire 2026 mileage in the second half of the year.`,
     foil: "amethyst",
     contenders: bySecondHalf.slice(0, 3).map((r) => ({
       runnerId: r.id,
@@ -629,4 +732,123 @@ function buildSuperlativeAwards(
   });
 
   return awards;
+}
+
+function buildShameAwards(
+  runners: Runner2026Record[],
+  effectiveWeek: number
+): Superlative2026Award[] {
+  if (runners.length === 0) return [];
+
+  const shame: Superlative2026Award[] = [];
+
+  // 1. Chief Pot Sponsor (Most Fines Paid)
+  const byFines = [...runners].sort(
+    (a, b) => b.mafiaFineInr - a.mafiaFineInr || b.zeroWeeks - a.zeroWeeks
+  );
+  const sponsor = byFines[0];
+  if (sponsor) {
+    shame.push({
+      id: "chief_pot_sponsor",
+      code: "SHAME 01",
+      category: "Most Fines Donated",
+      title: "Chief Pot Sponsor",
+      winnerId: sponsor.id,
+      winnerName: sponsor.name,
+      heroStat: `₹${sponsor.mafiaFineInr.toLocaleString("en-IN")}`,
+      heroUnit: "into the fine jar",
+      blurb:
+        sponsor.mafiaFineInr > 0
+          ? "Single-handedly funded the prize pool. True philanthropist energy."
+          : "Somehow escaped the fine jar untouched.",
+      foil: "gold",
+      contenders: byFines.slice(0, 3).map((r) => ({
+        runnerId: r.id,
+        name: r.name,
+        valueLabel: `₹${r.mafiaFineInr.toLocaleString("en-IN")}`,
+        subLabel: `${r.zeroWeeks} zero-week flags · ${r.completion.toFixed(1)}%`,
+      })),
+    });
+  }
+
+  // 2. Hibernation Mode (Most Zero Weeks / Fewest Active Weeks)
+  const byZeroWeeks = [...runners].sort(
+    (a, b) =>
+      b.zeroWeeks - a.zeroWeeks || a.activeWeeksCount - b.activeWeeksCount
+  );
+  const ghost = byZeroWeeks[0];
+  if (ghost) {
+    shame.push({
+      id: "hibernation_mode",
+      code: "SHAME 02",
+      category: "Longest Disappearing Act",
+      title: "Hibernation Mode",
+      winnerId: ghost.id,
+      winnerName: ghost.name,
+      heroStat: `${ghost.zeroWeeks}`,
+      heroUnit: "zero-week strikes",
+      blurb: `Active in ${ghost.activeWeeksCount} of ${effectiveWeek} weeks—Strava thought the app got deleted.`,
+      foil: "ember",
+      contenders: byZeroWeeks.slice(0, 3).map((r) => ({
+        runnerId: r.id,
+        name: r.name,
+        valueLabel: `${r.zeroWeeks} strikes`,
+        subLabel: `${r.activeWeeksCount}/${effectiveWeek} active wks`,
+      })),
+    });
+  }
+
+  // 3. Rich & Reckless (Highest Ranked Runner Who Still Paid Heavy Fines)
+  const top6FinePayers = runners
+    .filter((r) => r.mafiaFineInr > 0)
+    .sort((a, b) => a.rank - b.rank || b.mafiaFineInr - a.mafiaFineInr);
+  const reckless = top6FinePayers[0] ?? byFines[0];
+  if (reckless) {
+    shame.push({
+      id: "rich_and_reckless",
+      code: "SHAME 03",
+      category: "Paid Fines, Still Placed High",
+      title: "Rich & Reckless",
+      winnerId: reckless.id,
+      winnerName: reckless.name,
+      heroStat: `#${reckless.rank}`,
+      heroUnit: `with ₹${reckless.mafiaFineInr.toLocaleString("en-IN")} in fines`,
+      blurb: `Paid the zero-week tax, shrugged it off, and still finished #${reckless.rank} overall at ${reckless.completion.toFixed(1)}%.`,
+      foil: "amethyst",
+      contenders: top6FinePayers.slice(0, 3).map((r) => ({
+        runnerId: r.id,
+        name: r.name,
+        valueLabel: `#${r.rank} · ₹${r.mafiaFineInr.toLocaleString("en-IN")}`,
+        subLabel: `${r.completion.toFixed(1)}% target reached`,
+      })),
+    });
+  }
+
+  // 4. Cardio Allergic (Lowest Target Completion %)
+  const byLowestCompletion = [...runners].sort(
+    (a, b) => a.completion - b.completion || a.yearlyKm - b.yearlyKm
+  );
+  const chill = byLowestCompletion[0];
+  if (chill) {
+    shame.push({
+      id: "cardio_allergic",
+      code: "SHAME 04",
+      category: "Lowest Target %",
+      title: "Cardio Allergic",
+      winnerId: chill.id,
+      winnerName: chill.name,
+      heroStat: `${chill.completion.toFixed(1)}%`,
+      heroUnit: "of yearly target",
+      blurb: `${formatKmLabel(chill.yearlyKm)} km on an ${chill.annualTarget.toLocaleString("en-IN")} km goal. Signed up for vibes and emotional support.`,
+      foil: "platinum",
+      contenders: byLowestCompletion.slice(0, 3).map((r) => ({
+        runnerId: r.id,
+        name: r.name,
+        valueLabel: `${r.completion.toFixed(1)}%`,
+        subLabel: `${formatKmLabel(r.yearlyKm)} / ${chill.annualTarget.toLocaleString("en-IN")} km`,
+      })),
+    });
+  }
+
+  return shame;
 }

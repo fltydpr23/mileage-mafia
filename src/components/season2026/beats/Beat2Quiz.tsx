@@ -1,0 +1,267 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { motionTokens, springs } from "@/lib/motion-tokens";
+import type { Runner2026Record } from "@/lib/snapshot2026";
+import { KineticWords } from "../KineticWords";
+import { getRunnerAura } from "../runnerAura";
+import type { ParticleSceneDirective } from "./Beat1Odometer";
+
+const MONTH_BY_WEEK = (wk: number): string => {
+  const months = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+  const idx = Math.min(11, Math.max(0, Math.floor(((wk - 1) / 52) * 12)));
+  return months[idx];
+};
+
+export default function Beat2Quiz({
+  runners,
+  onRunnerFocus,
+  onParticleChange,
+  onAdvance,
+}: {
+  runners: Runner2026Record[];
+  onRunnerFocus: (runnerId: string | null) => void;
+  onParticleChange: (scene: ParticleSceneDirective) => void;
+  onAdvance: () => void;
+}) {
+  const reduceMotion = useReducedMotion();
+  const [pickedId, setPickedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pickedId) {
+      onParticleChange({
+        shape: "question_mark",
+        offsetY: 0.45,
+        scale: 0.34,
+        opacity: 0.88,
+      });
+    } else {
+      onParticleChange({
+        shape: "sixty_nine",
+        offsetY: 0.46,
+        scale: 0.36,
+        opacity: 0.96,
+      });
+    }
+  }, [pickedId, onParticleChange]);
+
+  const { winner, options, roundedPeakKm, monthLabel } = useMemo(() => {
+    const byPeak = [...runners].sort((a, b) => b.bestWeekKm - a.bestWeekKm);
+    const top1 = byPeak[0];
+    const top2 = byPeak[1];
+    const top3 = byPeak[2];
+    const ordered = [top2, top1, top3].filter(
+      (r): r is Runner2026Record => Boolean(r)
+    );
+    return {
+      winner: top1,
+      options: ordered,
+      roundedPeakKm: top1 ? Math.floor(top1.bestWeekKm) : 69,
+      monthLabel: top1 ? MONTH_BY_WEEK(top1.bestWeekNum) : "July",
+    };
+  }, [runners]);
+
+  if (!winner) return null;
+
+  const isCorrect = pickedId === winner.id;
+  const pickedRunner = options.find((o) => o.id === pickedId);
+  const winnerAura = getRunnerAura(winner.id);
+
+  return (
+    <div className="flex h-full w-full flex-col justify-between px-5 py-3 sm:px-8 sm:py-5">
+      <div className="flex items-center justify-between text-[11px] font-medium tracking-[0.16em] text-white/55 uppercase">
+        <span>Quick Check · {monthLabel}</span>
+        <span>Tap to guess</span>
+      </div>
+
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-end pb-1">
+        {/* Open upper zone for the rotating 3D "?" -> "69" particle sculpture */}
+        <div aria-hidden="true" className="min-h-[82px] flex-1 sm:min-h-[115px]" />
+
+        {/* Act 1: Staggered Word-by-Word Question Reveal */}
+        <KineticWords
+          as="h2"
+          delay={0.08}
+          stagger={0.055}
+          className="mm-wrapped-serif text-4xl leading-[1.04] text-white sm:text-5xl"
+          segments={[
+            { text: "Someone ran" },
+            { text: `around ${roundedPeakKm} km`, italic: true },
+            { text: `in a single week in ${monthLabel}.` },
+          ]}
+        />
+
+        <motion.p
+          initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            duration: motionTokens.duration.normal,
+            delay: 0.56,
+            ease: motionTokens.easing.smooth,
+          }}
+          className="mt-2.5 text-sm leading-relaxed text-white/65"
+        >
+          Seven days straight—more than a marathon and a half. Who pulled it off?
+        </motion.p>
+
+        {/* Act 2: Cascading Liquid Glass Choice Paddles */}
+        <div className="mt-5 space-y-2.5">
+          {options.map((opt, idx) => {
+            const isThisWinner = opt.id === winner.id;
+            const isThisPicked = pickedId === opt.id;
+            const revealed = pickedId !== null;
+            const optAura = getRunnerAura(opt.id);
+
+            const ratio = Math.max(
+              0.12,
+              Math.min(1, opt.bestWeekKm / Math.max(1, winner.bestWeekKm))
+            );
+
+            return (
+              <motion.button
+                key={opt.id}
+                type="button"
+                initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: motionTokens.duration.normal,
+                  delay: reduceMotion ? 0 : 0.72 + idx * 0.11,
+                  ease: motionTokens.easing.smooth,
+                }}
+                onClick={() => {
+                  if (!pickedId) {
+                    setPickedId(opt.id);
+                    onRunnerFocus(winner.id);
+                  }
+                }}
+                style={
+                  revealed && isThisWinner
+                    ? {
+                        borderColor: winnerAura.borderTintCss,
+                        backgroundColor: winnerAura.glassTintCss,
+                      }
+                    : undefined
+                }
+                className={`mm-liquid-glass relative flex min-h-[54px] w-full cursor-pointer items-center justify-between overflow-hidden rounded-[20px] px-4 py-3 text-left transition-[opacity,transform,border-color] duration-150 active:scale-[0.98] ${
+                  revealed && !isThisWinner && !isThisPicked
+                    ? "opacity-50"
+                    : "opacity-100"
+                }`}
+              >
+                {revealed && (
+                  <motion.span
+                    aria-hidden="true"
+                    initial={reduceMotion ? { scaleX: ratio } : { scaleX: 0 }}
+                    animate={{ scaleX: ratio }}
+                    transition={{
+                      duration: motionTokens.duration.slow,
+                      ease: motionTokens.easing.smooth,
+                    }}
+                    style={{
+                      transformOrigin: "left center",
+                      background: isThisWinner
+                        ? `linear-gradient(90deg, ${optAura.glassTintCss}, transparent)`
+                        : "rgba(255,255,255,0.06)",
+                    }}
+                    className="pointer-events-none absolute inset-y-0 left-0 w-full"
+                  />
+                )}
+
+                <span className="relative z-10 text-lg font-semibold tracking-tight text-white">
+                  {opt.name}
+                </span>
+
+                {revealed ? (
+                  <div className="relative z-10 text-right tabular-nums">
+                    <div
+                      style={
+                        isThisWinner ? { color: winnerAura.accentHex } : undefined
+                      }
+                      className="text-sm font-bold text-white"
+                    >
+                      {Math.floor(opt.bestWeekKm)} km
+                    </div>
+                    <div className="text-[11px] text-white/50">
+                      Week {opt.bestWeekNum}
+                    </div>
+                  </div>
+                ) : (
+                  <span className="relative z-10 text-xs font-medium text-white/50">
+                    Choose →
+                  </span>
+                )}
+              </motion.button>
+            );
+          })}
+        </div>
+
+        {pickedId && (
+          <motion.div
+            initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={springs.snappy}
+            className="mm-liquid-glass mt-3.5 rounded-[20px] px-4 py-3"
+          >
+            <p className="text-xs leading-relaxed text-white/85 sm:text-sm">
+              {isCorrect ? (
+                <>
+                  <strong style={{ color: winnerAura.accentHex }}>
+                    Spot on.
+                  </strong>{" "}
+                  {winner.name} put up{" "}
+                  <strong className="text-white">
+                    {winner.bestWeekKm.toFixed(1)} km
+                  </strong>{" "}
+                  in Week {winner.bestWeekNum}—the biggest single week of 2026.
+                </>
+              ) : (
+                <>
+                  <strong className="text-white">Good shout—</strong>
+                  {pickedRunner?.name} had a{" "}
+                  {pickedRunner ? Math.floor(pickedRunner.bestWeekKm) : 0} km
+                  week too,{" "}
+                  <span>
+                    but{" "}
+                    <strong style={{ color: winnerAura.accentHex }}>
+                      {winner.name}
+                    </strong>{" "}
+                    took the record at{" "}
+                    <strong className="text-white">
+                      {winner.bestWeekKm.toFixed(1)} km
+                    </strong>{" "}
+                    in Week {winner.bestWeekNum}.
+                  </span>
+                </>
+              )}
+            </p>
+          </motion.div>
+        )}
+      </div>
+
+      <div className="mt-2 flex shrink-0 justify-center">
+        <button
+          type="button"
+          onClick={onAdvance}
+          className="mm-liquid-pill inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-full px-6 py-2 text-xs font-semibold tracking-wide text-white transition-transform duration-150 active:scale-[0.96]"
+        >
+          <span>{pickedId ? "The Podium" : "Skip"}</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  );
+}
