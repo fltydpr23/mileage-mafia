@@ -19,6 +19,7 @@ import Beat3Pedestal from "./beats/Beat3Pedestal";
 import Beat4AwardsStory from "./beats/Beat4AwardsStory";
 import Beat5HallOfShame from "./beats/Beat5HallOfShame";
 import Beat5RaceReplay from "./beats/Beat5RaceReplay";
+import Beat6TargetBlueprint from "./beats/Beat6TargetBlueprint";
 import Beat6Standings from "./beats/Beat6Standings";
 
 const BEAT_META: readonly {
@@ -55,6 +56,11 @@ const BEAT_META: readonly {
     title: "52-Wk Race",
     defaultAccent: [0.14, 0.56, 1.0],
     defaultScene: { shape: "race_stream", offsetY: 0.0, scale: 0.95, opacity: 0.46 },
+  },
+  {
+    title: "2027 Guide",
+    defaultAccent: [0.18, 0.62, 0.96],
+    defaultScene: { shape: "standings_dust", offsetY: 0.32, scale: 0.85, opacity: 0.0 },
   },
   {
     title: "Standings",
@@ -213,7 +219,7 @@ export default function Season2026WrappedClient({
       <header className="relative z-20 mx-auto w-full max-w-xl shrink-0 px-4 pt-1 sm:px-8">
         <nav
           aria-label="2026 Wrapped chapters"
-          className="grid grid-cols-7 gap-1.5"
+          className="grid grid-cols-8 gap-1.5"
         >
           {BEAT_META.map((meta, idx) => {
             const done = idx < beatIdx;
@@ -386,6 +392,16 @@ export default function Season2026WrappedClient({
               />
             )}
             {beatIdx === 6 && (
+              <Beat6TargetBlueprint
+                runners={runners}
+                summary={summary}
+                registrationOpen={registrationOpen}
+                onRunnerFocus={setFocusedRunnerId}
+                onParticleChange={setParticleScene}
+                onAdvance={() => goToBeat(7)}
+              />
+            )}
+            {beatIdx === 7 && (
               <Beat6Standings
                 runners={runners}
                 effectiveWeek={summary.effectiveWeek}

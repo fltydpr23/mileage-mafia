@@ -47,7 +47,7 @@ const DEFAULT_AURA: RunnerAuraTheme = {
 };
 
 const BLUE_IDS = new Set(["pcd", "kushal", "kaushal", "boba", "sai", "amit", "amith"]);
-const GOLD_IDS = new Set(["rishi", "kumar", "kumaran"]);
+const GOLD_IDS = new Set(["rishi", "kumar", "kumaran", "loaf", "lof", "l\u014df"]);
 const GREEN_IDS = new Set(["bhat", "bhatt", "butt", "sanjay", "sd", "raja"]);
 const RED_IDS = new Set(["adhi"]);
 

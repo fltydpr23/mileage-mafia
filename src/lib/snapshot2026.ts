@@ -551,7 +551,10 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
     weeklyClubTotals,
   };
 
-  const awards = buildSuperlativeAwards(runners, effectiveWeek);
+  const awards = [
+    ...buildSuperlativeAwards(runners, effectiveWeek),
+    ...buildPbAwards(runners, onboardingRaw ?? []),
+  ];
   const shameAwards = buildShameAwards(runners, effectiveWeek);
   const fineReceipts: FineReceiptRow[] = [...runners]
     .filter((r) => r.mafiaFineInr > 0)
@@ -572,6 +575,78 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
     shameAwards,
     fineReceipts,
   };
+}
+
+function pbToSeconds(raw: unknown): number | null {
+  const s = String(raw ?? "").trim();
+  const parts = s.split(":").map((p) => Number(p));
+  if (parts.length < 2 || parts.length > 3 || parts.some((n) => !Number.isFinite(n))) {
+    return null;
+  }
+  const sec =
+    parts.length === 3
+      ? parts[0] * 3600 + parts[1] * 60 + parts[2]
+      : parts[0] * 60 + parts[1];
+  return sec > 0 ? sec : null;
+}
+
+function formatPbTime(sec: number): string {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return h > 0
+    ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+    : `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/** Fastest 5K / 10K plaques from the 2026 PBs runners entered at registration. */
+function buildPbAwards(
+  runners: Runner2026Record[],
+  onboardingRows: unknown[][]
+): Superlative2026Award[] {
+  const specs = [
+    { id: "fastest_5k", col: 8, title: "Fastest 5K", category: "Quickest 5K of 2026", unit: "5K personal best", foil: "cyan" as FoilThemeKey },
+    { id: "fastest_10k", col: 9, title: "Fastest 10K", category: "Quickest 10K of 2026", unit: "10K personal best", foil: "emerald" as FoilThemeKey },
+  ];
+  const out: Superlative2026Award[] = [];
+
+  for (const spec of specs) {
+    const best = new Map<string, { runner: Runner2026Record; sec: number }>();
+    for (const row of onboardingRows) {
+      const name = String(row?.[1] ?? "").trim();
+      const sec = pbToSeconds(row?.[spec.col]);
+      if (!name || sec === null) continue;
+      const runner = runners.find((r) => matchRunnerNames(r.name, name));
+      if (!runner) continue;
+      const prev = best.get(runner.id);
+      if (!prev || sec < prev.sec) best.set(runner.id, { runner, sec });
+    }
+    const ranked = [...best.values()].sort((a, b) => a.sec - b.sec);
+    if (ranked.length === 0) continue;
+    const top = ranked[0];
+    const kmPace = top.sec / (spec.col === 8 ? 5 : 10);
+    const paceMin = Math.floor(kmPace / 60);
+    const paceSec = Math.round(kmPace % 60);
+    out.push({
+      id: spec.id,
+      code: "PB",
+      category: spec.category,
+      title: spec.title,
+      winnerId: top.runner.id,
+      winnerName: top.runner.name,
+      heroStat: formatPbTime(top.sec),
+      heroUnit: spec.unit,
+      blurb: `${paceMin}:${String(paceSec).padStart(2, "0")} per km, flat out.`,
+      foil: spec.foil,
+      contenders: ranked.slice(0, 3).map((r) => ({
+        runnerId: r.runner.id,
+        name: r.runner.name,
+        valueLabel: formatPbTime(r.sec),
+        subLabel: spec.unit,
+      })),
+    });
+  }
+  return out;
 }
 
 function buildSuperlativeAwards(
@@ -798,33 +873,7 @@ function buildShameAwards(
     });
   }
 
-  // 3. Rich & Reckless (Highest Ranked Runner Who Still Paid Heavy Fines)
-  const top6FinePayers = runners
-    .filter((r) => r.mafiaFineInr > 0)
-    .sort((a, b) => a.rank - b.rank || b.mafiaFineInr - a.mafiaFineInr);
-  const reckless = top6FinePayers[0] ?? byFines[0];
-  if (reckless) {
-    shame.push({
-      id: "rich_and_reckless",
-      code: "SHAME 03",
-      category: "Paid Fines, Still Placed High",
-      title: "Rich & Reckless",
-      winnerId: reckless.id,
-      winnerName: reckless.name,
-      heroStat: `#${reckless.rank}`,
-      heroUnit: `with ₹${reckless.mafiaFineInr.toLocaleString("en-IN")} in fines`,
-      blurb: `Paid the zero-week tax, shrugged it off, and still finished #${reckless.rank} overall at ${reckless.completion.toFixed(1)}%.`,
-      foil: "amethyst",
-      contenders: top6FinePayers.slice(0, 3).map((r) => ({
-        runnerId: r.id,
-        name: r.name,
-        valueLabel: `#${r.rank} · ₹${r.mafiaFineInr.toLocaleString("en-IN")}`,
-        subLabel: `${r.completion.toFixed(1)}% target reached`,
-      })),
-    });
-  }
-
-  // 4. Cardio Allergic (Lowest Target Completion %)
+  // 3. Cardio Allergic (Lowest Target Completion %)
   const byLowestCompletion = [...runners].sort(
     (a, b) => a.completion - b.completion || a.yearlyKm - b.yearlyKm
   );

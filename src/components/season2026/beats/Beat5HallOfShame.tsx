@@ -15,6 +15,7 @@ import type {
 } from "@/lib/snapshot2026";
 import { KineticWords } from "../KineticWords";
 import MonolithPlaque from "../MonolithPlaque";
+import { noteSwipe, useSwipeHint } from "../useSwipeHint";
 import type { ParticleShapeId } from "../particles/particleShapes";
 import { getRunnerAura } from "../runnerAura";
 import type { ParticleSceneDirective } from "./Beat1Odometer";
@@ -24,7 +25,6 @@ type ShameStage = "quiz" | "plaques" | "receipt";
 const SHAME_SHAPES: Record<string, ParticleShapeId> = {
   chief_pot_sponsor: "rupee_coin",
   hibernation_mode: "hibernation",
-  rich_and_reckless: "crooked_crown",
   cardio_allergic: "flatline",
 };
 
@@ -53,7 +53,7 @@ export default function Beat5HallOfShame({
   const [pickedQuizId, setPickedQuizId] = useState<string | null>(null);
   const [plaqueIdx, setPlaqueIdx] = useState(0);
   const [swipeDir, setSwipeDir] = useState<1 | -1>(1);
-  const [hasSwiped, setHasSwiped] = useState(false);
+  const showHint = useSwipeHint();
   const [showOffenders, setShowOffenders] = useState(false);
   const [printedCount, setPrintedCount] = useState(0);
 
@@ -136,7 +136,7 @@ export default function Beat5HallOfShame({
     (delta: 1 | -1) => {
       const next = plaqueIdx + delta;
       if (next < 0) return;
-      setHasSwiped(true);
+      noteSwipe();
       if (next >= shameAwards.length) {
         setStage("receipt");
         return;
@@ -479,7 +479,7 @@ export default function Beat5HallOfShame({
                           onClick={() => {
                             if (idx === plaqueIdx) return;
                             setSwipeDir(idx > plaqueIdx ? 1 : -1);
-                            setHasSwiped(true);
+                            noteSwipe();
                             setShowOffenders(false);
                             setPlaqueIdx(idx);
                           }}
@@ -499,6 +499,7 @@ export default function Beat5HallOfShame({
                     })}
                   </div>
 
+                  {showHint && (
                   <motion.div
                     aria-hidden="true"
                     animate={
@@ -506,9 +507,7 @@ export default function Beat5HallOfShame({
                         ? { opacity: 0.55 }
                         : {
                             x: [0, -4, 0],
-                            opacity: hasSwiped
-                              ? [0.35, 0.6, 0.35]
-                              : [0.45, 0.88, 0.45],
+                            opacity: [0.45, 0.88, 0.45],
                           }
                     }
                     transition={
@@ -527,6 +526,7 @@ export default function Beat5HallOfShame({
                       {isLastPlaque ? "Swipe for Fine Receipt" : "Swipe"}
                     </span>
                   </motion.div>
+                  )}
                 </div>
               </div>
             </motion.div>

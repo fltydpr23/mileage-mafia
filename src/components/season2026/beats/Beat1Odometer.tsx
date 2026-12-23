@@ -11,6 +11,7 @@ import { motionTokens, springs } from "@/lib/motion-tokens";
 import type { Club2026Summary } from "@/lib/snapshot2026";
 import { KineticWords, SlowRampCounter } from "../KineticWords";
 import type { ParticleShapeId } from "../particles/particleShapes";
+import { noteSwipe, useSwipeHint } from "../useSwipeHint";
 
 type ScaleLens = "india" | "marathons" | "laps";
 
@@ -229,9 +230,6 @@ function TrackLapsVisualizer({
             Track Laps
           </span>
         </div>
-        <span className="text-[11px] font-medium text-amber-300 tabular-nums">
-          400m oval
-        </span>
       </div>
 
       {/* Animated SVG 400m School Track Oval with Orbiting Runners */}
@@ -320,7 +318,7 @@ function TrackLapsVisualizer({
 
       <p className="mt-2.5 text-xs leading-relaxed text-white/70">
         That’s <strong className="text-white">{lapsPerDay} laps every single day</strong>{" "}
-        around the track for an entire year.
+        around Top Flats for an entire year.
       </p>
     </div>
   );
@@ -339,11 +337,13 @@ export default function Beat1Odometer({
   const [entered, setEntered] = useState(false);
   const [lens, setLens] = useState<ScaleLens>("india");
   const [lensDir, setLensDir] = useState<1 | -1>(1);
+  const showLensHint = useSwipeHint();
   const lensIdx = LENS_ORDER.indexOf(lens);
 
   const stepLens = (delta: 1 | -1) => {
     const next = lensIdx + delta;
     if (next < 0 || next >= LENS_ORDER.length) return;
+    noteSwipe();
     setLensDir(delta);
     setLens(LENS_ORDER[next]);
   };
@@ -619,9 +619,11 @@ export default function Beat1Odometer({
                       );
                     })}
                   </div>
-                  <span className="text-[10px] font-medium tracking-[0.28em] text-white/45 uppercase">
-                    {lensIdx < LENS_ORDER.length - 1 ? "Swipe ←" : "→ Swipe back"}
-                  </span>
+                  {showLensHint && (
+                    <span className="text-[10px] font-medium tracking-[0.28em] text-white/45 uppercase">
+                      {lensIdx < LENS_ORDER.length - 1 ? "Swipe ←" : "→ Swipe back"}
+                    </span>
+                  )}
                 </div>
               </motion.div>
             </motion.div>

@@ -5,6 +5,7 @@ import { motion, useReducedMotion, type PanInfo } from "motion/react";
 import { motionTokens } from "@/lib/motion-tokens";
 import type { Superlative2026Award } from "@/lib/snapshot2026";
 import MonolithPlaque from "../MonolithPlaque";
+import { noteSwipe, useSwipeHint } from "../useSwipeHint";
 import type { ParticleShapeId } from "../particles/particleShapes";
 import { getRunnerAura } from "../runnerAura";
 import type { ParticleSceneDirective } from "./Beat1Odometer";
@@ -16,6 +17,8 @@ const AWARD_SHAPES: Record<string, ParticleShapeId> = {
   iron_metronome: "sun_metronome",
   quota_hitman: "bullseye",
   second_half_closer: "negative_split",
+  fastest_5k: "bullseye",
+  fastest_10k: "negative_split",
 };
 
 const SWIPE_OFFSET_PX = 46;
@@ -35,7 +38,7 @@ export default function Beat4AwardsStory({
   const reduceMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [swipeDir, setSwipeDir] = useState<1 | -1>(1);
-  const [hasSwiped, setHasSwiped] = useState(false);
+  const showHint = useSwipeHint();
   const [showTop3, setShowTop3] = useState(false);
 
   const bgTouchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -60,7 +63,7 @@ export default function Beat4AwardsStory({
     (delta: 1 | -1) => {
       const next = index + delta;
       if (next < 0) return;
-      setHasSwiped(true);
+      noteSwipe();
       if (next >= awards.length) {
         onAdvance();
         return;
@@ -184,7 +187,7 @@ export default function Beat4AwardsStory({
                   onClick={() => {
                     if (idx === index) return;
                     setSwipeDir(idx > index ? 1 : -1);
-                    setHasSwiped(true);
+                    noteSwipe();
                     setShowTop3(false);
                     setIndex(idx);
                   }}
@@ -204,6 +207,7 @@ export default function Beat4AwardsStory({
             })}
           </div>
 
+          {showHint && (
           <motion.div
             aria-hidden="true"
             animate={
@@ -211,7 +215,7 @@ export default function Beat4AwardsStory({
                 ? { opacity: 0.55 }
                 : {
                     x: [0, -4, 0],
-                    opacity: hasSwiped ? [0.35, 0.6, 0.35] : [0.45, 0.88, 0.45],
+                    opacity: [0.45, 0.88, 0.45],
                   }
             }
             transition={
@@ -228,6 +232,7 @@ export default function Beat4AwardsStory({
             <span className="text-white/40">←</span>
             <span>{isLastAward ? "Swipe for Hall of Shame" : "Swipe"}</span>
           </motion.div>
+          )}
         </div>
       </div>
     </div>

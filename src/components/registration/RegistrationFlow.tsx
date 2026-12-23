@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
@@ -14,7 +14,12 @@ import TargetStep from "./steps/TargetStep";
 import RulesStep from "./steps/RulesStep";
 import FeeStep from "./steps/FeeStep";
 import ConfirmedStep, { type EntryResult } from "./steps/ConfirmedStep";
-import { MIN_PLEDGE_KM, RULES, type RegistrationStatus } from "@/lib/registration";
+import {
+  MAX_PLEDGE_KM,
+  MIN_PLEDGE_KM,
+  RULES,
+  type RegistrationStatus,
+} from "@/lib/registration";
 
 // three.js and the scene load only when the stage is actually mounted (wide screens with WebGL).
 const BibScene = dynamic(() => import("./bib/BibScene"), { ssr: false });
@@ -49,6 +54,19 @@ export default function RegistrationFlow({
   const [pb5k, setPb5k] = useState("");
   const [pb10k, setPb10k] = useState("");
   const [pledge, setPledge] = useState(String(MIN_PLEDGE_KM));
+
+  // Pre-fill 2027 distance if runner tapped "Lock in X km" from /2026 Target Guide
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("pledge");
+    const parsed = raw ? parseInt(raw, 10) : NaN;
+    if (
+      Number.isFinite(parsed) &&
+      parsed >= MIN_PLEDGE_KM &&
+      parsed <= MAX_PLEDGE_KM
+    ) {
+      setPledge(String(parsed));
+    }
+  }, []);
   const [accepted, setAccepted] = useState<boolean[]>(() => RULES.map(() => false));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

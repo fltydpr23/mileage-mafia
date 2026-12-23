@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { getRegistrationStatus } from "@/lib/registration";
 
 const ALLOWED_PRE_SEASON_PREFIXES = [
+  "/welcome",
   "/registrations-2027",
   "/onboarding-2027",
   "/waiting-room",
@@ -34,7 +35,7 @@ export function proxy(request: NextRequest) {
   }
 
   const target = request.nextUrl.clone();
-  target.pathname = "/registrations-2027";
+  target.pathname = "/welcome";
   target.search = "";
   return NextResponse.redirect(target);
 }
