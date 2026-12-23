@@ -1096,6 +1096,46 @@ html, body {
   }
 }
 
+/* ============================================================
+   Registration Header — 2026 Wrapped Live Mini Portal Tile
+   ============================================================ */
+
+@keyframes mmPortalBeamSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to   { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes mmPortalCausticDrift {
+  0%, 100% { transform: translate3d(-8%, -6%, 0) scale(1); }
+  50%      { transform: translate3d(10%, 8%, 0) scale(1.08); }
+}
+
+@keyframes mmPortalEq {
+  0%, 100% { transform: scaleY(0.38); }
+  50%      { transform: scaleY(1); }
+}
+
+.mm-portal-beam {
+  animation: mmPortalBeamSpin 6.5s linear infinite;
+}
+
+.mm-portal-caustic {
+  animation: mmPortalCausticDrift 7s ease-in-out infinite;
+}
+
+.mm-portal-eq-bar {
+  transform-origin: bottom center;
+  animation: mmPortalEq 1.05s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mm-portal-beam,
+  .mm-portal-caustic,
+  .mm-portal-eq-bar {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mm-telemetry-pulse {
     animation: none !important;

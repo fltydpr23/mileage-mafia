@@ -7,6 +7,7 @@ import {
   getRunnerAura,
   hasKnownHouseAura,
 } from "@/components/season2026/runnerAura";
+import { wrappedSerif } from "@/components/season2026/wrappedFonts";
 import { get2026SeedRank } from "@/lib/league2027";
 import {
   CLUB_SHARE,
@@ -277,13 +278,80 @@ export default function RegistrationShell({
           <div className="flex items-center gap-2">
             <Link
               href="/2026"
-              className="inline-flex items-center gap-2 rounded-full border border-white/16 bg-white/[0.06] px-4 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_20px_-8px_rgba(0,0,0,0.65)] backdrop-blur-md transition-[border-color,background-color,transform] duration-150 hover:border-white/32 hover:bg-white/[0.12] active:scale-[0.96]"
+              aria-label="Open 2026 Season Wrapped"
+              className={`group relative inline-flex overflow-hidden rounded-[14px] p-[1px] shadow-[0_12px_28px_-10px_rgba(0,0,0,0.88),0_0_24px_-10px_rgba(245,215,122,0.34)] transition-[transform,box-shadow] duration-200 hover:shadow-[0_14px_32px_-8px_rgba(0,0,0,0.92),0_0_28px_-6px_rgba(245,215,122,0.52)] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#f5d77a] ${wrappedSerif.variable}`}
             >
+              {/* Orbiting 1px Champagne-Gold & Electric-Cobalt Specular Border Beam */}
               <span
                 aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)]"
+                style={{
+                  background:
+                    "conic-gradient(from 0deg, transparent 0deg, rgba(96,165,250,0.55) 75deg, #f5d77a 145deg, #fffbeb 165deg, transparent 225deg, rgba(245,215,122,0.28) 315deg, transparent 360deg)",
+                }}
+                className="mm-portal-beam pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[220%]"
               />
-              <span>2026 Wrapped</span>
+              {/* Static base rim so unlit segments still hold a subtle metallic edge */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-[14px] border border-[#f5d77a]/22"
+              />
+
+              {/* Concentric Inner Portal Window (14px outer - 1px = 13px inner) */}
+              <span className="relative flex items-center gap-2.5 overflow-hidden rounded-[13px] bg-[#070910]/95 py-1.5 pr-3 pl-2 shadow-[inset_0_1px_0_rgba(255,251,235,0.24)] backdrop-blur-xl sm:gap-3 sm:py-2 sm:pr-3.5 sm:pl-2.5">
+                {/* Live Drifting Miniature Liquid-Chrome Gold & Cobalt Shimmer */}
+                <span
+                  aria-hidden="true"
+                  style={{
+                    background:
+                      "radial-gradient(65% 95% at 22% 20%, rgba(245, 215, 122, 0.24) 0%, transparent 70%), radial-gradient(70% 90% at 82% 85%, rgba(59, 130, 246, 0.26) 0%, transparent 72%)",
+                  }}
+                  className="mm-portal-caustic pointer-events-none absolute -inset-3 opacity-90 transition-opacity duration-200 group-hover:opacity-100"
+                />
+
+                {/* Left: Glowing Audio / Story Equalizer Emblem (Concentric: 13px - 5px = 8px) */}
+                <span
+                  aria-hidden="true"
+                  className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-[#f5d77a]/35 bg-gradient-to-br from-[#f5d77a]/22 via-[#f5d77a]/08 to-sky-500/20 shadow-[inset_0_1px_0_rgba(255,251,235,0.35),0_4px_10px_-3px_rgba(0,0,0,0.7)]"
+                >
+                  <span className="flex h-3 items-end gap-[2px]">
+                    <span
+                      style={{ animationDelay: "0ms" }}
+                      className="mm-portal-eq-bar h-full w-[2px] rounded-full bg-[#fde68a]"
+                    />
+                    <span
+                      style={{ animationDelay: "220ms" }}
+                      className="mm-portal-eq-bar h-full w-[2px] rounded-full bg-white"
+                    />
+                    <span
+                      style={{ animationDelay: "440ms" }}
+                      className="mm-portal-eq-bar h-full w-[2px] rounded-full bg-sky-300"
+                    />
+                  </span>
+                </span>
+
+                {/* Center: Stacked Editorial Lockup (SEASON 02 + 2026 Wrapped) */}
+                <span className="relative z-10 flex flex-col items-start text-left leading-none">
+                  <span className="font-mono text-[8.5px] font-bold tracking-[0.2em] text-[#f5d77a] uppercase">
+                    Season 02
+                  </span>
+                  <span className="mt-0.5 flex items-baseline gap-1 whitespace-nowrap">
+                    <span className="text-xs font-black tracking-tight text-white sm:text-[13px]">
+                      2026
+                    </span>
+                    <span className="mm-wrapped-serif italic text-sm text-[#fef3c7] sm:text-[15.5px]">
+                      Wrapped
+                    </span>
+                  </span>
+                </span>
+
+                {/* Right: Gliding Launch Arrow */}
+                <span
+                  aria-hidden="true"
+                  className="relative z-10 ml-0.5 text-xs font-semibold text-[#fde68a] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-white"
+                >
+                  →
+                </span>
+              </span>
             </Link>
           </div>
         </header>
