@@ -82,22 +82,25 @@ export default function Beat2Quiz({
   const winnerAura = getRunnerAura(winner.id);
 
   return (
-    <div className="flex h-full w-full flex-col justify-between px-5 py-3 sm:px-8 sm:py-5">
+    <div className="flex h-full w-full flex-col justify-between px-5 py-2.5 [@media(min-height:740px)]:py-3 sm:px-8 sm:py-5">
       <div className="flex items-center justify-between text-[11px] font-medium tracking-[0.16em] text-white/55 uppercase">
         <span>Quick Check · {monthLabel}</span>
-        <span>Tap to guess</span>
+        <span>{pickedId ? "Tap anywhere →" : "Tap to guess"}</span>
       </div>
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-end pb-1">
-        {/* Open upper zone for the rotating 3D "?" -> "69" particle sculpture */}
-        <div aria-hidden="true" className="min-h-[82px] flex-1 sm:min-h-[115px]" />
+        {/* Open upper zone for the rotating 3D "?" -> "69" particle sculpture (compact-safe on 12 mini) */}
+        <div
+          aria-hidden="true"
+          className="min-h-[24px] flex-1 [@media(min-height:740px)]:min-h-[80px] sm:min-h-[115px]"
+        />
 
         {/* Act 1: Staggered Word-by-Word Question Reveal */}
         <KineticWords
           as="h2"
           delay={0.08}
           stagger={0.055}
-          className="mm-wrapped-serif text-4xl leading-[1.04] text-white sm:text-5xl"
+          className="mm-wrapped-serif text-[31px] leading-[1.03] text-white [@media(min-height:740px)]:text-4xl sm:text-5xl"
           segments={[
             { text: "Someone ran" },
             { text: `around ${roundedPeakKm} km`, italic: true },
@@ -113,13 +116,13 @@ export default function Beat2Quiz({
             delay: 0.56,
             ease: motionTokens.easing.smooth,
           }}
-          className="mt-2.5 text-sm leading-relaxed text-white/65"
+          className="mt-1.5 text-xs leading-relaxed text-white/65 [@media(min-height:740px)]:mt-2.5 [@media(min-height:740px)]:text-sm"
         >
           Seven days straight—more than a marathon and a half. Who pulled it off?
         </motion.p>
 
         {/* Act 2: Cascading Liquid Glass Choice Paddles */}
-        <div className="mt-5 space-y-2.5">
+        <div className="mt-3 space-y-2 [@media(min-height:740px)]:mt-5 [@media(min-height:740px)]:space-y-2.5">
           {options.map((opt, idx) => {
             const isThisWinner = opt.id === winner.id;
             const isThisPicked = pickedId === opt.id;
@@ -146,6 +149,8 @@ export default function Beat2Quiz({
                   if (!pickedId) {
                     setPickedId(opt.id);
                     onRunnerFocus(winner.id);
+                  } else {
+                    onAdvance();
                   }
                 }}
                 style={
@@ -156,7 +161,7 @@ export default function Beat2Quiz({
                       }
                     : undefined
                 }
-                className={`mm-liquid-glass relative flex min-h-[54px] w-full cursor-pointer items-center justify-between overflow-hidden rounded-[20px] px-4 py-3 text-left transition-[opacity,transform,border-color] duration-150 active:scale-[0.98] ${
+                className={`mm-liquid-glass relative flex min-h-[48px] w-full cursor-pointer items-center justify-between overflow-hidden rounded-[18px] px-4 py-2.5 text-left transition-[opacity,transform,border-color] duration-150 active:scale-[0.98] [@media(min-height:740px)]:min-h-[54px] [@media(min-height:740px)]:rounded-[20px] [@media(min-height:740px)]:py-3 ${
                   revealed && !isThisWinner && !isThisPicked
                     ? "opacity-50"
                     : "opacity-100"
@@ -214,7 +219,7 @@ export default function Beat2Quiz({
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={springs.snappy}
-            className="mm-liquid-glass mt-3.5 rounded-[20px] px-4 py-3"
+            className="mm-liquid-glass mt-2.5 rounded-[18px] px-3.5 py-2.5 [@media(min-height:740px)]:mt-3.5 [@media(min-height:740px)]:rounded-[20px] [@media(min-height:740px)]:px-4 [@media(min-height:740px)]:py-3"
           >
             <p className="text-xs leading-relaxed text-white/85 sm:text-sm">
               {isCorrect ? (

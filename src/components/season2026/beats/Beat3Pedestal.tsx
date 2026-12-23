@@ -111,7 +111,7 @@ export default function Beat3Pedestal({
       runner: top3[1],
       place: 2,
       delay: 0.52,
-      heightCls: "h-[112px] sm:h-[168px]",
+      heightCls: "h-[92px] [@media(min-height:740px)]:h-[112px] sm:h-[168px]",
       label: "2nd",
       metalTitle: "Runner-Up · Silver",
       accentHex: "#e2e8f0",
@@ -130,7 +130,7 @@ export default function Beat3Pedestal({
       runner: top3[0],
       place: 1,
       delay: 0.88,
-      heightCls: "h-[154px] sm:h-[222px]",
+      heightCls: "h-[126px] [@media(min-height:740px)]:h-[154px] sm:h-[222px]",
       label: "1st",
       metalTitle: "Champion · Gold",
       accentHex: "#f5d77a",
@@ -149,7 +149,7 @@ export default function Beat3Pedestal({
       runner: top3[2],
       place: 3,
       delay: 0.18,
-      heightCls: "h-[90px] sm:h-[136px]",
+      heightCls: "h-[74px] [@media(min-height:740px)]:h-[90px] sm:h-[136px]",
       label: "3rd",
       metalTitle: "Third Place · Bronze",
       accentHex: "#eab07e",
@@ -172,22 +172,25 @@ export default function Beat3Pedestal({
 
 
   return (
-    <div className="flex h-full w-full flex-col justify-between px-4 py-3 sm:px-8 sm:py-5">
+    <div className="flex h-full w-full flex-col justify-between px-4 py-2.5 [@media(min-height:740px)]:py-3 sm:px-8 sm:py-5">
       <div className="flex items-center justify-between px-1 text-[11px] font-medium tracking-[0.16em] text-white/55 uppercase">
         <span>2026 Podium</span>
-        <span>Tap Loaf, PCD, or SD</span>
+        <span>Tap name to inspect · Tap card to continue</span>
       </div>
 
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-end pb-1">
-        {/* Open upper zone for the rotating 3D dotted Crown */}
-        <div aria-hidden="true" className="min-h-[56px] flex-1 sm:min-h-[84px]" />
+        {/* Open upper zone for the rotating 3D dotted Crown (compact-safe on 12 mini) */}
+        <div
+          aria-hidden="true"
+          className="min-h-[18px] flex-1 [@media(min-height:740px)]:min-h-[56px] sm:min-h-[84px]"
+        />
 
-        <div className="mb-3.5 text-center sm:mb-5">
+        <div className="mb-2.5 text-center [@media(min-height:740px)]:mb-3.5 sm:mb-5">
           <KineticWords
             as="h2"
             delay={0.05}
             stagger={0.08}
-            className="mm-wrapped-serif text-4xl leading-none text-white sm:text-6xl"
+            className="mm-wrapped-serif text-[34px] leading-none text-white [@media(min-height:740px)]:text-4xl sm:text-6xl"
             segments={[
               { text: "The" },
               { text: "Podium.", italic: true },
@@ -317,7 +320,7 @@ export default function Beat3Pedestal({
         {/* Interactive Selected Runner Detail Box (driven directly by tapping Loaf, PCD, or SD above) */}
         <div
           style={{ borderColor: activeCol.borderIdle }}
-          className="mm-liquid-glass mt-3.5 overflow-hidden rounded-[22px] p-3.5 transition-[border-color] duration-200 sm:p-4"
+          className="mm-liquid-glass mt-2.5 overflow-hidden rounded-[20px] p-3 transition-[border-color] duration-200 [@media(min-height:740px)]:mt-3.5 [@media(min-height:740px)]:rounded-[22px] [@media(min-height:740px)]:p-3.5 sm:p-4"
         >
           <AnimatePresence mode="wait" initial={false}>
             <motion.div

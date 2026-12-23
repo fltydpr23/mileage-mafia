@@ -241,7 +241,7 @@ export default function Beat5RaceReplay({
           <div className="relative w-full">
             <svg
               viewBox={`0 0 ${W} ${H}`}
-              className="h-[176px] w-full overflow-visible select-none sm:h-[214px]"
+              className="h-[146px] w-full overflow-visible select-none [@media(min-height:740px)]:h-[176px] sm:h-[214px]"
               role="img"
               aria-label="52-week cumulative mileage graph for the top 6 runners"
             >
@@ -341,6 +341,7 @@ export default function Beat5RaceReplay({
                 return (
                   <g
                     key={`line-${s.runner.id}`}
+                    data-interactive="true"
                     className="cursor-pointer"
                     onClick={() =>
                       setSelectedId((prev) =>

@@ -997,6 +997,9 @@ html, body {
   font-family: var(--font-wrapped-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overscroll-behavior: none;
 }
 
 .mm-wrapped-serif {
@@ -1005,22 +1008,35 @@ html, body {
   letter-spacing: -0.02em;
 }
 
-/* iOS Liquid Glass Card / Container */
+/* iOS Liquid Glass Card / Container — lighter blur pass on mobile GPUs (<640px), full 34px on sm+ */
 .mm-liquid-glass {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.115) 0%,
-    rgba(255, 255, 255, 0.045) 52%,
-    rgba(255, 255, 255, 0.065) 100%
+    rgba(255, 255, 255, 0.125) 0%,
+    rgba(16, 20, 28, 0.46) 52%,
+    rgba(255, 255, 255, 0.075) 100%
   );
-  backdrop-filter: blur(34px) saturate(185%);
-  -webkit-backdrop-filter: blur(34px) saturate(185%);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
     inset 0 1px 0.5px 0 rgba(255, 255, 255, 0.34),
     inset 1px 0 0.5px 0 rgba(255, 255, 255, 0.14),
     inset 0 -1px 1px 0 rgba(0, 0, 0, 0.32),
     0 20px 50px -16px rgba(0, 0, 0, 0.72);
+}
+
+@media (min-width: 640px) {
+  .mm-liquid-glass {
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(255, 255, 255, 0.045) 52%,
+      rgba(255, 255, 255, 0.065) 100%
+    );
+    backdrop-filter: blur(34px) saturate(185%);
+    -webkit-backdrop-filter: blur(34px) saturate(185%);
+  }
 }
 
 /* iOS Liquid Glass Capsule / Pill Control */
@@ -1059,18 +1075,25 @@ html, body {
     linear-gradient(
       135deg,
       rgba(255, 255, 255, 0.15) 0%,
-      rgba(255, 255, 255, 0.04) 38%,
-      rgba(12, 15, 22, 0.42) 72%,
+      rgba(20, 24, 34, 0.52) 38%,
+      rgba(12, 15, 22, 0.68) 72%,
       rgba(255, 255, 255, 0.09) 100%
     );
-  backdrop-filter: blur(42px) saturate(190%);
-  -webkit-backdrop-filter: blur(42px) saturate(190%);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
   border: 1px solid rgba(255, 255, 255, 0.20);
   box-shadow:
     inset 0 1.5px 1px 0 rgba(255, 255, 255, 0.48),
     inset 1.5px 0 1px 0 rgba(255, 255, 255, 0.20),
     inset 0 -1.5px 2px 0 rgba(0, 0, 0, 0.45),
     0 32px 72px -18px rgba(0, 0, 0, 0.85);
+}
+
+@media (min-width: 640px) {
+  .mm-liquid-plaque {
+    backdrop-filter: blur(42px) saturate(190%);
+    -webkit-backdrop-filter: blur(42px) saturate(190%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -307,9 +307,14 @@ export default function ParticleMorphStage({
     const isLowCore =
       typeof navigator !== "undefined" &&
       (navigator.hardwareConcurrency || 4) <= 4;
+    const isCompactScreen = window.innerWidth < 768;
 
-    const count = isLowCore && !isDesktopCursor ? 2000 : 3200;
-    const maxDpr = isLowCore ? 1.25 : 1.75;
+    const count = !isDesktopCursor || isCompactScreen
+      ? isLowCore
+        ? 1500
+        : 2000
+      : 3200;
+    const maxDpr = !isDesktopCursor || isCompactScreen ? 1.2 : isLowCore ? 1.25 : 1.7;
 
     const initialCloud = getParticleShape(shape, count);
     const dispersed = new Float32Array(count * 3);
@@ -433,6 +438,14 @@ export default function ParticleMorphStage({
       st.currentOffsetY += (st.targetOffsetY - st.currentOffsetY) * 0.085;
       st.currentScale += (st.targetScale - st.currentScale) * 0.085;
       st.currentOpacity += (st.targetOpacity - st.currentOpacity) * 0.085;
+
+      // Skip vertex/fragment draw completely when scene particles are hidden (e.g. Target Guide)
+      if (st.currentOpacity < 0.015 && st.targetOpacity <= 0.01) {
+        if (!reducedMotion) {
+          raf = requestAnimationFrame(render);
+        }
+        return;
+      }
 
       // ── REAL NEWTONIAN VELOCITY + SWIRL WAKE CURSOR DISPERSION (Desktop Only) ──
       if (
@@ -573,7 +586,11 @@ export default function ParticleMorphStage({
       gl.uniform2f(uResolution, canvas.width, canvas.height);
       gl.uniform2f(uOffset, 0.0, st.currentOffsetY);
       gl.uniform1f(uScale, st.currentScale);
-      gl.uniform1f(uPointBase, (isLowCore ? 3.0 : 2.65) * currentDpr);
+      gl.uniform1f(
+        uPointBase,
+        (!isDesktopCursor || isCompactScreen ? 3.1 : isLowCore ? 3.0 : 2.65) *
+          currentDpr
+      );
       gl.uniform3f(
         uColor,
         Math.min(1, st.currentColor[0] * 1.15 + 0.14),

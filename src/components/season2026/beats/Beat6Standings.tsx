@@ -370,7 +370,7 @@ export default function Beat6Standings({
   return (
     <div
       data-scrollable="true"
-      className="flex h-full min-h-0 w-full flex-col px-4 py-3 sm:px-8 sm:py-5"
+      className="flex h-full min-h-0 w-full cursor-default flex-col px-4 py-2.5 [@media(min-height:740px)]:py-3 sm:px-8 sm:py-5"
     >
       {/* Editorial Header + Minimal Underline Filter Bar (no pills, no dark opaque boxes) */}
       <div className="shrink-0 pb-2.5">

@@ -144,7 +144,7 @@ export default function Beat6TargetBlueprint({
     ladder.findIndex((entry) => entry.isYou) + 1;
 
   return (
-    <div className="flex h-full w-full flex-col justify-between px-4 py-3 sm:px-8 sm:py-5">
+    <div className="flex h-full w-full flex-col justify-between px-4 py-2.5 [@media(min-height:740px)]:py-3 sm:px-8 sm:py-5">
       {/* Minimal Header */}
       <div className="flex shrink-0 items-center justify-between px-1 text-[11px] font-medium tracking-[0.18em] text-white/55 uppercase">
         <span>2027 Target Guide</span>
@@ -336,7 +336,7 @@ export default function Beat6TargetBlueprint({
                         }
                       : undefined
                   }
-                  className={`relative flex h-[31px] items-center justify-between overflow-hidden rounded-[10px] px-2.5 text-xs tabular-nums sm:h-[33px] sm:px-3 ${
+                  className={`relative flex h-[28px] items-center justify-between overflow-hidden rounded-[10px] px-2.5 text-xs tabular-nums [@media(min-height:740px)]:h-[31px] sm:h-[33px] sm:px-3 ${
                     entry.isYou
                       ? "border font-bold text-white"
                       : "bg-black/25 text-white/80"

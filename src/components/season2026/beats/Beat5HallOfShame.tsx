@@ -1,12 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  type PanInfo,
-} from "motion/react";
+import React, { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { motionTokens, springs } from "@/lib/motion-tokens";
 import type {
   Club2026Summary,
@@ -15,9 +10,10 @@ import type {
 } from "@/lib/snapshot2026";
 import { KineticWords } from "../KineticWords";
 import MonolithPlaque from "../MonolithPlaque";
-import { noteSwipe, useSwipeHint } from "../useSwipeHint";
 import type { ParticleShapeId } from "../particles/particleShapes";
 import { getRunnerAura } from "../runnerAura";
+import type { SubStepController } from "../Season2026WrappedClient";
+import { noteSwipe, useSwipeHint } from "../useSwipeHint";
 import type { ParticleSceneDirective } from "./Beat1Odometer";
 
 type ShameStage = "quiz" | "plaques" | "receipt";
@@ -28,15 +24,13 @@ const SHAME_SHAPES: Record<string, ParticleShapeId> = {
   cardio_allergic: "flatline",
 };
 
-const SWIPE_OFFSET_PX = 46;
-const SWIPE_VELOCITY_PX = 340;
-
 export default function Beat5HallOfShame({
   shameAwards,
   fineReceipts,
   summary,
   onRunnerFocus,
   onParticleChange,
+  registerSubStepper,
   onAdvance,
 }: {
   shameAwards: Superlative2026Award[];
@@ -44,21 +38,18 @@ export default function Beat5HallOfShame({
   summary: Club2026Summary;
   onRunnerFocus: (runnerId: string | null) => void;
   onParticleChange: (scene: ParticleSceneDirective) => void;
+  registerSubStepper?: (ctrl: SubStepController | null) => void;
   onAdvance: () => void;
 }) {
   const reduceMotion = useReducedMotion();
-  const [stage, setStage] = useState<ShameStage>(
-    fineReceipts.length >= 2 ? "quiz" : "plaques"
-  );
+  const hasQuiz = fineReceipts.length >= 2;
+  const [stage, setStage] = useState<ShameStage>(hasQuiz ? "quiz" : "plaques");
   const [pickedQuizId, setPickedQuizId] = useState<string | null>(null);
   const [plaqueIdx, setPlaqueIdx] = useState(0);
   const [swipeDir, setSwipeDir] = useState<1 | -1>(1);
   const showHint = useSwipeHint();
   const [showOffenders, setShowOffenders] = useState(false);
   const [printedCount, setPrintedCount] = useState(0);
-
-  const bgTouchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const horizWheelLockRef = useRef<number>(0);
 
   const quizData = useMemo(() => {
     const top1 = fineReceipts[0];
@@ -132,67 +123,59 @@ export default function Beat5HallOfShame({
     return () => window.clearInterval(timer);
   }, [stage, fineReceipts.length, reduceMotion]);
 
-  const stepPlaque = useCallback(
-    (delta: 1 | -1) => {
-      const next = plaqueIdx + delta;
-      if (next < 0) return;
-      noteSwipe();
-      if (next >= shameAwards.length) {
-        setStage("receipt");
-        return;
-      }
-      setSwipeDir(delta);
-      setShowOffenders(false);
-      setPlaqueIdx(next);
-    },
-    [plaqueIdx, shameAwards.length]
-  );
-
+  // Unified sub-stepper so tapping or swiping flows smoothly: Quiz -> Plaque 1..N -> Fine Receipt -> 52-Wk Replay
   useEffect(() => {
-    if (stage !== "plaques") return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") {
-        e.preventDefault();
-        stepPlaque(1);
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        stepPlaque(-1);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [stage, stepPlaque]);
-
-  const handleDragEnd = useCallback(
-    (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-      const { offset, velocity } = info;
-      if (offset.x < -SWIPE_OFFSET_PX || velocity.x < -SWIPE_VELOCITY_PX) {
-        stepPlaque(1);
-      } else if (offset.x > SWIPE_OFFSET_PX || velocity.x > SWIPE_VELOCITY_PX) {
-        stepPlaque(-1);
-      }
-    },
-    [stepPlaque]
-  );
+    if (!registerSubStepper) return;
+    registerSubStepper({
+      next: () => {
+        if (stage === "quiz") {
+          setStage("plaques");
+          return true;
+        }
+        if (stage === "plaques") {
+          if (plaqueIdx < shameAwards.length - 1) {
+            setSwipeDir(1);
+            setShowOffenders(false);
+            setPlaqueIdx((i) => i + 1);
+            return true;
+          }
+          setStage("receipt");
+          return true;
+        }
+        return false;
+      },
+      prev: () => {
+        if (stage === "receipt") {
+          setSwipeDir(-1);
+          setPlaqueIdx(Math.max(0, shameAwards.length - 1));
+          setStage("plaques");
+          return true;
+        }
+        if (stage === "plaques") {
+          if (plaqueIdx > 0) {
+            setSwipeDir(-1);
+            setShowOffenders(false);
+            setPlaqueIdx((i) => i - 1);
+            return true;
+          }
+          if (hasQuiz) {
+            setStage("quiz");
+            return true;
+          }
+          return false;
+        }
+        return false;
+      },
+    });
+    return () => registerSubStepper(null);
+  }, [registerSubStepper, stage, plaqueIdx, shameAwards.length, hasQuiz]);
 
   if (shameAwards.length === 0) return null;
 
   const isLastPlaque = plaqueIdx >= shameAwards.length - 1;
 
   return (
-    <div
-      onWheel={(e) => {
-        if (stage !== "plaques") return;
-        if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 28) {
-          const now = performance.now();
-          if (now - horizWheelLockRef.current < 480) return;
-          horizWheelLockRef.current = now;
-          if (e.deltaX > 0) stepPlaque(1);
-          else stepPlaque(-1);
-        }
-      }}
-      className="flex h-full min-h-0 w-full flex-col justify-between px-4 py-3 sm:px-8 sm:py-5"
-    >
+    <div className="flex h-full min-h-0 w-full flex-col justify-between px-4 py-2.5 [@media(min-height:740px)]:py-3 sm:px-8 sm:py-5">
       {/* Top Header + Clean Stage Toggle */}
       <div className="shrink-0">
         <div className="flex items-center justify-between px-1 text-[11px] font-medium tracking-[0.18em] text-white/55 uppercase">
@@ -207,7 +190,7 @@ export default function Beat5HallOfShame({
         </div>
 
         {stage !== "quiz" && (
-          <div className="mt-2 flex items-center justify-center gap-6 border-b border-white/[0.08] pb-1.5 text-[11px] font-medium tracking-[0.16em] uppercase">
+          <div className="mt-1.5 flex items-center justify-center gap-6 border-b border-white/[0.08] pb-1.5 text-[11px] font-medium tracking-[0.16em] uppercase">
             <button
               type="button"
               aria-pressed={stage === "plaques"}
@@ -251,7 +234,7 @@ export default function Beat5HallOfShame({
             >
               <div
                 aria-hidden="true"
-                className="min-h-[76px] flex-1 sm:min-h-[110px]"
+                className="min-h-[20px] flex-1 [@media(min-height:740px)]:min-h-[76px] sm:min-h-[110px]"
               />
 
               <span className="text-xs font-medium tracking-[0.18em] text-white/60 uppercase">
@@ -262,7 +245,7 @@ export default function Beat5HallOfShame({
                 as="h2"
                 delay={0.08}
                 stagger={0.055}
-                className="mm-wrapped-serif mt-1.5 text-4xl leading-[1.04] text-white sm:text-5xl"
+                className="mm-wrapped-serif mt-1 text-[31px] leading-[1.03] text-white [@media(min-height:740px)]:mt-1.5 [@media(min-height:740px)]:text-4xl sm:text-5xl"
                 segments={[
                   { text: "The boys donated" },
                   {
@@ -277,12 +260,12 @@ export default function Beat5HallOfShame({
                 initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.5, duration: motionTokens.duration.normal }}
-                className="mt-2 text-sm leading-relaxed text-white/65"
+                className="mt-1.5 text-xs leading-relaxed text-white/65 [@media(min-height:740px)]:mt-2 [@media(min-height:740px)]:text-sm"
               >
                 Who was our #1 most generous sponsor of 2026?
               </motion.p>
 
-              <div className="mt-4 space-y-2">
+              <div className="mt-3 space-y-2 [@media(min-height:740px)]:mt-4">
                 {quizData.options.map((opt, idx) => {
                   const isWinner = opt.runnerId === quizData.winner.runnerId;
                   const isPicked = pickedQuizId === opt.runnerId;
@@ -309,6 +292,7 @@ export default function Beat5HallOfShame({
                       }}
                       onClick={() => {
                         if (!pickedQuizId) setPickedQuizId(opt.runnerId);
+                        else setStage("plaques");
                       }}
                       style={
                         revealed && isWinner
@@ -318,7 +302,7 @@ export default function Beat5HallOfShame({
                             }
                           : undefined
                       }
-                      className={`mm-liquid-glass relative flex min-h-[52px] w-full cursor-pointer items-center justify-between overflow-hidden rounded-[20px] px-4 py-2.5 text-left transition-[opacity,transform,border-color] duration-150 active:scale-[0.98] ${
+                      className={`mm-liquid-glass relative flex min-h-[46px] w-full cursor-pointer items-center justify-between overflow-hidden rounded-[18px] px-4 py-2 text-left transition-[opacity,transform,border-color] duration-150 active:scale-[0.98] [@media(min-height:740px)]:min-h-[52px] [@media(min-height:740px)]:rounded-[20px] [@media(min-height:740px)]:py-2.5 ${
                         revealed && !isWinner && !isPicked
                           ? "opacity-50"
                           : "opacity-100"
@@ -343,7 +327,7 @@ export default function Beat5HallOfShame({
                         />
                       )}
 
-                      <span className="relative z-10 text-lg font-semibold text-white">
+                      <span className="relative z-10 text-base font-semibold text-white [@media(min-height:740px)]:text-lg">
                         {opt.name}
                       </span>
 
@@ -374,7 +358,7 @@ export default function Beat5HallOfShame({
                   initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={springs.snappy}
-                  className="mm-liquid-glass mt-3 rounded-[20px] px-4 py-2.5 text-xs leading-relaxed text-white/85 sm:text-sm"
+                  className="mm-liquid-glass mt-2.5 rounded-[18px] px-3.5 py-2 text-xs leading-relaxed text-white/85 [@media(min-height:740px)]:mt-3 [@media(min-height:740px)]:rounded-[20px] [@media(min-height:740px)]:px-4 [@media(min-height:740px)]:py-2.5 sm:text-sm"
                 >
                   {pickedQuizId === quizData.winner.runnerId ? (
                     <>
@@ -405,7 +389,7 @@ export default function Beat5HallOfShame({
             </motion.div>
           )}
 
-          {/* ── STAGE 2: SWIPABLE 3D TORCHED-GUNMETAL MONOLITH SHAME PLAQUES ── */}
+          {/* ── STAGE 2: TAP-OR-SWIPE 3D TORCHED-GUNMETAL MONOLITH SHAME PLAQUES ── */}
           {stage === "plaques" && activePlaque && (
             <motion.div
               key="shame-plaques-stage"
@@ -418,29 +402,9 @@ export default function Beat5HallOfShame({
               }}
               className="flex h-full flex-col justify-between"
             >
-              {/* Open 3D Viewport Window for Rupee Coin / Moon+Zzz / Crooked Crown / Flatline ECG */}
               <div
                 aria-hidden="true"
-                onTouchStart={(e) => {
-                  bgTouchStartRef.current = {
-                    x: e.touches[0]?.clientX ?? 0,
-                    y: e.touches[0]?.clientY ?? 0,
-                  };
-                }}
-                onTouchEnd={(e) => {
-                  const start = bgTouchStartRef.current;
-                  bgTouchStartRef.current = null;
-                  if (!start) return;
-                  const dx =
-                    (e.changedTouches[0]?.clientX ?? start.x) - start.x;
-                  const dy =
-                    (e.changedTouches[0]?.clientY ?? start.y) - start.y;
-                  if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.15) {
-                    if (dx < 0) stepPlaque(1);
-                    else stepPlaque(-1);
-                  }
-                }}
-                className="min-h-[108px] flex-1 sm:min-h-[150px]"
+                className="min-h-[36px] flex-1 [@media(min-height:740px)]:min-h-[108px] sm:min-h-[150px]"
               />
 
               <div className="flex shrink-0 flex-col items-center pb-1">
@@ -457,11 +421,10 @@ export default function Beat5HallOfShame({
                     if (!next) onRunnerFocus(activePlaque.winnerId);
                   }}
                   onRunnerFocus={onRunnerFocus}
-                  onDragEnd={handleDragEnd}
                 />
 
-                {/* Unboxed Progress Ticks + Subtle "Swipe" Whisper */}
-                <div className="mt-5 flex flex-col items-center gap-2">
+                {/* Unboxed Progress Ticks + Subtle "Tap or swipe" Whisper */}
+                <div className="mt-3.5 flex flex-col items-center gap-1.5 [@media(min-height:740px)]:mt-5 [@media(min-height:740px)]:gap-2">
                   <div
                     role="tablist"
                     aria-label="Hall of Shame plaques"
@@ -500,62 +463,58 @@ export default function Beat5HallOfShame({
                   </div>
 
                   {showHint && (
-                  <motion.div
-                    aria-hidden="true"
-                    animate={
-                      reduceMotion
-                        ? { opacity: 0.55 }
-                        : {
-                            x: [0, -4, 0],
-                            opacity: [0.45, 0.88, 0.45],
-                          }
-                    }
-                    transition={
-                      reduceMotion
-                        ? { duration: motionTokens.duration.fast }
-                        : {
-                            duration: motionTokens.duration.crawl * 2,
-                            repeat: Infinity,
-                            ease: motionTokens.easing.smooth,
-                          }
-                    }
-                    className="flex items-center gap-2 text-[10px] font-medium tracking-[0.28em] text-white/60 uppercase"
-                  >
-                    <span className="text-white/40">←</span>
-                    <span>
-                      {isLastPlaque ? "Swipe for Fine Receipt" : "Swipe"}
-                    </span>
-                  </motion.div>
+                    <motion.div
+                      aria-hidden="true"
+                      animate={
+                        reduceMotion
+                          ? { opacity: 0.55 }
+                          : {
+                              x: [0, 4, 0],
+                              opacity: [0.45, 0.88, 0.45],
+                            }
+                      }
+                      transition={
+                        reduceMotion
+                          ? { duration: motionTokens.duration.fast }
+                          : {
+                              duration: motionTokens.duration.crawl * 2,
+                              repeat: Infinity,
+                              ease: motionTokens.easing.smooth,
+                            }
+                      }
+                      className="flex items-center gap-2 text-[10px] font-medium tracking-[0.26em] text-white/60 uppercase"
+                    >
+                      <span>
+                        {isLastPlaque ? "Tap for Fine Receipt" : "Tap or swipe"}
+                      </span>
+                      <span className="text-white/40">→</span>
+                    </motion.div>
                   )}
                 </div>
               </div>
             </motion.div>
           )}
 
-          {/* ── STAGE 3: FROSTED APPLE WALLET / UPI FINE JAR RECEIPT ── */}
+          {/* ── STAGE 3: OFFICIAL FINE RECEIPT ── */}
           {stage === "receipt" && (
             <motion.div
               key="shame-receipt"
-              data-scrollable="true"
               initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
               transition={springs.gentle}
-              className="mm-liquid-plaque my-auto flex max-h-full min-h-0 flex-col overflow-hidden rounded-[28px] p-5 sm:p-6"
+              className="mm-liquid-plaque my-auto flex max-h-full min-h-0 flex-col overflow-hidden rounded-[26px] p-4 [@media(min-height:740px)]:rounded-[28px] [@media(min-height:740px)]:p-5 sm:p-6"
             >
-              <div className="shrink-0 border-b border-dashed border-white/20 pb-3 text-center">
+              <div className="shrink-0 border-b border-dashed border-white/20 pb-2.5 text-center">
                 <span className="text-[10px] font-medium tracking-[0.26em] text-white/55 uppercase">
                   Mileage Mafia · 2026 Audit
                 </span>
-                <h3 className="mm-wrapped-serif mt-1 text-3xl text-white">
+                <h3 className="mm-wrapped-serif mt-0.5 text-2xl text-white [@media(min-height:740px)]:text-3xl">
                   Official Fine <span className="italic">Receipt</span>
                 </h3>
               </div>
 
-              <div
-                data-scrollable="true"
-                className="my-3 min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-0.5 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              >
+              <div className="my-2.5 min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-0.5 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {fineReceipts.slice(0, printedCount).map((row, idx) => {
                   const aura = getRunnerAura(row.runnerId);
                   return (
@@ -566,7 +525,7 @@ export default function Beat5HallOfShame({
                       animate={{ opacity: 1, y: 0 }}
                       transition={springs.snappy}
                       onClick={() => onRunnerFocus(row.runnerId)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] bg-white/[0.05] px-3.5 py-2.5 text-left transition-colors duration-150 hover:bg-white/[0.10]"
+                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] bg-white/[0.05] px-3.5 py-2 text-left transition-colors duration-150 hover:bg-white/[0.10]"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span
@@ -592,17 +551,17 @@ export default function Beat5HallOfShame({
                 })}
               </div>
 
-              <div className="shrink-0 border-t border-dashed border-white/20 pt-3">
+              <div className="shrink-0 border-t border-dashed border-white/20 pt-2.5">
                 <div className="flex items-baseline justify-between">
                   <span className="text-xs font-medium tracking-[0.16em] text-white/60 uppercase">
                     Total Fine Jar
                   </span>
-                  <span className="text-2xl font-bold tracking-tight text-white tabular-nums">
+                  <span className="text-xl font-bold tracking-tight text-white tabular-nums [@media(min-height:740px)]:text-2xl">
                     ₹{summary.totalPenaltyVaultInr.toLocaleString("en-IN")}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] text-white/50">
-                  Tap any donor above to spotlight · 100% rolled into the pot
+                <p className="mt-0.5 text-[11px] text-white/50">
+                  Tap donor to spotlight · Tap outside to continue
                 </p>
               </div>
             </motion.div>
@@ -610,14 +569,14 @@ export default function Beat5HallOfShame({
         </AnimatePresence>
       </div>
 
-      {/* Bottom Controls (only shown on Quiz and Final Receipt; Plaques stage is pure swipe!) */}
+      {/* Bottom Controls (only shown on Quiz and Final Receipt; Plaques stage is pure tap/swipe!) */}
       {stage !== "plaques" && (
-        <div className="mt-2 flex shrink-0 items-center justify-center gap-2.5">
+        <div className="mt-1.5 flex shrink-0 items-center justify-center gap-2.5">
           {stage === "quiz" ? (
             <button
               type="button"
               onClick={() => setStage("plaques")}
-              className="mm-liquid-pill inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-full px-6 py-2 text-xs font-semibold tracking-wide text-white transition-transform duration-150 active:scale-[0.96]"
+              className="mm-liquid-pill inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full px-6 py-1.5 text-xs font-semibold tracking-wide text-white transition-transform duration-150 active:scale-[0.96]"
             >
               <span>
                 {pickedQuizId ? "Enter Hall of Shame" : "See Hall of Shame"}
@@ -628,7 +587,7 @@ export default function Beat5HallOfShame({
             <button
               type="button"
               onClick={onAdvance}
-              className="mm-liquid-pill inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-full px-6 py-2 text-xs font-semibold tracking-wide text-white transition-transform duration-150 active:scale-[0.96]"
+              className="mm-liquid-pill inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full px-6 py-1.5 text-xs font-semibold tracking-wide text-white transition-transform duration-150 active:scale-[0.96]"
             >
               <span>52-Week Replay</span>
               <span aria-hidden="true">→</span>

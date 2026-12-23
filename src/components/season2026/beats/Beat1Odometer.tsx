@@ -1,16 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  AnimatePresence,
-  motion,
-  useReducedMotion,
-  type PanInfo,
-} from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { motionTokens, springs } from "@/lib/motion-tokens";
 import type { Club2026Summary } from "@/lib/snapshot2026";
 import { KineticWords, SlowRampCounter } from "../KineticWords";
 import type { ParticleShapeId } from "../particles/particleShapes";
+import type { SubStepController } from "../Season2026WrappedClient";
 import { noteSwipe, useSwipeHint } from "../useSwipeHint";
 
 type ScaleLens = "india" | "marathons" | "laps";
@@ -327,10 +323,12 @@ function TrackLapsVisualizer({
 export default function Beat1Odometer({
   summary,
   onParticleChange,
+  registerSubStepper,
   onAdvance,
 }: {
   summary: Club2026Summary;
   onParticleChange: (scene: ParticleSceneDirective) => void;
+  registerSubStepper?: (ctrl: SubStepController | null) => void;
   onAdvance: () => void;
 }) {
   const reduceMotion = useReducedMotion();
@@ -340,21 +338,33 @@ export default function Beat1Odometer({
   const showLensHint = useSwipeHint();
   const lensIdx = LENS_ORDER.indexOf(lens);
 
-  const stepLens = (delta: 1 | -1) => {
-    const next = lensIdx + delta;
-    if (next < 0 || next >= LENS_ORDER.length) return;
-    noteSwipe();
-    setLensDir(delta);
-    setLens(LENS_ORDER[next]);
-  };
-
-  const handleLensDragEnd = (
-    _e: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo
-  ) => {
-    if (info.offset.x < -44 || info.velocity.x < -340) stepLens(1);
-    else if (info.offset.x > 44 || info.velocity.x > 340) stepLens(-1);
-  };
+  useEffect(() => {
+    if (!registerSubStepper) return;
+    registerSubStepper({
+      next: () => {
+        if (!entered) {
+          setEntered(true);
+          return true;
+        }
+        if (lensIdx < LENS_ORDER.length - 1) {
+          setLensDir(1);
+          setLens(LENS_ORDER[lensIdx + 1]);
+          return true;
+        }
+        return false;
+      },
+      prev: () => {
+        if (!entered) return false;
+        if (lensIdx > 0) {
+          setLensDir(-1);
+          setLens(LENS_ORDER[lensIdx - 1]);
+          return true;
+        }
+        return false;
+      },
+    });
+    return () => registerSubStepper(null);
+  }, [entered, lensIdx, registerSubStepper]);
 
   useEffect(() => {
     if (!entered) {
@@ -375,14 +385,7 @@ export default function Beat1Odometer({
   }, [entered, lens, onParticleChange]);
 
   return (
-    <div
-      onClick={() => {
-        if (!entered) setEntered(true);
-      }}
-      className={`flex h-full w-full flex-col justify-between px-5 py-3 sm:px-8 sm:py-5 ${
-        !entered ? "cursor-pointer" : ""
-      }`}
-    >
+    <div className="flex h-full w-full flex-col justify-between px-5 py-2.5 [@media(min-height:740px)]:py-3 sm:px-8 sm:py-5">
       {/* Top Batch 0615 Editorial Metadata */}
       <div className="flex items-center justify-between text-[11px] font-medium tracking-[0.14em] text-white/55 uppercase">
         <span>Mileage Mafia · 2026</span>
@@ -472,13 +475,12 @@ export default function Beat1Odometer({
               key="distance-reveal"
               initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
               animate={{ opacity: 1 }}
-              onClick={(e) => e.stopPropagation()}
               className="mx-auto flex h-full w-full max-w-md flex-col justify-end pb-1"
             >
-              {/* Open Upper 3D Viewport Window for the Halftone 3D India Map / Winged Shoe / Track */}
+              {/* Open Upper 3D Viewport Window (compact-safe on iPhone 12 mini / SE) */}
               <div
                 aria-hidden="true"
-                className="min-h-[116px] flex-1 sm:min-h-[155px]"
+                className="min-h-[36px] flex-1 [@media(min-height:740px)]:min-h-[112px] sm:min-h-[155px]"
               />
 
               {/* Act 1: "Together, the Mileage Mafia ran" */}
@@ -487,7 +489,7 @@ export default function Beat1Odometer({
                   as="p"
                   delay={0.06}
                   stagger={0.075}
-                  className="mm-wrapped-serif text-2xl text-white/85 sm:text-3xl"
+                  className="mm-wrapped-serif text-xl text-white/85 [@media(min-height:740px)]:text-2xl sm:text-3xl"
                   segments={[
                     { text: "Together," },
                     {
@@ -514,7 +516,7 @@ export default function Beat1Odometer({
                     value={summary.totalClubKm}
                     startFrom={500}
                     durationMs={2150}
-                    className="text-[58px] font-bold leading-none tracking-[-0.04em] text-white tabular-nums drop-shadow-[0_14px_34px_rgba(0,0,0,0.75)] sm:text-[82px]"
+                    className="text-[48px] font-bold leading-none tracking-[-0.04em] text-white tabular-nums drop-shadow-[0_14px_34px_rgba(0,0,0,0.75)] [@media(min-height:740px)]:text-[58px] sm:text-[82px]"
                   />
                   <span className="mm-wrapped-serif italic text-2xl text-white/75 sm:text-3xl">
                     km
@@ -527,16 +529,11 @@ export default function Beat1Odometer({
                 initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ ...springs.gentle, delay: reduceMotion ? 0 : 0.68 }}
-                className="mm-liquid-glass mt-3.5 w-full rounded-[24px] p-4 text-left sm:p-5"
+                className="mm-liquid-glass mt-2.5 w-full rounded-[24px] p-3.5 text-left [@media(min-height:740px)]:mt-3.5 [@media(min-height:740px)]:p-4 sm:p-5"
               >
                 <AnimatePresence mode="wait" initial={false} custom={lensDir}>
                   <motion.div
                     key={lens}
-                    drag="x"
-                    dragDirectionLock
-                    dragConstraints={{ left: 0, right: 0 }}
-                    dragElastic={0.22}
-                    onDragEnd={handleLensDragEnd}
                     initial={
                       reduceMotion
                         ? { opacity: 1 }
@@ -552,7 +549,6 @@ export default function Beat1Odometer({
                       duration: motionTokens.duration.normal,
                       ease: motionTokens.easing.smooth,
                     }}
-                    className="cursor-grab touch-pan-y active:cursor-grabbing"
                   >
                     {lens === "india" && (
                       <IndiaCrossingsVisualizer
@@ -601,6 +597,7 @@ export default function Beat1Odometer({
                           }
                           onClick={() => {
                             if (i === lensIdx) return;
+                            noteSwipe();
                             setLensDir(i > lensIdx ? 1 : -1);
                             setLens(id);
                           }}
@@ -620,8 +617,8 @@ export default function Beat1Odometer({
                     })}
                   </div>
                   {showLensHint && (
-                    <span className="text-[10px] font-medium tracking-[0.28em] text-white/45 uppercase">
-                      {lensIdx < LENS_ORDER.length - 1 ? "Swipe ←" : "→ Swipe back"}
+                    <span className="text-[10px] font-medium tracking-[0.26em] text-white/45 uppercase">
+                      Tap or swipe →
                     </span>
                   )}
                 </div>
@@ -639,8 +636,7 @@ export default function Beat1Odometer({
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.95, duration: motionTokens.duration.normal }}
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={() => {
               onAdvance();
             }}
             className="mm-liquid-pill inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-full px-6 py-2 text-xs font-semibold tracking-wide text-white transition-transform duration-150 active:scale-[0.96]"

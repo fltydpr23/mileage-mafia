@@ -9,7 +9,6 @@ import {
   useReducedMotion,
   useSpring,
   useTransform,
-  type PanInfo,
 } from "motion/react";
 import { motionTokens, springs } from "@/lib/motion-tokens";
 import type { Superlative2026Award } from "@/lib/snapshot2026";
@@ -71,7 +70,6 @@ export default function MonolithPlaque({
   showContenders,
   onToggleContenders,
   onRunnerFocus,
-  onDragEnd,
 }: {
   award: Superlative2026Award;
   variant?: "fame" | "shame";
@@ -81,10 +79,6 @@ export default function MonolithPlaque({
   showContenders: boolean;
   onToggleContenders: () => void;
   onRunnerFocus: (runnerId: string | null) => void;
-  onDragEnd?: (
-    event: MouseEvent | TouchEvent | PointerEvent,
-    info: PanInfo
-  ) => void;
 }) {
   const reduceMotion = useReducedMotion();
   const aura = getRunnerAura(award.winnerId);
@@ -138,16 +132,6 @@ export default function MonolithPlaque({
         <motion.div
           key={award.id}
           custom={swipeDir}
-          drag={onDragEnd ? "x" : false}
-          dragDirectionLock
-          dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.24}
-          onDragEnd={onDragEnd}
-          whileDrag={
-            reduceMotion || !onDragEnd
-              ? undefined
-              : { scale: motionTokens.scale.subtle }
-          }
           style={
             reduceMotion
               ? {
@@ -184,9 +168,7 @@ export default function MonolithPlaque({
             duration: motionTokens.duration.normal,
             ease: motionTokens.easing.smooth,
           }}
-          className={`relative w-full rounded-[28px] p-[2px] ${
-            onDragEnd ? "cursor-grab touch-pan-y active:cursor-grabbing" : ""
-          }`}
+          className="relative w-full rounded-[26px] p-[2px] sm:rounded-[28px]"
         >
           {/* ── LAYER 2: SOLID CNC-BRUSHED ANODIZED TITANIUM MONOLITH BASEPLATE ── */}
           {/* Concentric: 28px outer - 2px chamfer = 26px billet base */}
@@ -222,7 +204,6 @@ export default function MonolithPlaque({
             />
 
             {/* ── LAYER 4: FLOATING BEVELED OPTICAL ACRYLIC FACEPLATE ── */}
-            {/* Concentric: 26px billet - 10px padding = 16px/18px acrylic slab */}
             <div
               style={{
                 background: `
@@ -237,7 +218,7 @@ export default function MonolithPlaque({
                   inset 0 -2px 2px rgba(0, 0, 0, 0.65)
                 `,
               }}
-              className="relative overflow-hidden rounded-[18px] border px-4 py-5 backdrop-blur-md sm:px-7 sm:py-6"
+              className="relative overflow-hidden rounded-[18px] border px-4 py-4 backdrop-blur-md [@media(min-height:740px)]:py-5 sm:px-7 sm:py-6"
             >
               {/* Crisp static 45° optical crystal reflection ribbon */}
               <div

@@ -195,13 +195,15 @@ export default function LiquidChromeBackdrop({
     const uPointer = gl.getUniformLocation(program, "uPointer");
     const uAccent = gl.getUniformLocation(program, "uAccent");
 
-    // Cap DPR tightly on mobile/Android so fragment fill-rate stays effortless at 60fps
+    // Cap DPR to 1.0 on mobile viewports (<768px): smooth caustic waves have no sharp 1px edges,
+    // cutting fragment shader pixel fill-rate by 4x-9x on iPhone 12 mini & budget Androids at 60fps.
     const isLowConcurrency =
       typeof navigator !== "undefined" &&
       (navigator.hardwareConcurrency || 4) <= 4;
-    const maxDpr = isLowConcurrency ? 1.0 : 1.35;
 
     const resize = () => {
+      const isMobileViewport = window.innerWidth < 768;
+      const maxDpr = isMobileViewport ? 1.0 : isLowConcurrency ? 1.0 : 1.35;
       const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
       const w = Math.max(1, Math.floor(window.innerWidth * dpr));
       const h = Math.max(1, Math.floor(window.innerHeight * dpr));
