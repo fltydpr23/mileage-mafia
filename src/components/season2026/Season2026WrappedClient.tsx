@@ -22,6 +22,7 @@ import Beat5HallOfShame from "./beats/Beat5HallOfShame";
 import Beat5RaceReplay from "./beats/Beat5RaceReplay";
 import Beat6TargetBlueprint from "./beats/Beat6TargetBlueprint";
 import Beat6Standings from "./beats/Beat6Standings";
+import BeatThankYou from "./beats/BeatThankYou";
 
 export type SubStepController = {
   /** Advance one internal sub-slide (e.g. next award / next lens). Return true if handled, false to advance chapter. */
@@ -118,6 +119,16 @@ const BEAT_META: readonly {
       offsetY: 0.32,
       scale: 0.85,
       opacity: 0.0,
+    },
+  },
+  {
+    title: "Thank You",
+    defaultAccent: [0.18, 0.56, 1.0],
+    defaultScene: {
+      shape: "ambient_nebula",
+      offsetY: 0.06,
+      scale: 0.85,
+      opacity: 0.55,
     },
   },
   {
@@ -373,7 +384,7 @@ export default function Season2026WrappedClient({
       <header className="relative z-20 mx-auto w-full max-w-xl shrink-0 px-4 pt-0.5 sm:px-8">
         <nav
           aria-label="2026 Wrapped chapters"
-          className="grid grid-cols-8 gap-1.5"
+          className="grid grid-cols-9 gap-1.5"
         >
           {BEAT_META.map((meta, idx) => {
             const done = idx < beatIdx;
@@ -581,6 +592,14 @@ export default function Season2026WrappedClient({
               />
             )}
             {beatIdx === 7 && (
+              <BeatThankYou
+                runners={runners}
+                onRunnerFocus={setFocusedRunnerId}
+                onParticleChange={setParticleScene}
+                onAdvance={() => goToBeat(8)}
+              />
+            )}
+            {beatIdx === 8 && (
               <Beat6Standings
                 runners={runners}
                 effectiveWeek={summary.effectiveWeek}

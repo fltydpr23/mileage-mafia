@@ -432,7 +432,7 @@ export default function Beat6TargetBlueprint({
           onClick={onAdvance}
           className="mm-liquid-pill inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full px-6 py-1.5 text-xs font-semibold tracking-wide text-white transition-transform duration-150 active:scale-[0.96]"
         >
-          <span>2026 Standings</span>
+          <span>Continue</span>
           <span aria-hidden="true">→</span>
         </button>
       </div>

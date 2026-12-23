@@ -297,7 +297,7 @@ export default function RegistrationShell({
               />
 
               {/* Concentric Inner Portal Window (14px outer - 1px = 13px inner) */}
-              <span className="relative flex items-center gap-2.5 overflow-hidden rounded-[13px] bg-[#070910]/95 py-1.5 pr-3 pl-2 shadow-[inset_0_1px_0_rgba(255,251,235,0.24)] backdrop-blur-xl sm:gap-3 sm:py-2 sm:pr-3.5 sm:pl-2.5">
+              <span className="relative flex items-center gap-2.5 overflow-hidden rounded-[13px] bg-[#070910]/95 py-1.5 pr-3 pl-3 shadow-[inset_0_1px_0_rgba(255,251,235,0.24)] backdrop-blur-xl sm:gap-3 sm:py-2 sm:pr-3.5 sm:pl-3.5">
                 {/* Live Drifting Miniature Liquid-Chrome Gold & Cobalt Shimmer */}
                 <span
                   aria-hidden="true"
@@ -307,27 +307,21 @@ export default function RegistrationShell({
                   }}
                   className="mm-portal-caustic pointer-events-none absolute -inset-3 opacity-90 transition-opacity duration-200 group-hover:opacity-100"
                 />
-
-                {/* Left: Glowing Audio / Story Equalizer Emblem (Concentric: 13px - 5px = 8px) */}
+                {/* Occasional Diagonal Specular Sheen Sweep */}
                 <span
                   aria-hidden="true"
-                  className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-[#f5d77a]/35 bg-gradient-to-br from-[#f5d77a]/22 via-[#f5d77a]/08 to-sky-500/20 shadow-[inset_0_1px_0_rgba(255,251,235,0.35),0_4px_10px_-3px_rgba(0,0,0,0.7)]"
-                >
-                  <span className="flex h-3 items-end gap-[2px]">
-                    <span
-                      style={{ animationDelay: "0ms" }}
-                      className="mm-portal-eq-bar h-full w-[2px] rounded-full bg-[#fde68a]"
-                    />
-                    <span
-                      style={{ animationDelay: "220ms" }}
-                      className="mm-portal-eq-bar h-full w-[2px] rounded-full bg-white"
-                    />
-                    <span
-                      style={{ animationDelay: "440ms" }}
-                      className="mm-portal-eq-bar h-full w-[2px] rounded-full bg-sky-300"
-                    />
-                  </span>
-                </span>
+                  style={{
+                    background:
+                      "linear-gradient(90deg, transparent 0%, rgba(255,251,235,0.22) 50%, transparent 100%)",
+                  }}
+                  className="mm-portal-sheen pointer-events-none absolute inset-y-0 left-0 w-1/2"
+                />
+
+                {/* Left: Crisp Glowing Champagne-Gold Accent Dot */}
+                <span
+                  aria-hidden="true"
+                  className="relative z-10 h-1.5 w-1.5 shrink-0 rounded-full bg-[#fde68a] shadow-[0_0_10px_rgba(245,215,122,0.95)]"
+                />
 
                 {/* Center: Stacked Editorial Lockup (SEASON 02 + 2026 Wrapped) */}
                 <span className="relative z-10 flex flex-col items-start text-left leading-none">
