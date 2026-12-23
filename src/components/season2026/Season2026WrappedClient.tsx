@@ -58,7 +58,7 @@ const BEAT_META: readonly {
 }[] = [
   {
     title: "Intro",
-    defaultAccent: [0.18, 0.56, 1.0],
+    defaultAccent: [0.38, 0.24, 0.92],
     defaultScene: {
       shape: "ambient_nebula",
       offsetY: 0.06,
@@ -68,7 +68,7 @@ const BEAT_META: readonly {
   },
   {
     title: "July Quiz",
-    defaultAccent: [0.95, 0.72, 0.16],
+    defaultAccent: [0.72, 0.24, 0.88],
     defaultScene: {
       shape: "question_mark",
       offsetY: 0.45,
@@ -78,7 +78,7 @@ const BEAT_META: readonly {
   },
   {
     title: "Podium",
-    defaultAccent: [0.14, 0.56, 1.0],
+    defaultAccent: [0.88, 0.56, 0.22],
     defaultScene: {
       shape: "podium_crown",
       offsetY: 0.46,
@@ -88,12 +88,12 @@ const BEAT_META: readonly {
   },
   {
     title: "Hall of Fame",
-    defaultAccent: [0.14, 0.56, 1.0],
+    defaultAccent: [0.86, 0.42, 0.52],
     defaultScene: { shape: "trophy", offsetY: 0.36, scale: 0.4, opacity: 0.96 },
   },
   {
     title: "Hall of Shame",
-    defaultAccent: [1.0, 0.76, 0.14],
+    defaultAccent: [0.92, 0.34, 0.16],
     defaultScene: {
       shape: "rupee_coin",
       offsetY: 0.44,
@@ -103,7 +103,7 @@ const BEAT_META: readonly {
   },
   {
     title: "52-Wk Race",
-    defaultAccent: [0.14, 0.56, 1.0],
+    defaultAccent: [0.12, 0.74, 0.82],
     defaultScene: {
       shape: "race_stream",
       offsetY: 0.0,
@@ -113,7 +113,7 @@ const BEAT_META: readonly {
   },
   {
     title: "2027 Guide",
-    defaultAccent: [0.18, 0.62, 0.96],
+    defaultAccent: [0.92, 0.18, 0.24],
     defaultScene: {
       shape: "standings_dust",
       offsetY: 0.32,
@@ -123,7 +123,7 @@ const BEAT_META: readonly {
   },
   {
     title: "Thank You",
-    defaultAccent: [0.18, 0.56, 1.0],
+    defaultAccent: [0.14, 0.15, 0.18],
     defaultScene: {
       shape: "ambient_nebula",
       offsetY: 0.06,
@@ -133,7 +133,7 @@ const BEAT_META: readonly {
   },
   {
     title: "Standings",
-    defaultAccent: [0.14, 0.56, 1.0],
+    defaultAccent: [0.32, 0.42, 0.78],
     defaultScene: {
       shape: "standings_dust",
       offsetY: 0.32,
@@ -244,9 +244,11 @@ export default function Season2026WrappedClient({
     return () => window.removeEventListener("keydown", onKey);
   }, [beatIdx, totalBeats, goToBeat, stepStoryForward, stepStoryBackward]);
 
-  const activeAccent: [number, number, number] = focusedRunnerId
-    ? getRunnerAura(focusedRunnerId).shaderRgb
-    : BEAT_META[beatIdx]?.defaultAccent ?? BEAT_META[0].defaultAccent;
+  const isRaceBeat = BEAT_META[beatIdx]?.title === "52-Wk Race";
+  const activeAccent: [number, number, number] =
+    focusedRunnerId && !isRaceBeat
+      ? getRunnerAura(focusedRunnerId).shaderRgb
+      : BEAT_META[beatIdx]?.defaultAccent ?? BEAT_META[0].defaultAccent;
 
   const backHref = registrationOpen ? "/registrations-2027" : "/waiting-room";
 

@@ -43,16 +43,16 @@ export default function Beat2Quiz({
   const { winner, options, roundedPeakKm } = useMemo(() => {
     const byPeak = [...runners].sort((a, b) => b.bestWeekKm - a.bestWeekKm);
     const top1 = byPeak[0];
-    const desiredIds = ["sd", "loaf", "adhi"];
+    const desiredIds = ["sd", "loaf", "adhi", "pcd"];
     const ordered = desiredIds
       .map((id) => runners.find((r) => r.id === id))
       .filter((r): r is Runner2026Record => Boolean(r));
     return {
       winner: top1,
       options:
-        ordered.length === 3
+        ordered.length === 4
           ? ordered
-          : byPeak.filter((r) => r.id !== "pcd").slice(0, 3),
+          : byPeak.slice(0, 4),
       roundedPeakKm: top1 ? Math.floor(top1.bestWeekKm) : 81,
     };
   }, [runners]);

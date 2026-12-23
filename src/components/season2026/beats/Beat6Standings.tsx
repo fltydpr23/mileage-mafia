@@ -16,9 +16,9 @@ function formatKm(km: number): string {
   return Number.isInteger(rounded)
     ? Math.round(rounded).toLocaleString("en-IN")
     : rounded.toLocaleString("en-IN", {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-      });
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
 }
 
 function podiumMetalHex(pos: number): string | null {
@@ -69,8 +69,8 @@ function StandingsRow({
         style={
           isExpanded
             ? {
-                background: `linear-gradient(90deg, ${aura.glassTintCss} 0%, rgba(255,255,255,0.04) 70%)`,
-              }
+              background: `linear-gradient(90deg, ${aura.glassTintCss} 0%, rgba(255,255,255,0.04) 70%)`,
+            }
             : undefined
         }
         className="relative overflow-hidden transition-colors duration-150 hover:bg-white/[0.04]"
@@ -91,11 +91,7 @@ function StandingsRow({
           type="button"
           aria-expanded={isExpanded}
           onClick={onToggle}
-          className={`relative z-10 grid min-h-[54px] w-full cursor-pointer items-center gap-2 pl-4 pr-3.5 py-2.5 text-left sm:gap-3.5 sm:pl-5 sm:pr-5 ${
-            showInlineSpark
-              ? "grid-cols-[28px_minmax(0,1fr)_74px_82px] sm:grid-cols-[34px_minmax(0,1fr)_88px_92px_96px]"
-              : "grid-cols-[28px_minmax(0,1fr)_74px_82px] sm:grid-cols-[34px_minmax(0,1fr)_104px_96px]"
-          }`}
+          className="relative z-10 grid min-h-[56px] w-full cursor-pointer grid-cols-[26px_minmax(0,1fr)_auto_68px] items-center gap-x-4 gap-y-2 py-2.5 pl-3.5 pr-4 text-left sm:grid-cols-[32px_minmax(0,1fr)_auto_86px_76px] sm:gap-3.5 sm:pl-4 sm:pr-5"
         >
           {/* Editorial Serif Position */}
           <span
@@ -105,42 +101,98 @@ function StandingsRow({
                 (isExpanded
                   ? aura.accentHex
                   : isPremier
-                  ? "rgba(255,255,255,0.92)"
-                  : "rgba(255,255,255,0.5)"),
+                    ? "rgba(255,255,255,0.92)"
+                    : "rgba(255,255,255,0.5)"),
             }}
             className="mm-wrapped-serif italic text-2xl leading-none tabular-nums"
           >
             {displayPos}
           </span>
 
-          {/* Runner Name + Context Sub-line */}
+          {/* Runner Name + Context Sub-line (no truncation so active wks/streak always show) */}
           <div className="min-w-0">
-            <div className="truncate text-[15px] font-semibold tracking-tight text-white">
+            <div className="text-[14px] font-semibold leading-tight tracking-tight text-white sm:text-[15px]">
               {runner.name}
             </div>
-            <div className="truncate text-[11px] text-white/50 tabular-nums">
+            <div className="mt-0.5 text-[10.5px] leading-snug text-white/55 tabular-nums sm:text-[11px]">
               {sortMode === "peak"
-                ? `Week ${String(runner.bestWeekNum).padStart(2, "0")} · #${runner.rank} overall`
+                ? `Wk ${String(runner.bestWeekNum).padStart(2, "0")} · #${runner.rank} overall`
                 : sortMode === "streak"
-                ? `${runner.activeWeeksCount}/${effectiveWeek} active wks · #${runner.rank}`
-                : sortMode === "volume"
-                ? `${runner.avgActiveWeekKm} km/wk avg · #${runner.rank}`
-                : `${runner.activeWeeksCount}/${effectiveWeek} wks · ${runner.longestActiveStreak}w streak`}
+                  ? `${runner.activeWeeksCount}/${effectiveWeek} active wks · #${runner.rank}`
+                  : sortMode === "volume"
+                    ? `${runner.avgActiveWeekKm} km/wk · #${runner.rank}`
+                    : `${runner.activeWeeksCount}/${effectiveWeek} wks · ${runner.longestActiveStreak}w streak`}
+            </div>
+            {/* Mobile Last 5 Weeks Form Guide */}
+            <div
+              aria-label="Last 5 weeks form guide"
+              className="mt-1.5 flex items-center gap-1 sm:hidden"
+            >
+              {(() => {
+                const end = Math.max(1, Math.min(52, effectiveWeek));
+                const start = Math.max(0, end - 5);
+                const baseWeeklyTarget =
+                  runner.annualTarget > 0
+                    ? runner.annualTarget / 52
+                    : runner.weeklyTarget;
+                return runner.weeklyKms.slice(start, end).map((km, i) => {
+                  const weekNum = start + i + 1;
+                  const hit = baseWeeklyTarget > 0 && km >= baseWeeklyTarget;
+                  const ran = km > 0.01;
+                  return (
+                    <span
+                      key={weekNum}
+                      title={`W${String(weekNum).padStart(2, "0")}: ${km.toFixed(1)} km (target ${baseWeeklyTarget.toFixed(1)} km)`}
+                      className={`flex h-5 w-5 items-center justify-center rounded-full border text-[8.5px] font-semibold leading-none tabular-nums ${
+                        hit
+                          ? "border-emerald-400/50 bg-emerald-500/25 text-emerald-200"
+                          : ran
+                            ? "border-white/20 bg-white/10 text-white/75"
+                            : "border-white/10 bg-white/[0.04] text-white/30"
+                      }`}
+                    >
+                      {Math.round(km)}
+                    </span>
+                  );
+                });
+              })()}
             </div>
           </div>
 
-          {/* Inline Mini 52-Week Sparkline (visible on Top-6 slab on sm+) */}
-          {showInlineSpark && (
-            <div className="hidden opacity-85 sm:block">
-              <WeeklyBars
-                weeklyKms={runner.weeklyKms}
-                weeks={effectiveWeek}
-                weeklyTarget={runner.weeklyTarget}
-                accentHex={metalHex ?? aura.accentHex}
-                height={20}
-              />
-            </div>
-          )}
+          {/* Desktop Last 5 Weeks Form Guide (circular badges with km inside) */}
+          <div
+            aria-label="Last 5 weeks form guide"
+            className="hidden items-center justify-center gap-1 sm:flex"
+          >
+            {(() => {
+              const end = Math.max(1, Math.min(52, effectiveWeek));
+              const start = Math.max(0, end - 5);
+              const baseWeeklyTarget =
+                runner.annualTarget > 0
+                  ? runner.annualTarget / 52
+                  : runner.weeklyTarget;
+              return runner.weeklyKms.slice(start, end).map((km, i) => {
+                const weekNum = start + i + 1;
+                const hit = baseWeeklyTarget > 0 && km >= baseWeeklyTarget;
+                const ran = km > 0.01;
+                return (
+                  <span
+                    key={weekNum}
+                    title={`W${String(weekNum).padStart(2, "0")}: ${km.toFixed(1)} km (target ${baseWeeklyTarget.toFixed(1)} km)`}
+                    className={`flex h-6 w-6 items-center justify-center rounded-full border text-[9px] font-semibold leading-none tabular-nums ${
+                      hit
+                        ? "border-emerald-400/50 bg-emerald-500/25 text-emerald-200"
+                        : ran
+                          ? "border-white/20 bg-white/10 text-white/75"
+                          : "border-white/10 bg-white/[0.04] text-white/30"
+                    }`}
+                  >
+                    {Math.round(km)}
+                  </span>
+                );
+              });
+            })()}
+          </div>
 
           {/* Supporting Metric */}
           <div className="text-right tabular-nums">
@@ -195,12 +247,11 @@ function StandingsRow({
                   metalHex
                     ? { color: metalHex }
                     : isExpanded
-                    ? { color: aura.accentHex }
-                    : undefined
+                      ? { color: aura.accentHex }
+                      : undefined
                 }
-                className={`text-sm font-bold sm:text-base ${
-                  runner.completion >= 100 ? "text-emerald-300" : "text-white"
-                }`}
+                className={`text-sm font-bold sm:text-base ${runner.completion >= 100 ? "text-emerald-300" : "text-white"
+                  }`}
               >
                 {runner.completion.toFixed(1)}%
               </span>
@@ -253,7 +304,12 @@ function StandingsRow({
               <div className="rounded-[14px] border border-white/10 bg-black/30 p-3">
                 <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-white/60">
                   <span>52-Week Activity</span>
-                  <span className="text-white/90 tabular-nums">
+                  <span
+                    className={`tabular-nums ${sortMode === "peak"
+                      ? "rounded-full border border-[#f5d77a]/40 bg-[#f5d77a]/15 px-2 py-0.5 font-semibold text-[#f5d77a]"
+                      : "text-white/90"
+                      }`}
+                  >
                     Peak W{String(runner.bestWeekNum).padStart(2, "0")} ·{" "}
                     {runner.bestWeekKm.toFixed(1)} km
                   </span>
@@ -266,14 +322,29 @@ function StandingsRow({
                   accentHex={aura.accentHex}
                   height={46}
                   highlightTarget
+                  highlightWeek={
+                    sortMode === "peak" ? runner.bestWeekNum : undefined
+                  }
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
+              <div className="grid grid-cols-2 gap-2 text-center tabular-nums sm:grid-cols-4">
                 <div className="rounded-[12px] bg-black/30 px-2 py-2">
                   <div className="text-[10px] text-white/50">Weekly Avg</div>
                   <div className="mt-0.5 text-xs font-semibold text-white">
                     {runner.avgActiveWeekKm} km
+                  </div>
+                </div>
+                <div className="rounded-[12px] bg-black/30 px-2 py-2">
+                  <div className="text-[10px] text-white/50">High / Low Wk</div>
+                  <div className="mt-0.5 text-xs font-semibold text-white">
+                    {runner.bestWeekKm.toFixed(1)} /{" "}
+                    {Math.min(
+                      ...(runner.weeklyKms.slice(0, Math.max(1, effectiveWeek)).length
+                        ? runner.weeklyKms.slice(0, Math.max(1, effectiveWeek))
+                        : [0])
+                    ).toFixed(1)}{" "}
+                    km
                   </div>
                 </div>
                 <div className="rounded-[12px] bg-black/30 px-2 py-2">
@@ -323,13 +394,12 @@ export default function Beat6Standings({
   onRestart: () => void;
 }) {
   const [sortMode, setSortMode] = useState<SortMode>("official");
-  const [expandedId, setExpandedId] = useState<string | null>(
-    runners[0]?.id ?? null
-  );
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showWhyTop6, setShowWhyTop6] = useState(false);
 
   useEffect(() => {
-    onRunnerFocus(expandedId ?? runners[0]?.id ?? null);
-  }, [expandedId, runners, onRunnerFocus]);
+    onRunnerFocus(expandedId);
+  }, [expandedId, onRunnerFocus]);
 
   const sorted = useMemo(() => {
     const copy = [...runners];
@@ -359,10 +429,10 @@ export default function Beat6Standings({
     sortMode === "volume"
       ? r.yearlyKm / maxima.km
       : sortMode === "peak"
-      ? r.bestWeekKm / maxima.peak
-      : sortMode === "streak"
-      ? r.longestActiveStreak / maxima.streak
-      : Math.min(1, r.completion / maxima.pct);
+        ? r.bestWeekKm / maxima.peak
+        : sortMode === "streak"
+          ? r.longestActiveStreak / maxima.streak
+          : Math.min(1, r.completion / maxima.pct);
 
   const upperTier = sorted.slice(0, 6);
   const lowerTier = sorted.slice(6);
@@ -411,11 +481,10 @@ export default function Beat6Standings({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSortMode(opt.id)}
-                className={`relative cursor-pointer pb-2 text-center text-xs transition-colors duration-150 ${
-                  active
-                    ? "font-semibold text-white"
-                    : "font-medium text-white/50 hover:text-white/80"
-                }`}
+                className={`relative cursor-pointer pb-2 text-center text-xs transition-colors duration-150 ${active
+                  ? "font-semibold text-white"
+                  : "font-medium text-white/50 hover:text-white/80"
+                  }`}
               >
                 {opt.label}
                 {active && (
@@ -437,22 +506,76 @@ export default function Beat6Standings({
       >
         {/* ── TIER 1 SLAB: PREMIER LEAGUE TOP 6 ── */}
         <section aria-label="Top 6 tier">
-          <div className="mb-1.5 flex items-center justify-between px-1 text-[10.5px] font-semibold tracking-[0.18em] text-[#f5d77a] uppercase">
-            <span>
-              {sortMode === "official"
-                ? "Premier League Seeds · Top 6"
-                : "Top 6"}
-            </span>
-            <span className="text-white/45">Tap row for 52w graph</span>
+          <div className="mb-1.5 flex items-center justify-between gap-2 px-1 text-[10.5px] font-semibold tracking-[0.18em] text-[#f5d77a] uppercase">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span>
+                {sortMode === "official"
+                  ? "Premier League Seeds · Top 6"
+                  : "Top 6"}
+              </span>
+              {sortMode !== "official" && (
+                <span className="rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-0.5 text-[9.5px] font-semibold tracking-[0.14em] text-white/90 uppercase">
+                  {sortMode === "volume"
+                    ? "By Distance"
+                    : sortMode === "peak"
+                      ? "By Peak Week"
+                      : "By Streak"}
+                </span>
+              )}
+              {sortMode === "official" && (
+                <div
+                  className="relative"
+                  onMouseEnter={() => setShowWhyTop6(true)}
+                  onMouseLeave={() => setShowWhyTop6(false)}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setShowWhyTop6((v) => !v)}
+                    aria-expanded={showWhyTop6}
+                    className="cursor-pointer rounded-full border border-[#f5d77a]/35 bg-[#f5d77a]/10 px-2 py-0.5 text-[9.5px] font-medium tracking-normal text-[#f5d77a] normal-case transition-colors hover:bg-[#f5d77a]/20"
+                  >
+                    Why Top 6?
+                  </button>
+                  {showWhyTop6 && (
+                    <div
+                      role="tooltip"
+                      className="absolute left-0 top-full z-30 mt-1.5 w-64 rounded-xl border border-[#f5d77a]/30 bg-zinc-950/95 px-3 py-2 text-[11px] font-normal leading-relaxed tracking-normal text-white/85 normal-case shadow-xl backdrop-blur-md"
+                    >
+                      Qualification for the 2027 Premier League was awarded to
+                      runners who completed over 50% of their 2026 annual target
+                      or logged more than 500 km in 2026.
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            <span className="shrink-0 text-white/45">Tap row for 52w graph</span>
           </div>
 
           <div
             style={{
-              borderColor: "rgba(245, 215, 122, 0.26)",
+              backgroundColor: "rgba(8, 12, 22, 0.86)",
+              borderColor: "rgba(245, 215, 122, 0.22)",
+              boxShadow: "0 24px 60px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
             }}
-            className="mm-liquid-glass overflow-hidden rounded-[24px]"
+            className="overflow-hidden rounded-[24px] border backdrop-blur-xl"
           >
             <ul className="divide-y divide-white/[0.08]">
+              {/* ── PREMIER LEAGUE HEADER STREAK ── */}
+              {sortMode === "official" && (
+                <li aria-hidden="true" className="relative bg-black/25 px-4 py-2">
+                  <div className="flex items-center gap-3">
+                    <span className="h-px flex-1 bg-gradient-to-r from-transparent via-[#f5d77a]/55 to-[#f5d77a]/30" />
+                    <span className="inline-flex items-center justify-center gap-2 rounded-full border border-[#f5d77a]/35 bg-black/55 px-3.5 py-0.5 text-[10px] font-semibold tracking-[0.18em] text-[#f5d77a] uppercase backdrop-blur-sm">
+                      <span className="text-[#f5d77a]/55">·</span>
+                      <span>Premier League</span>
+                      <span className="text-[#f5d77a]/55">·</span>
+                    </span>
+                    <span className="h-px flex-1 bg-gradient-to-l from-transparent via-[#f5d77a]/55 to-[#f5d77a]/30" />
+                  </div>
+                </li>
+              )}
+
               {upperTier.map((r, idx) => {
                 const pos = sortMode === "official" ? r.rank : idx + 1;
                 return (
@@ -464,7 +587,41 @@ export default function Beat6Standings({
                     effectiveWeek={effectiveWeek}
                     maxRatio={ratioFor(r)}
                     isExpanded={expandedId === r.id}
-                    showInlineSpark
+                    showInlineSpark={false}
+                    onToggle={() =>
+                      setExpandedId(expandedId === r.id ? null : r.id)
+                    }
+                  />
+                );
+              })}
+
+              {/* ── PREMIER / CHALLENGERS QUALIFICATION CUTLINE ── */}
+              {lowerTier.length > 0 && (
+                <li aria-hidden="true" className="relative bg-black/30 px-4 py-2">
+                  <div className="flex items-center gap-3">
+                    <span className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-300/40 to-slate-300/20" />
+                    <span className="inline-flex items-center justify-center gap-2 rounded-full border border-slate-300/25 bg-black/55 px-3.5 py-0.5 text-[10px] font-semibold tracking-[0.18em] text-slate-200 uppercase backdrop-blur-sm">
+                      <span className="text-slate-400/70">·</span>
+                      <span>Challengers League</span>
+                      <span className="text-slate-400/70">·</span>
+                    </span>
+                    <span className="h-px flex-1 bg-gradient-to-l from-transparent via-slate-300/40 to-slate-300/20" />
+                  </div>
+                </li>
+              )}
+
+              {lowerTier.map((r, idx) => {
+                const pos = sortMode === "official" ? r.rank : idx + 7;
+                return (
+                  <StandingsRow
+                    key={r.id}
+                    runner={r}
+                    displayPos={pos}
+                    sortMode={sortMode}
+                    effectiveWeek={effectiveWeek}
+                    maxRatio={ratioFor(r)}
+                    isExpanded={expandedId === r.id}
+                    showInlineSpark={false}
                     onToggle={() =>
                       setExpandedId(expandedId === r.id ? null : r.id)
                     }
@@ -474,45 +631,6 @@ export default function Beat6Standings({
             </ul>
           </div>
         </section>
-
-        {/* ── TIER 2 SLAB: CHALLENGERS #7–#12 ── */}
-        {lowerTier.length > 0 && (
-          <section aria-label="Challengers tier" className="pb-2">
-            <div className="mb-1.5 flex items-center justify-between px-1 text-[10.5px] font-medium tracking-[0.18em] text-white/50 uppercase">
-              <span>
-                {sortMode === "official"
-                  ? "Challengers Grid · #7 – #12"
-                  : "Runners #7 – #12"}
-              </span>
-              {sortMode === "official" && (
-                <span className="text-white/40">2027 Promotion Hunt</span>
-              )}
-            </div>
-
-            <div className="mm-liquid-glass overflow-hidden rounded-[24px] opacity-95">
-              <ul className="divide-y divide-white/[0.08]">
-                {lowerTier.map((r, idx) => {
-                  const pos = sortMode === "official" ? r.rank : idx + 7;
-                  return (
-                    <StandingsRow
-                      key={r.id}
-                      runner={r}
-                      displayPos={pos}
-                      sortMode={sortMode}
-                      effectiveWeek={effectiveWeek}
-                      maxRatio={ratioFor(r)}
-                      isExpanded={expandedId === r.id}
-                      showInlineSpark={false}
-                      onToggle={() =>
-                        setExpandedId(expandedId === r.id ? null : r.id)
-                      }
-                    />
-                  );
-                })}
-              </ul>
-            </div>
-          </section>
-        )}
       </div>
 
       {/* Bottom Actions */}

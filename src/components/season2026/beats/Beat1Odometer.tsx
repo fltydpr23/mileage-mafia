@@ -228,85 +228,156 @@ function TrackLapsVisualizer({
         </div>
       </div>
 
-      {/* Animated SVG 400m School Track Oval with Orbiting Runners */}
+      {/* Animated SVG 4-Lane 400m Athletic Track & Field */}
       <div className="mt-3 flex items-center justify-center rounded-[16px] border border-white/10 bg-black/30 px-3 py-2.5">
         <svg
-          viewBox="0 0 260 66"
+          viewBox="0 0 280 96"
           fill="none"
           aria-hidden="true"
-          className="h-14 w-full max-w-[260px]"
+          className="h-20 w-full max-w-[280px]"
         >
-          {/* Outer, middle, and inner lane ovals */}
+          {/* Outer track surface (terracotta) */}
           <rect
-            x="8"
+            x="6"
             y="6"
-            width="244"
-            height="54"
-            rx="27"
-            stroke="rgba(255,255,255,0.16)"
-            strokeWidth="1.25"
+            width="268"
+            height="84"
+            rx="42"
+            fill="rgba(154, 52, 18, 0.32)"
+            stroke="rgba(255,255,255,0.28)"
+            strokeWidth="1.2"
           />
+          {/* Lane 1 / 2 divider */}
           <rect
-            x="16"
-            y="14"
-            width="228"
-            height="38"
-            rx="19"
-            stroke="rgba(255,255,255,0.22)"
-            strokeWidth="1.25"
+            x="12"
+            y="12"
+            width="256"
+            height="72"
+            rx="36"
+            stroke="rgba(255,255,255,0.18)"
+            strokeWidth="0.9"
           />
+          {/* Lane 2 / 3 divider */}
+          <rect
+            x="18"
+            y="18"
+            width="244"
+            height="60"
+            rx="30"
+            stroke="rgba(255,255,255,0.18)"
+            strokeWidth="0.9"
+          />
+          {/* Lane 3 / 4 divider */}
           <rect
             x="24"
-            y="22"
-            width="212"
-            height="22"
-            rx="11"
-            stroke="rgba(255,255,255,0.12)"
-            strokeWidth="1"
-            strokeDasharray="3 3"
+            y="24"
+            width="232"
+            height="48"
+            rx="24"
+            stroke="rgba(255,255,255,0.18)"
+            strokeWidth="0.9"
           />
-          {/* Start/finish line */}
+          {/* Innermost track curb & green athletic field infield */}
+          <rect
+            x="30"
+            y="30"
+            width="220"
+            height="36"
+            rx="18"
+            fill="rgba(22, 101, 52, 0.42)"
+            stroke="rgba(255,255,255,0.3)"
+            strokeWidth="1.1"
+          />
+          {/* Subtle midfield & yardage lines on the turf */}
           <line
-            x1="130"
-            y1="5"
-            x2="130"
-            y2="23"
-            stroke="rgba(255,255,255,0.45)"
-            strokeWidth="1.5"
+            x1="140"
+            y1="30"
+            x2="140"
+            y2="66"
+            stroke="rgba(255,255,255,0.14)"
+            strokeWidth="1"
+          />
+          <circle
+            cx="140"
+            cy="48"
+            r="8"
+            stroke="rgba(255,255,255,0.14)"
+            strokeWidth="1"
+          />
+          <line
+            x1="92"
+            y1="30"
+            x2="92"
+            y2="66"
+            stroke="rgba(255,255,255,0.08)"
+            strokeWidth="0.8"
+          />
+          <line
+            x1="188"
+            y1="30"
+            x2="188"
+            y2="66"
+            stroke="rgba(255,255,255,0.08)"
+            strokeWidth="0.8"
           />
 
-          {/* Orbit paths & live racing dots */}
+          {/* Start / Finish line across all 4 lanes */}
+          <line
+            x1="140"
+            y1="5"
+            x2="140"
+            y2="30"
+            stroke="rgba(255,255,255,0.65)"
+            strokeWidth="1.6"
+          />
+
+          {/* 4 distinct lane centerlines for runner orbits */}
           <path
-            id="lane-outer"
-            d="M 35 6 H 225 A 27 27 0 0 1 225 60 H 35 A 27 27 0 0 1 35 6 Z"
+            id="lane-1"
+            d="M 48 9 H 232 A 39 39 0 0 1 232 87 H 48 A 39 39 0 0 1 48 9 Z"
           />
           <path
-            id="lane-mid"
-            d="M 35 14 H 225 A 19 19 0 0 1 225 52 H 35 A 19 19 0 0 1 35 14 Z"
+            id="lane-2"
+            d="M 48 15 H 232 A 33 33 0 0 1 232 81 H 48 A 33 33 0 0 1 48 15 Z"
+          />
+          <path
+            id="lane-3"
+            d="M 48 21 H 232 A 27 27 0 0 1 232 75 H 48 A 27 27 0 0 1 48 21 Z"
+          />
+          <path
+            id="lane-4"
+            d="M 48 27 H 232 A 21 21 0 0 1 232 69 H 48 A 21 21 0 0 1 48 27 Z"
           />
 
           {!reduceMotion ? (
             <>
-              <circle r="3.5" fill="#60a5fa">
-                <animateMotion dur="3.2s" repeatCount="indefinite">
-                  <mpath href="#lane-outer" />
+              <circle r="2.6" fill="#60a5fa">
+                <animateMotion dur="3.6s" repeatCount="indefinite">
+                  <mpath href="#lane-1" />
                 </animateMotion>
               </circle>
-              <circle r="3.2" fill="#34d399">
-                <animateMotion dur="2.6s" begin="-1.1s" repeatCount="indefinite">
-                  <mpath href="#lane-mid" />
+              <circle r="2.6" fill="#34d399">
+                <animateMotion dur="3.1s" begin="-0.9s" repeatCount="indefinite">
+                  <mpath href="#lane-2" />
                 </animateMotion>
               </circle>
-              <circle r="3" fill="#facc15">
-                <animateMotion dur="3.8s" begin="-2.0s" repeatCount="indefinite">
-                  <mpath href="#lane-outer" />
+              <circle r="2.6" fill="#facc15">
+                <animateMotion dur="2.8s" begin="-1.8s" repeatCount="indefinite">
+                  <mpath href="#lane-3" />
+                </animateMotion>
+              </circle>
+              <circle r="2.6" fill="#f472b6">
+                <animateMotion dur="2.5s" begin="-2.4s" repeatCount="indefinite">
+                  <mpath href="#lane-4" />
                 </animateMotion>
               </circle>
             </>
           ) : (
             <>
-              <circle cx="190" cy="6" r="3.5" fill="#60a5fa" />
-              <circle cx="85" cy="52" r="3.2" fill="#34d399" />
+              <circle cx="195" cy="9" r="2.6" fill="#60a5fa" />
+              <circle cx="110" cy="15" r="2.6" fill="#34d399" />
+              <circle cx="215" cy="75" r="2.6" fill="#facc15" />
+              <circle cx="85" cy="69" r="2.6" fill="#f472b6" />
             </>
           )}
         </svg>

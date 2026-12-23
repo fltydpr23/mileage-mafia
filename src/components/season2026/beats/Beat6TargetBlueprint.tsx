@@ -16,21 +16,21 @@ const SLIDER_STEP = 25;
 
 type LadderEntry =
   | {
-      id: "__you__";
-      isYou: true;
-      name: string;
-      km: number;
-      accentHex: string;
-      subLabel: string;
-    }
+    id: "__you__";
+    isYou: true;
+    name: string;
+    km: number;
+    accentHex: string;
+    subLabel: string;
+  }
   | {
-      id: string;
-      isYou: false;
-      name: string;
-      km: number;
-      accentHex: string;
-      subLabel: string;
-    };
+    id: string;
+    isYou: false;
+    name: string;
+    km: number;
+    accentHex: string;
+    subLabel: string;
+  };
 
 export default function Beat6TargetBlueprint({
   runners,
@@ -106,8 +106,8 @@ export default function Beat6TargetBlueprint({
     targetKm >= podiumFloorKm
       ? "#f5d77a"
       : targetKm >= benchmarks.top6AvgKm
-      ? "#34d399"
-      : "#38bdf8";
+        ? "#34d399"
+        : "#38bdf8";
 
   const ladder = useMemo<LadderEntry[]>(() => {
     const entries: LadderEntry[] = topVolume6.map((r) => ({
@@ -227,7 +227,7 @@ export default function Beat6TargetBlueprint({
               className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-300 to-transparent"
             />
             <div className="text-[9.5px] font-bold tracking-[0.16em] text-emerald-300 uppercase">
-              Top-6 Dist
+              Top-6 Dist Avg
             </div>
             <div className="mt-1 flex items-baseline gap-1 tabular-nums">
               <span className="text-xl font-bold leading-none tracking-tight text-white drop-shadow-[0_2px_10px_rgba(52,211,153,0.35)] sm:text-2xl">
@@ -330,17 +330,16 @@ export default function Beat6TargetBlueprint({
                   style={
                     entry.isYou
                       ? {
-                          borderColor: youAccentHex,
-                          background: `linear-gradient(90deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.06) 100%)`,
-                          boxShadow: `0 6px 20px -8px ${youAccentHex}88`,
-                        }
+                        borderColor: youAccentHex,
+                        background: `linear-gradient(90deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.06) 100%)`,
+                        boxShadow: `0 6px 20px -8px ${youAccentHex}88`,
+                      }
                       : undefined
                   }
-                  className={`relative flex h-[28px] items-center justify-between overflow-hidden rounded-[10px] px-2.5 text-xs tabular-nums [@media(min-height:740px)]:h-[31px] sm:h-[33px] sm:px-3 ${
-                    entry.isYou
+                  className={`relative flex h-[28px] items-center justify-between overflow-hidden rounded-[10px] px-2.5 text-xs tabular-nums [@media(min-height:740px)]:h-[31px] sm:h-[33px] sm:px-3 ${entry.isYou
                       ? "border font-bold text-white"
                       : "bg-black/25 text-white/80"
-                  }`}
+                    }`}
                 >
                   {/* Proportional horizontal distance bar */}
                   <div
@@ -378,11 +377,10 @@ export default function Beat6TargetBlueprint({
                     />
 
                     <span
-                      className={`truncate ${
-                        entry.isYou
+                      className={`truncate ${entry.isYou
                           ? "font-bold tracking-wide text-white"
                           : "font-medium text-white/90"
-                      }`}
+                        }`}
                     >
                       {entry.name}
                     </span>
@@ -394,9 +392,8 @@ export default function Beat6TargetBlueprint({
 
                   <span
                     style={entry.isYou ? { color: youAccentHex } : undefined}
-                    className={`relative z-10 shrink-0 ${
-                      entry.isYou ? "font-bold" : "font-semibold text-white/85"
-                    }`}
+                    className={`relative z-10 shrink-0 ${entry.isYou ? "font-bold" : "font-semibold text-white/85"
+                      }`}
                   >
                     {Math.round(entry.km).toLocaleString("en-IN")}{" "}
                     <span className="text-[10px] font-normal opacity-65">

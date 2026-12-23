@@ -125,9 +125,9 @@ function formatKmLabel(km: number): string {
   return Number.isInteger(rounded)
     ? Math.round(rounded).toLocaleString("en-IN")
     : rounded.toLocaleString("en-IN", {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-      });
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
 }
 
 function toNum(v: unknown): number {
@@ -338,9 +338,9 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
           ? Number(((yearlyKm / annualTarget) * 100).toFixed(1))
           : toPercent(r?.[pctCol])
         : toPercent(r?.[pctCol]) ||
-          (annualTarget > 0
-            ? Number(((yearlyKm / annualTarget) * 100).toFixed(1))
-            : 0);
+        (annualTarget > 0
+          ? Number(((yearlyKm / annualTarget) * 100).toFixed(1))
+          : 0);
 
       // Build display weekly array (if a runner lacks weekly logs, synthesize steady pace for cumulative trace)
       const displayWeekly = [...seasonSlice];
@@ -363,8 +363,8 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
       const activeWeeksCount = hasWeeklyLogs
         ? seasonSlice.filter((k) => k > 0).length
         : yearlyKm > 0
-        ? effectiveWeek
-        : 0;
+          ? effectiveWeek
+          : 0;
 
       const avgActiveWeekKm =
         activeWeeksCount > 0
@@ -379,8 +379,8 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
         zeroWeeksCol >= 0
           ? sheetZeroWeeks
           : isPcd
-          ? seasonSlice.filter((k) => k <= 0).length
-          : 0;
+            ? seasonSlice.filter((k) => k <= 0).length
+            : 0;
 
       const mafiaFineInr = Math.round(sheetFine);
 
@@ -511,7 +511,7 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
     100,
     Math.round(
       ((totalClubKm % KASHMIR_TO_KANYAKUMARI_KM) / KASHMIR_TO_KANYAKUMARI_KM) *
-        100
+      100
     )
   );
   const trackLaps400m = Math.round((totalClubKm * 1000) / 400);
@@ -745,9 +745,12 @@ function buildSuperlativeAwards(
     title: "Rain or Shine",
     winnerId: iron.id,
     winnerName: iron.name,
-    heroStat: `${iron.longestActiveStreak}`,
-    heroUnit: "straight active weeks",
-    blurb: `Showed up in ${iron.activeWeeksCount} of ${effectiveWeek} weeks at a steady ${iron.avgActiveWeekKm} km/wk clip.`,
+    heroStat: `${iron.activeWeeksCount}/${effectiveWeek}`,
+    heroUnit: "weeks active",
+    blurb:
+      iron.activeWeeksCount >= effectiveWeek
+        ? `Ran every single week of the year at a steady ${iron.avgActiveWeekKm} km/wk clip.`
+        : `Showed up in ${iron.activeWeeksCount} of ${effectiveWeek} weeks at a steady ${iron.avgActiveWeekKm} km/wk clip.`,
     foil: "emerald",
     contenders: byConsistency.slice(0, 3).map((r) => ({
       runnerId: r.id,
@@ -828,15 +831,15 @@ function buildShameAwards(
     shame.push({
       id: "chief_pot_sponsor",
       code: "SHAME 01",
-      category: "Most Fines Donated",
-      title: "Chief Pot Sponsor",
+      category: "Most Fines Paid",
+      title: "Top Taxpayer",
       winnerId: sponsor.id,
       winnerName: sponsor.name,
       heroStat: `₹${sponsor.mafiaFineInr.toLocaleString("en-IN")}`,
       heroUnit: "into the fine jar",
       blurb:
         sponsor.mafiaFineInr > 0
-          ? "Single-handedly funded the prize pool. True philanthropist energy."
+          ? "Kept the syndicate treasury funded all season, one missed week at a time."
           : "Somehow escaped the fine jar untouched.",
       foil: "gold",
       contenders: byFines.slice(0, 3).map((r) => ({
@@ -858,13 +861,13 @@ function buildShameAwards(
     shame.push({
       id: "hibernation_mode",
       code: "SHAME 02",
-      category: "Longest Disappearing Act",
-      title: "Hibernation Mode",
+      category: "Most Zero-Week Strikes",
+      title: "Out of Office",
       winnerId: ghost.id,
       winnerName: ghost.name,
       heroStat: `${ghost.zeroWeeks}`,
       heroUnit: "zero-week strikes",
-      blurb: `Active in ${ghost.activeWeeksCount} of ${effectiveWeek} weeks—Strava thought the app got deleted.`,
+      blurb: `Logged runs in ${ghost.activeWeeksCount} of ${effectiveWeek} weeks. Spent the rest of the year elsewhere.`,
       foil: "ember",
       contenders: byZeroWeeks.slice(0, 3).map((r) => ({
         runnerId: r.id,
@@ -884,13 +887,13 @@ function buildShameAwards(
     shame.push({
       id: "cardio_allergic",
       code: "SHAME 04",
-      category: "Lowest Target %",
-      title: "Cardio Allergic",
+      category: "Lowest Target Completion",
+      title: "Ambitious on Paper",
       winnerId: chill.id,
       winnerName: chill.name,
       heroStat: `${chill.completion.toFixed(1)}%`,
       heroUnit: "of yearly target",
-      blurb: `${formatKmLabel(chill.yearlyKm)} km on an ${chill.annualTarget.toLocaleString("en-IN")} km goal. Signed up for vibes and emotional support.`,
+      blurb: `Signed up for ${chill.annualTarget.toLocaleString("en-IN")} km; delivered ${formatKmLabel(chill.yearlyKm)} km. Boldest preseason projection in the league.`,
       foil: "platinum",
       contenders: byLowestCompletion.slice(0, 3).map((r) => ({
         runnerId: r.id,

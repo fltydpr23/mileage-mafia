@@ -686,25 +686,42 @@ export function getParticleShape(
 
     case "negative_split": {
       spinMode = "gentle";
-      // Ordered 3D Wave-Ribbon Grid accelerating steeply upward on the right half!
-      const cols = 64;
-      const rows = Math.max(4, Math.floor(count / cols));
+      const dots = sampleCanvasHalftone((ctx, s) => {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // Crisp L-shaped chart axes
+        ctx.lineWidth = s * 0.055;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.14, s * 0.16);
+        ctx.lineTo(s * 0.14, s * 0.84);
+        ctx.lineTo(s * 0.86, s * 0.84);
+        ctx.stroke();
+
+        // Bold zig-zag upward stock trend line
+        ctx.lineWidth = s * 0.085;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.22, s * 0.70);
+        ctx.lineTo(s * 0.39, s * 0.50);
+        ctx.lineTo(s * 0.53, s * 0.60);
+        ctx.lineTo(s * 0.80, s * 0.24);
+        ctx.stroke();
+
+        // Crisp arrowhead pointing up-right
+        ctx.lineWidth = s * 0.075;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.63, s * 0.24);
+        ctx.lineTo(s * 0.80, s * 0.24);
+        ctx.lineTo(s * 0.80, s * 0.41);
+        ctx.stroke();
+      }, 56);
+      const total = Math.max(1, dots.length);
       let idx = 0;
-      for (let c = 0; c < cols && idx < count; c++) {
-        const u = c / (cols - 1);
-        const x = -0.98 + u * 1.96;
-        const curveY =
-          u < 0.48
-            ? -0.44 + u * 0.32
-            : -0.286 + Math.pow((u - 0.48) / 0.52, 1.85) * 1.06;
-        for (let r = 0; r < rows && idx < count; r++) {
-          const v = rows > 1 ? r / (rows - 1) - 0.5 : 0;
-          const z = v * 0.36;
-          setPt(idx++, x, curveY, z, u > 0.78 ? 1 : 0, 0.55 + 0.45 * u);
-        }
-      }
-      while (idx < count) {
-        setPt(idx++, 0.98, 0.77, 0, 1, 1.0);
+      for (let i = 0; i < count; i++) {
+        const d = dots[i % total];
+        const z = ((i % 3) - 1) * 0.05;
+        setPt(idx++, d.x * 1.15, d.y * 1.15, z, d.y > 0.15 ? 1 : 0, 0.7 + 0.3 * Math.max(0, d.x + 0.5));
       }
       break;
     }

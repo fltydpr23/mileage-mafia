@@ -16,7 +16,7 @@ import type { SubStepController } from "../Season2026WrappedClient";
 import { noteSwipe, useSwipeHint } from "../useSwipeHint";
 import type { ParticleSceneDirective } from "./Beat1Odometer";
 
-type ShameStage = "quiz" | "plaques" | "receipt";
+type ShameStage = "pot_quiz" | "quiz" | "plaques" | "receipt";
 
 const SHAME_SHAPES: Record<string, ParticleShapeId> = {
   chief_pot_sponsor: "rupee_coin",
@@ -43,8 +43,25 @@ export default function Beat5HallOfShame({
 }) {
   const reduceMotion = useReducedMotion();
   const hasQuiz = fineReceipts.length >= 2;
-  const [stage, setStage] = useState<ShameStage>(hasQuiz ? "quiz" : "plaques");
+  const [stage, setStage] = useState<ShameStage>(hasQuiz ? "pot_quiz" : "plaques");
+  const [pickedPotVal, setPickedPotVal] = useState<number | null>(null);
   const [pickedQuizId, setPickedQuizId] = useState<string | null>(null);
+
+  const potQuizOptions = useMemo(() => {
+    const actual = summary.totalPenaltyVaultInr;
+    const rounded = Math.max(5000, Math.round(actual / 5000) * 5000);
+    const candidates =
+      rounded >= 25000
+        ? [rounded - 10000, rounded - 5000, rounded, rounded + 10000]
+        : [20000, 25000, 30000, 40000];
+    const closest = candidates.reduce((best, curr) =>
+      Math.abs(curr - actual) < Math.abs(best - actual) ? curr : best
+    );
+    return {
+      options: candidates,
+      correctValue: closest,
+    };
+  }, [summary.totalPenaltyVaultInr]);
   const [plaqueIdx, setPlaqueIdx] = useState(0);
   const [swipeDir, setSwipeDir] = useState<1 | -1>(1);
   const showHint = useSwipeHint();
@@ -128,6 +145,10 @@ export default function Beat5HallOfShame({
     if (!registerSubStepper) return;
     registerSubStepper({
       next: () => {
+        if (stage === "pot_quiz") {
+          setStage("quiz");
+          return true;
+        }
         if (stage === "quiz") {
           setStage("plaques");
           return true;
@@ -163,6 +184,10 @@ export default function Beat5HallOfShame({
             return true;
           }
           return false;
+        }
+        if (stage === "quiz" && hasQuiz) {
+          setStage("pot_quiz");
+          return true;
         }
         return false;
       },
@@ -222,15 +247,20 @@ export default function Beat5HallOfShame({
       {/* Center / Lower Stage */}
       <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col justify-end py-1">
         <AnimatePresence mode="wait" initial={false}>
-          {/* ── STAGE 1: INTERACTIVE FINE JAR GUESS-WHO QUIZ ── */}
-          {stage === "quiz" && quizData.winner && (
+          {/* ── STAGE 0: FINE JAR TOTAL ESTIMATE QUIZ ── */}
+          {stage === "pot_quiz" && (
             <motion.div
-              key="shame-quiz"
+              key="shame-pot-quiz"
               initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
               transition={{ duration: motionTokens.duration.normal }}
-              className="flex h-full flex-col justify-end"
+              onClick={() => {
+                if (pickedPotVal !== null) setStage("quiz");
+              }}
+              className={`flex h-full flex-col justify-end ${
+                pickedPotVal !== null ? "cursor-pointer" : ""
+              }`}
             >
               <div
                 aria-hidden="true"
@@ -247,12 +277,92 @@ export default function Beat5HallOfShame({
                 stagger={0.055}
                 className="mm-wrapped-serif mt-1 text-[31px] leading-[1.03] text-white [@media(min-height:740px)]:mt-1.5 [@media(min-height:740px)]:text-4xl sm:text-5xl"
                 segments={[
-                  { text: "The boys donated" },
-                  {
-                    text: `₹${summary.totalPenaltyVaultInr.toLocaleString("en-IN")}`,
-                    italic: true,
-                  },
-                  { text: "into the fine jar." },
+                  { text: "How much did the group" },
+                  { text: "pay in taxes", italic: true },
+                  { text: "this year?" },
+                ]}
+              />
+
+              <div className="mt-4 flex flex-col gap-2">
+                {potQuizOptions.options.map((amt, idx) => {
+                  const isPicked = pickedPotVal === amt;
+                  const isCorrect = amt === potQuizOptions.correctValue;
+                  const revealed = pickedPotVal !== null;
+                  const label = `₹${Math.round(amt / 1000)}k`;
+                  return (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (revealed) setStage("quiz");
+                        else setPickedPotVal(amt);
+                      }}
+                      className={`flex w-full cursor-pointer items-center justify-between rounded-[18px] border px-4 py-3 text-left transition-all duration-200 active:scale-[0.98] ${
+                        revealed && isCorrect
+                          ? "border-emerald-400/70 bg-emerald-500/20 text-emerald-100 shadow-[0_0_24px_rgba(16,185,129,0.22)]"
+                          : revealed && isPicked
+                            ? "border-rose-400/60 bg-rose-950/60 text-rose-200"
+                            : revealed
+                              ? "border-white/5 bg-black/40 text-white/35"
+                              : "border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12]"
+                      }`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <span className="text-xs font-medium text-white/45">
+                          {String.fromCharCode(65 + idx)}
+                        </span>
+                        <span className="text-base font-bold tabular-nums">
+                          {label}
+                        </span>
+                      </span>
+                      {revealed && isCorrect && (
+                        <span className="text-xs font-semibold text-amber-200 tabular-nums">
+                          ₹{summary.totalPenaltyVaultInr.toLocaleString("en-IN")}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {pickedPotVal !== null && (
+                <motion.p
+                  initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-3 text-xs leading-relaxed text-white/75"
+                >
+                  {pickedPotVal === potQuizOptions.correctValue
+                    ? "Spot on. At least the prize money's looking healthy."
+                    : `Not quite — we pooled ₹${summary.totalPenaltyVaultInr.toLocaleString("en-IN")} just by staying in bed.`}
+                </motion.p>
+              )}
+            </motion.div>
+          )}
+
+          {/* ── STAGE 1: INTERACTIVE FINE JAR GUESS-WHO QUIZ ── */}
+          {stage === "quiz" && quizData.winner && (
+            <motion.div
+              key="shame-quiz"
+              initial={reduceMotion ? { opacity: 1 } : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
+              transition={{ duration: motionTokens.duration.normal }}
+              className="flex h-full flex-col justify-end"
+            >
+              <div
+                aria-hidden="true"
+                className="min-h-[20px] flex-1 [@media(min-height:740px)]:min-h-[76px] sm:min-h-[110px]"
+              />
+
+              <KineticWords
+                as="h2"
+                delay={0.08}
+                stagger={0.055}
+                className="mm-wrapped-serif mt-1 text-[31px] leading-[1.03] text-white [@media(min-height:740px)]:mt-1.5 [@media(min-height:740px)]:text-4xl sm:text-5xl"
+                segments={[
+                  { text: "Now who paid the" },
+                  { text: "biggest share?", italic: true },
                 ]}
               />
 
@@ -262,7 +372,7 @@ export default function Beat5HallOfShame({
                 transition={{ delay: 0.5, duration: motionTokens.duration.normal }}
                 className="mt-1.5 text-xs leading-relaxed text-white/65 [@media(min-height:740px)]:mt-2 [@media(min-height:740px)]:text-sm"
               >
-                Who was our #1 most generous sponsor of 2026?
+                One runner quietly covered a big chunk of the bill this year.
               </motion.p>
 
               <div className="mt-3 space-y-2 [@media(min-height:740px)]:mt-4">
@@ -459,7 +569,7 @@ export default function Beat5HallOfShame({
                   award={activePlaque}
                   variant="shame"
                   recipientEyebrow="Inducted"
-                  contendersToggleLabel="Top 3 culprits"
+                  contendersToggleLabel="Top 3 offenders"
                   swipeDir={swipeDir}
                   showContenders={showOffenders}
                   onToggleContenders={() => {
@@ -542,76 +652,132 @@ export default function Beat5HallOfShame({
             </motion.div>
           )}
 
-          {/* ── STAGE 3: OFFICIAL FINE RECEIPT ── */}
+          {/* ── STAGE 3: OFFICIAL THERMAL FINE RECEIPT ── */}
           {stage === "receipt" && (
-            <motion.div
-              key="shame-receipt"
-              initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
-              transition={springs.gentle}
-              className="mm-liquid-plaque my-auto flex max-h-full min-h-0 flex-col overflow-hidden rounded-[26px] p-4 [@media(min-height:740px)]:rounded-[28px] [@media(min-height:740px)]:p-5 sm:p-6"
-            >
-              <div className="shrink-0 border-b border-dashed border-white/20 pb-2.5 text-center">
-                <span className="text-[10px] font-medium tracking-[0.26em] text-white/55 uppercase">
-                  Mileage Mafia · 2026 Audit
-                </span>
-                <h3 className="mm-wrapped-serif mt-0.5 text-2xl text-white [@media(min-height:740px)]:text-3xl">
-                  Official Fine <span className="italic">Receipt</span>
-                </h3>
+            <div className="my-auto flex max-h-full min-h-0 w-full flex-col items-center">
+              {/* Printer Feed Slot */}
+              <div
+                aria-hidden="true"
+                className="relative z-20 h-3 w-[94%] max-w-[360px] rounded-full border border-white/15 bg-neutral-950 shadow-[0_8px_20px_rgba(0,0,0,0.85),inset_0_2px_6px_rgba(0,0,0,1)]"
+              >
+                <div className="mx-3 mt-[5px] h-[2px] rounded-full bg-black" />
               </div>
 
-              <div className="my-2.5 min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-0.5 [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {fineReceipts.slice(0, printedCount).map((row, idx) => {
-                  const aura = getRunnerAura(row.runnerId);
-                  return (
-                    <motion.button
-                      key={row.runnerId}
-                      type="button"
-                      initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={springs.snappy}
-                      onClick={() => onRunnerFocus(row.runnerId)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[14px] bg-white/[0.05] px-3.5 py-2 text-left transition-colors duration-150 hover:bg-white/[0.10]"
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span
-                          aria-hidden="true"
-                          className="h-2 w-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: aura.accentHex }}
-                        />
-                        <span className="truncate text-sm font-semibold text-white">
-                          {idx + 1}. {row.name}
-                        </span>
-                        <span className="shrink-0 text-[11px] text-white/45">
-                          ({row.zeroWeeks}× B2B)
-                        </span>
-                      </div>
-                      <span
-                        style={{ color: aura.accentHex }}
-                        className="shrink-0 text-sm font-bold tabular-nums"
+              {/* Thermal Paper Sheet slowly printing out of the slot */}
+              <motion.div
+                key="shame-receipt"
+                initial={
+                  reduceMotion
+                    ? { opacity: 1 }
+                    : { y: -24, opacity: 0.92, clipPath: "inset(0 0 92% 0)" }
+                }
+                animate={{ y: 0, opacity: 1, clipPath: "inset(0 0 0% 0)" }}
+                exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12 }}
+                transition={{
+                  duration: reduceMotion ? 0 : 1.15,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="relative z-10 -mt-1.5 flex max-h-full min-h-0 w-[90%] max-w-[340px] flex-col font-mono text-neutral-900 shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
+              >
+                <div className="flex max-h-full min-h-0 flex-col bg-[#f4f1ea] px-4 pb-3 pt-4 sm:px-5">
+                  {/* Thermal Receipt Header */}
+                  <div className="shrink-0 border-b border-dashed border-neutral-400 pb-2.5 text-center">
+                    <div className="text-[13px] font-bold tracking-[0.22em] text-neutral-950">
+                      MILEAGE MAFIA
+                    </div>
+                    <div className="mt-0.5 text-[9.5px] tracking-[0.14em] text-neutral-600 uppercase">
+                      Season 02 · 2026 Audit
+                    </div>
+                    <div className="mt-1.5 flex justify-between text-[9px] text-neutral-500">
+                      <span>CHK #2026-MM</span>
+                      <span>TERM 01</span>
+                    </div>
+                  </div>
+
+                  {/* Column Headers */}
+                  <div className="mt-2 flex shrink-0 justify-between border-b border-dotted border-neutral-300 pb-1 text-[9px] font-semibold tracking-wider text-neutral-500 uppercase">
+                    <span>Runner (Zero Wks)</span>
+                    <span>Amt (INR)</span>
+                  </div>
+
+                  {/* Itemized Fine Lines */}
+                  <div className="my-1.5 min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {fineReceipts.slice(0, printedCount).map((row, idx) => (
+                      <motion.button
+                        key={row.runnerId}
+                        type="button"
+                        initial={
+                          reduceMotion ? { opacity: 1 } : { opacity: 0, y: 4 }
+                        }
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.25, ease: "easeOut" }}
+                        onClick={() => onRunnerFocus(row.runnerId)}
+                        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded px-1 py-1 text-left transition-colors hover:bg-black/[0.06]"
                       >
-                        ₹{row.fineInr.toLocaleString("en-IN")}
-                      </span>
-                    </motion.button>
-                  );
-                })}
-              </div>
+                        <div className="flex min-w-0 items-baseline gap-1.5">
+                          <span className="truncate text-[11.5px] font-semibold text-neutral-900">
+                            {idx + 1}. {row.name.toUpperCase()}
+                          </span>
+                          <span className="shrink-0 text-[9.5px] text-neutral-500">
+                            ({row.zeroWeeks}x)
+                          </span>
+                        </div>
+                        <span className="shrink-0 text-[11.5px] font-bold text-neutral-950 tabular-nums">
+                          ₹{row.fineInr.toLocaleString("en-IN")}
+                        </span>
+                      </motion.button>
+                    ))}
+                  </div>
 
-              <div className="shrink-0 border-t border-dashed border-white/20 pt-2.5">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-xs font-medium tracking-[0.16em] text-white/60 uppercase">
-                    Total Fine Jar
-                  </span>
-                  <span className="text-xl font-bold tracking-tight text-white tabular-nums [@media(min-height:740px)]:text-2xl">
-                    ₹{summary.totalPenaltyVaultInr.toLocaleString("en-IN")}
-                  </span>
+                  {/* Totals & Barcode Footer */}
+                  <div className="shrink-0 border-t border-dashed border-neutral-400 pt-2">
+                    <div className="flex items-baseline justify-between">
+                      <span className="text-[11px] font-bold tracking-wider text-neutral-700 uppercase">
+                        Total Pot
+                      </span>
+                      <span className="text-lg font-extrabold tracking-tight text-neutral-950 tabular-nums">
+                        ₹{summary.totalPenaltyVaultInr.toLocaleString("en-IN")}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex justify-between text-[9px] text-neutral-500 uppercase">
+                      <span>Status</span>
+                      <span className="font-semibold text-neutral-800">
+                        Verified · 2026
+                      </span>
+                    </div>
+
+                    {/* Minimal CSS Barcode */}
+                    <div
+                      aria-hidden="true"
+                      className="mx-auto mt-2.5 flex h-6 w-44 items-stretch justify-between opacity-80"
+                    >
+                      {[2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 3, 1, 2, 1, 1, 2, 3, 1, 2, 1, 2].map(
+                        (w, i) => (
+                          <span
+                            key={i}
+                            style={{ width: `${w}px` }}
+                            className="bg-neutral-900"
+                          />
+                        )
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-center text-[8.5px] tracking-[0.16em] text-neutral-500 uppercase">
+                      Thank you for funding the pot
+                    </p>
+                  </div>
                 </div>
-                <p className="mt-0.5 text-[11px] text-white/50">
-                  Tap donor to spotlight · Tap outside to continue
-                </p>
-              </div>
-            </motion.div>
+
+                {/* Zig-zag torn bottom paper edge */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 340 12"
+                  preserveAspectRatio="none"
+                  className="block h-3 w-full fill-[#f4f1ea]"
+                >
+                  <polygon points="0,0 10,12 20,0 30,12 40,0 50,12 60,0 70,12 80,0 90,12 100,0 110,12 120,0 130,12 140,0 150,12 160,0 170,12 180,0 190,12 200,0 210,12 220,0 230,12 240,0 250,12 260,0 270,12 280,0 290,12 300,0 310,12 320,0 330,12 340,0" />
+                </svg>
+              </motion.div>
+            </div>
           )}
         </AnimatePresence>
       </div>

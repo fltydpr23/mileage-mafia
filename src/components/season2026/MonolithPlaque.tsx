@@ -32,10 +32,29 @@ function splitEditorialTitle(title: string): { lead: string; italicTail: string 
 function MachinedStandoffPin({
   positionCls,
   accentHex,
+  rusted = false,
 }: {
   positionCls: string;
   accentHex: string;
+  rusted?: boolean;
 }) {
+  if (rusted) {
+    return (
+      <span
+        aria-hidden="true"
+        style={{
+          background:
+            "radial-gradient(circle at 38% 35%, #9a5b32 0%, #5c2e16 55%, #2b160d 100%)",
+          boxShadow:
+            "0 0 0 3px rgba(120, 53, 15, 0.24), 0 3px 6px rgba(0,0,0,0.9), inset 0 1px 1px rgba(180,83,9,0.35)",
+        }}
+        className={`pointer-events-none absolute z-30 flex h-3 w-3 items-center justify-center rounded-full opacity-90 ${positionCls}`}
+      >
+        {/* Worn, slightly crooked flathead screw slot */}
+        <span className="h-[1.5px] w-2 rotate-[32deg] rounded-full bg-[#1a0d07]/90" />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden="true"
@@ -111,15 +130,33 @@ export default function MonolithPlaque({
   }, [normX, normY]);
 
   // Fame = warm brushed titanium + winner house anodization; Shame = torched dark gunmetal + ember edge
+  const missingCorner: "tl" | "br" | "tr" | null =
+    variant !== "shame"
+      ? null
+      : award.id === "hibernation_mode"
+        ? "br"
+        : award.id === "cardio_allergic"
+          ? "tr"
+          : "tl";
+
+  const shameTiltCls =
+    missingCorner === "tl"
+      ? "origin-top-right rotate-[-5.5deg]"
+      : missingCorner === "br"
+        ? "origin-top-left rotate-[4.8deg]"
+        : missingCorner === "tr"
+          ? "origin-top-left rotate-[6.2deg]"
+          : "";
+
   const collarGradient =
     variant === "fame"
       ? `linear-gradient(148deg, rgba(255,255,255,0.52) 0%, ${aura.borderTintCss} 26%, #181d27 56%, #0c0f15 80%, ${aura.borderTintCss} 100%)`
-      : `linear-gradient(148deg, rgba(255,255,255,0.32) 0%, ${aura.borderTintCss} 24%, #151218 55%, #0a090d 80%, rgba(244,63,94,0.42) 100%)`;
+      : `linear-gradient(148deg, rgba(120, 90, 74, 0.42) 0%, rgba(68, 52, 46, 0.65) 28%, #1a1718 58%, #0e0c0d 82%, rgba(120, 53, 15, 0.38) 100%)`;
 
   const extrusionShadow =
     variant === "fame"
       ? `0 6px 0 0 #141923, 0 7.5px 0 0 ${aura.borderTintCss}, 0 11px 0 0 #090b10, 0 34px 68px -12px rgba(0, 0, 0, 0.92)`
-      : `0 6px 0 0 #171219, 0 7.5px 0 0 rgba(244, 63, 94, 0.42), 0 11px 0 0 #08070b, 0 34px 68px -12px rgba(0, 0, 0, 0.94)`;
+      : `0 4px 0 0 #161314, 0 5px 0 0 rgba(120, 53, 15, 0.35), 0 8px 0 0 #090808, 0 26px 50px -12px rgba(0, 0, 0, 0.88)`;
 
   return (
     <div
@@ -168,7 +205,16 @@ export default function MonolithPlaque({
             duration: motionTokens.duration.normal,
             ease: motionTokens.easing.smooth,
           }}
-          className="relative w-full rounded-[26px] p-[2px] sm:rounded-[28px]"
+          className={`relative w-full rounded-[26px] p-[2px] sm:rounded-[28px] ${shameTiltCls}`}
+          whileTap={
+            variant === "shame" && !reduceMotion
+              ? {
+                  rotate: missingCorner === "tl" ? -8.5 : 8.5,
+                  y: 8,
+                  transition: { duration: 0.14 },
+                }
+              : undefined
+          }
         >
           {/* ── LAYER 2: SOLID CNC-BRUSHED ANODIZED TITANIUM MONOLITH BASEPLATE ── */}
           {/* Concentric: 28px outer - 2px chamfer = 26px billet base */}
@@ -186,22 +232,50 @@ export default function MonolithPlaque({
             className="relative overflow-hidden rounded-[26px] p-2.5 sm:p-3"
           >
             {/* ── LAYER 3: 4 MACHINED METALLIC CORNER STANDOFF PINS ── */}
-            <MachinedStandoffPin
-              positionCls="top-4 left-4 sm:top-5 sm:left-5"
-              accentHex={aura.accentHex}
-            />
-            <MachinedStandoffPin
-              positionCls="top-4 right-4 sm:top-5 sm:right-5"
-              accentHex={aura.accentHex}
-            />
+            {missingCorner === "tl" ? (
+              <span
+                aria-hidden="true"
+                title="Missing screw"
+                className="pointer-events-none absolute left-4 top-4 z-30 h-2.5 w-2.5 rounded-full border border-amber-900/40 bg-black/95 shadow-[inset_0_2px_4px_rgba(0,0,0,1)] sm:left-5 sm:top-5"
+              />
+            ) : (
+              <MachinedStandoffPin
+                positionCls="top-4 left-4 sm:top-5 sm:left-5"
+                accentHex={aura.accentHex}
+                rusted={variant === "shame"}
+              />
+            )}
+            {missingCorner === "tr" ? (
+              <span
+                aria-hidden="true"
+                title="Missing screw"
+                className="pointer-events-none absolute right-4 top-4 z-30 h-2.5 w-2.5 rounded-full border border-amber-900/40 bg-black/95 shadow-[inset_0_2px_4px_rgba(0,0,0,1)] sm:right-5 sm:top-5"
+              />
+            ) : (
+              <MachinedStandoffPin
+                positionCls="top-4 right-4 sm:top-5 sm:right-5"
+                accentHex={aura.accentHex}
+                rusted={variant === "shame"}
+              />
+            )}
             <MachinedStandoffPin
               positionCls="bottom-4 left-4 sm:bottom-5 sm:left-5"
               accentHex={aura.accentHex}
+              rusted={variant === "shame"}
             />
-            <MachinedStandoffPin
-              positionCls="bottom-4 right-4 sm:bottom-5 sm:right-5"
-              accentHex={aura.accentHex}
-            />
+            {missingCorner === "br" ? (
+              <span
+                aria-hidden="true"
+                title="Missing screw"
+                className="pointer-events-none absolute bottom-4 right-4 z-30 h-2.5 w-2.5 rounded-full border border-amber-900/40 bg-black/95 shadow-[inset_0_2px_4px_rgba(0,0,0,1)] sm:bottom-5 sm:right-5"
+              />
+            ) : (
+              <MachinedStandoffPin
+                positionCls="bottom-4 right-4 sm:bottom-5 sm:right-5"
+                accentHex={aura.accentHex}
+                rusted={variant === "shame"}
+              />
+            )}
 
             {/* ── LAYER 4: FLOATING BEVELED OPTICAL ACRYLIC FACEPLATE ── */}
             <div
