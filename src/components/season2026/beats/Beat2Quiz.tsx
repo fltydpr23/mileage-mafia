@@ -121,18 +121,49 @@ export default function Beat2Quiz({
           Seven days straight—more than a marathon and a half. Who pulled it off?
         </motion.p>
 
-        {/* Act 2: Cascading Liquid Glass Choice Paddles */}
+        {/* Act 2: Cascading Choice Paddles (distinct opaque Emerald / Rose / Slate reveal states) */}
         <div className="mt-3 space-y-2 [@media(min-height:740px)]:mt-5 [@media(min-height:740px)]:space-y-2.5">
           {options.map((opt, idx) => {
             const isThisWinner = opt.id === winner.id;
             const isThisPicked = pickedId === opt.id;
             const revealed = pickedId !== null;
-            const optAura = getRunnerAura(opt.id);
+            const isWrongPick = revealed && isThisPicked && !isThisWinner;
 
             const ratio = Math.max(
               0.12,
               Math.min(1, opt.bestWeekKm / Math.max(1, winner.bestWeekKm))
             );
+
+            const revealedStyle: React.CSSProperties | undefined = !revealed
+              ? undefined
+              : isThisWinner
+              ? {
+                  background:
+                    "linear-gradient(135deg, rgba(6, 52, 38, 0.95) 0%, rgba(7, 26, 20, 0.97) 100%)",
+                  borderColor: "rgba(52, 211, 153, 0.75)",
+                  boxShadow:
+                    "0 12px 28px -10px rgba(16, 185, 129, 0.45), inset 0 1px 0 rgba(167, 243, 208, 0.35)",
+                }
+              : isWrongPick
+              ? {
+                  background:
+                    "linear-gradient(135deg, rgba(60, 15, 26, 0.95) 0%, rgba(25, 9, 15, 0.97) 100%)",
+                  borderColor: "rgba(251, 113, 133, 0.65)",
+                  boxShadow:
+                    "0 10px 24px -10px rgba(244, 63, 94, 0.35), inset 0 1px 0 rgba(254, 205, 211, 0.25)",
+                }
+              : {
+                  background:
+                    "linear-gradient(135deg, rgba(15, 18, 26, 0.95) 0%, rgba(9, 11, 16, 0.97) 100%)",
+                  borderColor: "rgba(148, 163, 184, 0.22)",
+                  boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+                };
+
+            const barBg = isThisWinner
+              ? "linear-gradient(90deg, rgba(16, 185, 129, 0.36), rgba(52, 211, 153, 0.06))"
+              : isWrongPick
+              ? "linear-gradient(90deg, rgba(244, 63, 94, 0.32), rgba(244, 63, 94, 0.05))"
+              : "linear-gradient(90deg, rgba(148, 163, 184, 0.18), rgba(148, 163, 184, 0.02))";
 
             return (
               <motion.button
@@ -153,19 +184,10 @@ export default function Beat2Quiz({
                     onAdvance();
                   }
                 }}
-                style={
-                  revealed && isThisWinner
-                    ? {
-                        borderColor: winnerAura.borderTintCss,
-                        backgroundColor: winnerAura.glassTintCss,
-                      }
-                    : undefined
-                }
-                className={`mm-liquid-glass relative flex min-h-[48px] w-full cursor-pointer items-center justify-between overflow-hidden rounded-[18px] px-4 py-2.5 text-left transition-[opacity,transform,border-color] duration-150 active:scale-[0.98] [@media(min-height:740px)]:min-h-[54px] [@media(min-height:740px)]:rounded-[20px] [@media(min-height:740px)]:py-3 ${
-                  revealed && !isThisWinner && !isThisPicked
-                    ? "opacity-50"
-                    : "opacity-100"
-                }`}
+                style={revealedStyle}
+                className={`${
+                  revealed ? "border" : "mm-liquid-glass"
+                } relative flex min-h-[48px] w-full cursor-pointer items-center justify-between overflow-hidden rounded-[18px] px-4 py-2.5 text-left transition-[transform,border-color] duration-150 active:scale-[0.98] [@media(min-height:740px)]:min-h-[54px] [@media(min-height:740px)]:rounded-[20px] [@media(min-height:740px)]:py-3`}
               >
                 {revealed && (
                   <motion.span
@@ -178,29 +200,52 @@ export default function Beat2Quiz({
                     }}
                     style={{
                       transformOrigin: "left center",
-                      background: isThisWinner
-                        ? `linear-gradient(90deg, ${optAura.glassTintCss}, transparent)`
-                        : "rgba(255,255,255,0.06)",
+                      background: barBg,
                     }}
                     className="pointer-events-none absolute inset-y-0 left-0 w-full"
                   />
                 )}
 
-                <span className="relative z-10 text-lg font-semibold tracking-tight text-white">
-                  {opt.name}
-                </span>
+                <div className="relative z-10 flex min-w-0 items-center gap-2.5">
+                  {revealed && (
+                    <span
+                      aria-hidden="true"
+                      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                        isThisWinner
+                          ? "bg-emerald-400/20 text-emerald-300 ring-1 ring-emerald-400/50"
+                          : isWrongPick
+                          ? "bg-rose-400/20 text-rose-300 ring-1 ring-rose-400/50"
+                          : "bg-slate-400/10 text-slate-400 ring-1 ring-slate-400/25"
+                      }`}
+                    >
+                      {isThisWinner ? "✓" : isWrongPick ? "✕" : "•"}
+                    </span>
+                  )}
+                  <span
+                    className={`truncate text-lg font-semibold tracking-tight ${
+                      revealed && !isThisWinner && !isWrongPick
+                        ? "text-slate-300"
+                        : "text-white"
+                    }`}
+                  >
+                    {opt.name}
+                  </span>
+                </div>
 
                 {revealed ? (
                   <div className="relative z-10 text-right tabular-nums">
                     <div
-                      style={
-                        isThisWinner ? { color: winnerAura.accentHex } : undefined
-                      }
-                      className="text-sm font-bold text-white"
+                      className={`text-sm font-bold ${
+                        isThisWinner
+                          ? "text-emerald-300"
+                          : isWrongPick
+                          ? "text-rose-300"
+                          : "text-slate-300"
+                      }`}
                     >
                       {Math.floor(opt.bestWeekKm)} km
                     </div>
-                    <div className="text-[11px] text-white/50">
+                    <div className="text-[11px] text-white/45">
                       Week {opt.bestWeekNum}
                     </div>
                   </div>
@@ -219,7 +264,7 @@ export default function Beat2Quiz({
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={springs.snappy}
-            className="mm-liquid-glass mt-2.5 rounded-[18px] px-3.5 py-2.5 [@media(min-height:740px)]:mt-3.5 [@media(min-height:740px)]:rounded-[20px] [@media(min-height:740px)]:px-4 [@media(min-height:740px)]:py-3"
+            className="mt-2.5 rounded-[18px] border border-white/14 bg-[#0b0e15]/95 px-3.5 py-2.5 shadow-[0_14px_32px_-12px_rgba(0,0,0,0.8)] [@media(min-height:740px)]:mt-3.5 [@media(min-height:740px)]:rounded-[20px] [@media(min-height:740px)]:px-4 [@media(min-height:740px)]:py-3"
           >
             <p className="text-xs leading-relaxed text-white/85 sm:text-sm">
               {isCorrect ? (
