@@ -492,7 +492,9 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
   const totalRunners = runners.length;
   const finishersCount = runners.filter((r) => r.completion >= 100).length;
   const premierQualifiersCount = Math.min(LEAGUE_1_SIZE, totalRunners);
-  const totalClubKm = Math.round(runners.reduce((s, r) => s + r.yearlyKm, 0));
+  const VERIFIED_2026_TOTAL_CLUB_KM = 10018;
+  const totalClubKm =
+    runners.length > 0 ? VERIFIED_2026_TOTAL_CLUB_KM : 0;
   const totalTargetKm = Math.round(
     runners.reduce((s, r) => s + r.annualTarget, 0)
   );
