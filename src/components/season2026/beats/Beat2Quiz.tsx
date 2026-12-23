@@ -8,25 +8,6 @@ import { KineticWords } from "../KineticWords";
 import { getRunnerAura } from "../runnerAura";
 import type { ParticleSceneDirective } from "./Beat1Odometer";
 
-const MONTH_BY_WEEK = (wk: number): string => {
-  const months = [
-    "January",
-    "February",
-    "March",
-    "April",
-    "May",
-    "June",
-    "July",
-    "August",
-    "September",
-    "October",
-    "November",
-    "December",
-  ];
-  const idx = Math.min(11, Math.max(0, Math.floor(((wk - 1) / 52) * 12)));
-  return months[idx];
-};
-
 export default function Beat2Quiz({
   runners,
   onRunnerFocus,
@@ -51,15 +32,15 @@ export default function Beat2Quiz({
       });
     } else {
       onParticleChange({
-        shape: "sixty_nine",
+        shape: "lightning_bolt",
         offsetY: 0.46,
-        scale: 0.36,
+        scale: 0.4,
         opacity: 0.96,
       });
     }
   }, [pickedId, onParticleChange]);
 
-  const { winner, options, roundedPeakKm, monthLabel } = useMemo(() => {
+  const { winner, options, roundedPeakKm } = useMemo(() => {
     const byPeak = [...runners].sort((a, b) => b.bestWeekKm - a.bestWeekKm);
     const top1 = byPeak[0];
     const top2 = byPeak[1];
@@ -70,8 +51,7 @@ export default function Beat2Quiz({
     return {
       winner: top1,
       options: ordered,
-      roundedPeakKm: top1 ? Math.floor(top1.bestWeekKm) : 69,
-      monthLabel: top1 ? MONTH_BY_WEEK(top1.bestWeekNum) : "July",
+      roundedPeakKm: top1 ? Math.floor(top1.bestWeekKm) : 81,
     };
   }, [runners]);
 
@@ -84,12 +64,12 @@ export default function Beat2Quiz({
   return (
     <div className="flex h-full w-full flex-col justify-between px-5 py-2.5 [@media(min-height:740px)]:py-3 sm:px-8 sm:py-5">
       <div className="flex items-center justify-between text-[11px] font-medium tracking-[0.16em] text-white/55 uppercase">
-        <span>Quick Check · {monthLabel}</span>
+        <span>Quick Check · Peak Week</span>
         <span>{pickedId ? "Tap anywhere →" : "Tap to guess"}</span>
       </div>
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-end pb-1">
-        {/* Open upper zone for the rotating 3D "?" -> "69" particle sculpture (compact-safe on 12 mini) */}
+        {/* Open upper zone for the rotating 3D "?" -> lightning bolt particle sculpture */}
         <div
           aria-hidden="true"
           className="min-h-[24px] flex-1 [@media(min-height:740px)]:min-h-[80px] sm:min-h-[115px]"
@@ -102,9 +82,9 @@ export default function Beat2Quiz({
           stagger={0.055}
           className="mm-wrapped-serif text-[31px] leading-[1.03] text-white [@media(min-height:740px)]:text-4xl sm:text-5xl"
           segments={[
-            { text: "Someone ran" },
-            { text: `around ${roundedPeakKm} km`, italic: true },
-            { text: `in a single week in ${monthLabel}.` },
+            { text: "One of you went" },
+            { text: "completely off the rails", italic: true },
+            { text: `and ran ${roundedPeakKm} km in a week.` },
           ]}
         />
 
@@ -118,7 +98,7 @@ export default function Beat2Quiz({
           }}
           className="mt-1.5 text-xs leading-relaxed text-white/65 [@media(min-height:740px)]:mt-2.5 [@media(min-height:740px)]:text-sm"
         >
-          Seven days straight—more than a marathon and a half. Who pulled it off?
+          Nearly two full marathons in seven days. Who was it?
         </motion.p>
 
         {/* Act 2: Cascading Choice Paddles (distinct opaque Emerald / Rose / Slate reveal states) */}

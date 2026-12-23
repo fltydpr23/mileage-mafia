@@ -12,6 +12,7 @@ export type ParticleShapeId =
   | "track_oval"
   | "question_mark"
   | "sixty_nine"
+  | "lightning_bolt"
   | "podium_crown"
   | "trophy"
   | "locomotive"
@@ -408,6 +409,40 @@ export function getParticleShape(
         ctx.fillText("69", s * 0.5, s * 0.53);
       }, 56);
       fillFromHalftone(dots, count, 0.15, 0.95, rand, setPt);
+      break;
+    }
+
+    case "lightning_bolt": {
+      spinMode = "gentle";
+      // Crisp 3D halftone lightning bolt + electric surge sparks around the edges
+      const sparks = Math.floor(count * 0.14);
+      for (let i = 0; i < sparks; i++) {
+        const ang = rand() * Math.PI * 2;
+        const rad = 0.56 + rand() * 0.34;
+        setPt(
+          i,
+          Math.cos(ang) * rad * 0.72,
+          Math.sin(ang) * rad * 0.92,
+          (rand() - 0.5) * 0.42,
+          1,
+          0.78 + rand() * 0.22
+        );
+      }
+
+      const dots = sampleCanvasHalftone((ctx, s) => {
+        ctx.beginPath();
+        ctx.moveTo(s * 0.59, s * 0.08);
+        ctx.lineTo(s * 0.22, s * 0.54);
+        ctx.lineTo(s * 0.48, s * 0.54);
+        ctx.lineTo(s * 0.39, s * 0.93);
+        ctx.lineTo(s * 0.78, s * 0.43);
+        ctx.lineTo(s * 0.52, s * 0.43);
+        ctx.closePath();
+        ctx.fill();
+      }, 54);
+      fillFromHalftone(dots, count - sparks, 0.16, 0.96, rand, (idx, x, y, z, r, b) =>
+        setPt(sparks + idx, x, y, z, r, b)
+      );
       break;
     }
 
