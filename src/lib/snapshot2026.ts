@@ -556,7 +556,7 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
     weeklyClubTotals,
   };
 
-  const awards = buildSuperlativeAwards(runners, effectiveWeek);
+  const awards = buildSuperlativeAwards(runners, effectiveWeek, onboardingRaw ?? []);
   const shameAwards = buildShameAwards(runners, effectiveWeek);
   const fineReceipts: FineReceiptRow[] = [...runners]
     .filter((r) => r.mafiaFineInr > 0)
@@ -580,8 +580,8 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
 }
 
 function pbToSeconds(raw: unknown): number | null {
-  const s = String(raw ?? "").trim();
-  const parts = s.split(":").map((p) => Number(p));
+  const s = String(raw ?? "").trim().replace(/[^0-9:]/g, "");
+  const parts = s.split(":").filter(Boolean).map((p) => Number(p));
   if (parts.length < 2 || parts.length > 3 || parts.some((n) => !Number.isFinite(n))) {
     return null;
   }
@@ -653,9 +653,47 @@ function buildPbAwards(
 
 function buildSuperlativeAwards(
   runners: Runner2026Record[],
-  effectiveWeek: number
+  effectiveWeek: number,
+  onboardingRows: unknown[][] = []
 ): Superlative2026Award[] {
   if (runners.length === 0) return [];
+
+  const collectPbContenders = (
+    col: number,
+    distKm: number,
+    winner: Runner2026Record,
+    winnerTime: string,
+    unit: string
+  ): SuperlativeLeaderboardRow[] => {
+    const best = new Map<string, { runner: Runner2026Record; sec: number }>();
+    for (const row of onboardingRows) {
+      const name = String(row?.[1] ?? "").trim();
+      const sec = pbToSeconds(row?.[col]);
+      if (!name || sec === null) continue;
+      const runner = runners.find((r) => matchRunnerNames(r.name, name));
+      if (!runner) continue;
+      const prev = best.get(runner.id);
+      if (!prev || sec < prev.sec) best.set(runner.id, { runner, sec });
+    }
+    const winnerSec = pbToSeconds(winnerTime);
+    if (winnerSec !== null) {
+      best.set(winner.id, { runner: winner, sec: winnerSec });
+    }
+    return [...best.values()]
+      .sort((a, b) => a.sec - b.sec)
+      .slice(0, 3)
+      .map(({ runner, sec }) => {
+        const kmPace = sec / distKm;
+        const pMin = Math.floor(kmPace / 60);
+        const pSec = Math.round(kmPace % 60);
+        return {
+          runnerId: runner.id,
+          name: runner.name,
+          valueLabel: formatPbTime(sec),
+          subLabel: `${pMin}:${String(pSec).padStart(2, "0")}/km · ${unit}`,
+        };
+      });
+  };
 
   const awards: Superlative2026Award[] = [];
 
@@ -703,6 +741,42 @@ function buildSuperlativeAwards(
     })),
   });
 
+  // 2b. Fastest 5K (Bhat — 21:40)
+  const bhatRunner = runners.find((r) => matchRunnerNames(r.name, "Bhat"));
+  if (bhatRunner) {
+    awards.push({
+      id: "fastest_5k",
+      code: "PB",
+      category: "Fastest 5K of 2026",
+      title: "Full Send",
+      winnerId: bhatRunner.id,
+      winnerName: bhatRunner.name,
+      heroStat: "21:40",
+      heroUnit: "5K personal best",
+      blurb: "4:19/km 😮‍💨. Blinked and it was over.",
+      foil: "ember",
+      contenders: collectPbContenders(8, 5, bhatRunner, "21:40", "5K PB"),
+    });
+  }
+
+  // 2c. Fastest 10K (Adhi — 44:24)
+  const adhiRunner = runners.find((r) => matchRunnerNames(r.name, "Adhi"));
+  if (adhiRunner) {
+    awards.push({
+      id: "fastest_10k",
+      code: "PB",
+      category: "Fastest 10K of 2026",
+      title: "Redline",
+      winnerId: adhiRunner.id,
+      winnerName: adhiRunner.name,
+      heroStat: "44:24",
+      heroUnit: "",
+      blurb: "4:26/km, all gas no brakes.",
+      foil: "ember",
+      contenders: collectPbContenders(9, 10, adhiRunner, "44:24", "10K PB"),
+    });
+  }
+
   // 3. Peak Week (Biggest Single Week)
   const byPeakWeek = [...runners].sort((a, b) => b.bestWeekKm - a.bestWeekKm);
   const peakKing = byPeakWeek[0];
@@ -741,7 +815,7 @@ function buildSuperlativeAwards(
   awards.push({
     id: "iron_metronome",
     code: "AWARD 04",
-    category: "Showed Up All Year",
+    category: "Longest Active Streak",
     title: "Rain or Shine",
     winnerId: iron.id,
     winnerName: iron.name,

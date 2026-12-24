@@ -205,13 +205,13 @@ export default function Beat5HallOfShame({
       <div className="shrink-0">
         <div className="flex items-center justify-between px-1 text-[11px] font-medium tracking-[0.18em] text-white/55 uppercase">
           <span>Hall of Shame</span>
-          <span className="font-mono tabular-nums text-white/65">
-            {stage === "plaques"
-              ? `${String(plaqueIdx + 1).padStart(2, "0")} / ${String(
-                  shameAwards.length
-                ).padStart(2, "0")}`
-              : `₹${summary.totalPenaltyVaultInr.toLocaleString("en-IN")} Fine Jar`}
-          </span>
+          {stage === "plaques" && (
+            <span className="font-mono tabular-nums text-white/65">
+              {`${String(plaqueIdx + 1).padStart(2, "0")} / ${String(
+                shameAwards.length
+              ).padStart(2, "0")}`}
+            </span>
+          )}
         </div>
 
         {stage !== "quiz" && (

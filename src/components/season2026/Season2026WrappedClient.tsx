@@ -94,7 +94,7 @@ const BEAT_META: readonly {
   },
   {
     title: "Trophy Cabinet",
-    defaultAccent: [0.84, 0.62, 0.24],
+    defaultAccent: [0.28, 0.31, 0.36],
     defaultScene: {
       shape: "standings_dust",
       offsetY: 0.32,

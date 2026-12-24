@@ -172,34 +172,34 @@ export default function MonolithPlaque({
           style={
             reduceMotion
               ? {
-                  background: collarGradient,
-                  boxShadow: extrusionShadow,
-                }
+                background: collarGradient,
+                boxShadow: extrusionShadow,
+              }
               : {
-                  rotateX,
-                  rotateY,
-                  background: collarGradient,
-                  boxShadow: extrusionShadow,
-                }
+                rotateX,
+                rotateY,
+                background: collarGradient,
+                boxShadow: extrusionShadow,
+              }
           }
           initial={
             reduceMotion
               ? { opacity: 1 }
               : {
-                  opacity: 0,
-                  x: swipeDir * motionTokens.distance.xl,
-                  scale: 0.98,
-                }
+                opacity: 0,
+                x: swipeDir * motionTokens.distance.xl,
+                scale: 0.98,
+              }
           }
           animate={{ opacity: 1, x: 0, scale: 1 }}
           exit={
             reduceMotion
               ? { opacity: 0 }
               : {
-                  opacity: 0,
-                  x: swipeDir * -motionTokens.distance.xl,
-                  scale: 0.98,
-                }
+                opacity: 0,
+                x: swipeDir * -motionTokens.distance.xl,
+                scale: 0.98,
+              }
           }
           transition={{
             duration: motionTokens.duration.normal,
@@ -209,10 +209,10 @@ export default function MonolithPlaque({
           whileTap={
             variant === "shame" && !reduceMotion
               ? {
-                  rotate: missingCorner === "tl" ? -8.5 : 8.5,
-                  y: 8,
-                  transition: { duration: 0.14 },
-                }
+                rotate: missingCorner === "tl" ? -8.5 : 8.5,
+                y: 8,
+                transition: { duration: 0.14 },
+              }
               : undefined
           }
         >
@@ -344,9 +344,9 @@ export default function MonolithPlaque({
                   segments={
                     lead
                       ? [
-                          { text: lead },
-                          { text: italicTail, italic: true },
-                        ]
+                        { text: lead },
+                        { text: italicTail, italic: true },
+                      ]
                       : [{ text: italicTail, italic: true }]
                   }
                 />

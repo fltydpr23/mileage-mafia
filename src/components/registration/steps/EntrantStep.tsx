@@ -13,6 +13,125 @@ export type DobParts = {
 
 const EXAMPLE_NAMES = ["Kilian Jornet", "David Goggins", "Mark Dowdle", "Andreas Almgren"];
 
+function splitPb(value: string): { h: string; m: string; s: string } {
+  const clean = value.trim();
+  if (!clean) return { h: "", m: "", s: "" };
+  const parts = clean.split(":");
+  if (parts.length === 3) {
+    return { h: parts[0], m: parts[1], s: parts[2] };
+  }
+  if (parts.length === 2) {
+    return { h: "", m: parts[0], s: parts[1] };
+  }
+  return { h: "", m: parts[0], s: "" };
+}
+
+function joinPb(h: string, m: string, s: string): string {
+  if (!h && !m && !s) return "";
+  const hNum = h ? Number(h) : 0;
+  if (hNum > 0) {
+    return `${hNum}:${m}:${s}`;
+  }
+  return `${m}:${s}`;
+}
+
+function PbDurationField({
+  idPrefix,
+  label,
+  value,
+  onChange,
+  hasError,
+}: {
+  idPrefix: string;
+  label: string;
+  value: string;
+  onChange: (next: string) => void;
+  hasError: boolean;
+}) {
+  const { h, m, s } = splitPb(value);
+  const onlyDigits = (v: string, maxLen: number) =>
+    v.replace(/\D/g, "").slice(0, maxLen);
+
+  return (
+    <div className="col-span-2 sm:col-span-1">
+      <label htmlFor={`${idPrefix}-m`} className="reg-label mb-2 block">
+        {label} <span className="opacity-60">(opt.)</span>
+      </label>
+      <div
+        role="group"
+        aria-label={`${label} duration`}
+        data-invalid={hasError || undefined}
+        className="reg-input reg-num flex items-center justify-center gap-1 px-2"
+      >
+        <input
+          id={`${idPrefix}-h`}
+          type="text"
+          inputMode="numeric"
+          aria-label="Hours"
+          placeholder="H"
+          value={h}
+          maxLength={1}
+          onChange={(e) => {
+            const nh = onlyDigits(e.target.value, 1);
+            onChange(joinPb(nh, m, s));
+            if (nh.length === 1) {
+              document.getElementById(`${idPrefix}-m`)?.focus();
+            }
+          }}
+          className="w-7 bg-transparent text-center text-white placeholder:text-neutral-600 focus:outline-none"
+        />
+        <span aria-hidden="true" className="text-neutral-500">
+          :
+        </span>
+        <input
+          id={`${idPrefix}-m`}
+          type="text"
+          inputMode="numeric"
+          aria-label="Minutes"
+          placeholder="MM"
+          value={m}
+          maxLength={2}
+          onChange={(e) => {
+            const nm = onlyDigits(e.target.value, 2);
+            onChange(joinPb(h, nm, s));
+            if (nm.length === 2) {
+              document.getElementById(`${idPrefix}-s`)?.focus();
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Backspace" && !m) {
+              document.getElementById(`${idPrefix}-h`)?.focus();
+            }
+          }}
+          className="w-9 bg-transparent text-center text-white placeholder:text-neutral-600 focus:outline-none"
+        />
+        <span aria-hidden="true" className="text-neutral-500">
+          :
+        </span>
+        <input
+          id={`${idPrefix}-s`}
+          type="text"
+          inputMode="numeric"
+          aria-label="Seconds"
+          placeholder="SS"
+          value={s}
+          maxLength={2}
+          onChange={(e) => {
+            const ns = onlyDigits(e.target.value, 2);
+            onChange(joinPb(h, m, ns));
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Backspace" && !s) {
+              document.getElementById(`${idPrefix}-m`)?.focus();
+            }
+          }}
+          className="w-9 bg-transparent text-center text-white placeholder:text-neutral-600 focus:outline-none"
+        />
+      </div>
+    </div>
+  );
+}
+
 export default function EntrantStep({
   name,
   setName,
@@ -335,45 +454,27 @@ export default function EntrantStep({
           </p>
 
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="reg-pb5k" className="reg-label mb-2 block">
-                2026 5K PB <span className="opacity-60">(opt.)</span>
-              </label>
-              <input
-                id="reg-pb5k"
-                name="pb5k"
-                type="text"
-                value={pb5k}
-                onChange={(e) => {
-                  setPb5k(e.target.value);
-                  if (pbError) setPbError(null);
-                }}
-                maxLength={12}
-                placeholder="24:30"
-                aria-invalid={Boolean(pbError)}
-                className="reg-input reg-num block text-center"
-              />
-            </div>
+            <PbDurationField
+              idPrefix="reg-pb5k"
+              label="2026 5K PB"
+              value={pb5k}
+              onChange={(next) => {
+                setPb5k(next);
+                if (pbError) setPbError(null);
+              }}
+              hasError={Boolean(pbError)}
+            />
 
-            <div>
-              <label htmlFor="reg-pb10k" className="reg-label mb-2 block">
-                2026 10K PB <span className="opacity-60">(opt.)</span>
-              </label>
-              <input
-                id="reg-pb10k"
-                name="pb10k"
-                type="text"
-                value={pb10k}
-                onChange={(e) => {
-                  setPb10k(e.target.value);
-                  if (pbError) setPbError(null);
-                }}
-                maxLength={12}
-                placeholder="51:00"
-                aria-invalid={Boolean(pbError)}
-                className="reg-input reg-num block text-center"
-              />
-            </div>
+            <PbDurationField
+              idPrefix="reg-pb10k"
+              label="2026 10K PB"
+              value={pb10k}
+              onChange={(next) => {
+                setPb10k(next);
+                if (pbError) setPbError(null);
+              }}
+              hasError={Boolean(pbError)}
+            />
           </div>
 
           {pbError ? (
