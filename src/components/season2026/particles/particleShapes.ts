@@ -9,6 +9,8 @@ export type ParticleShapeId =
   | "ambient_nebula"
   | "india_map"
   | "marathon_runner"
+  | "runner_stride"
+  | "boat"
   | "track_oval"
   | "question_mark"
   | "sixty_nine"
@@ -767,6 +769,138 @@ export function getParticleShape(
       }, 56);
 
       fillFromHalftone(dots, count, 0.13, 0.92, rand, setPt);
+      break;
+    }
+
+    case "runner_stride": {
+      spinMode = "gentle";
+      // Dynamic mid-stride runner silhouette on an ordered halftone lattice
+      const dots = sampleCanvasHalftone((ctx, s) => {
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = "#fff";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // Speed / momentum trail strokes behind the runner
+        ctx.lineWidth = s * 0.024;
+        const trails: [number, number, number][] = [
+          [0.10, 0.28, 0.24],
+          [0.06, 0.42, 0.28],
+          [0.12, 0.56, 0.26],
+          [0.08, 0.70, 0.22],
+        ];
+        for (const [x1, y, x2] of trails) {
+          ctx.beginPath();
+          ctx.moveTo(s * x1, s * y);
+          ctx.lineTo(s * x2, s * y);
+          ctx.stroke();
+        }
+
+        // Head
+        ctx.beginPath();
+        ctx.arc(s * 0.62, s * 0.19, s * 0.075, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Forward-leaning athletic torso
+        ctx.lineWidth = s * 0.105;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.57, s * 0.30);
+        ctx.lineTo(s * 0.44, s * 0.54);
+        ctx.stroke();
+
+        // Front arm (bent, driving forward)
+        ctx.lineWidth = s * 0.062;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.55, s * 0.33);
+        ctx.lineTo(s * 0.68, s * 0.42);
+        ctx.lineTo(s * 0.79, s * 0.34);
+        ctx.stroke();
+
+        // Back arm (swung behind torso)
+        ctx.beginPath();
+        ctx.moveTo(s * 0.53, s * 0.33);
+        ctx.lineTo(s * 0.38, s * 0.38);
+        ctx.lineTo(s * 0.28, s * 0.48);
+        ctx.stroke();
+
+        // Front leg (high knee drive)
+        ctx.lineWidth = s * 0.078;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.46, s * 0.54);
+        ctx.lineTo(s * 0.65, s * 0.60);
+        ctx.lineTo(s * 0.61, s * 0.81);
+        ctx.stroke();
+
+        // Back leg (full push-off extension)
+        ctx.beginPath();
+        ctx.moveTo(s * 0.43, s * 0.54);
+        ctx.lineTo(s * 0.29, s * 0.68);
+        ctx.lineTo(s * 0.17, s * 0.82);
+        ctx.stroke();
+
+        // Subtle stride ground arc
+        ctx.lineWidth = s * 0.022;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.12, s * 0.88);
+        ctx.lineTo(s * 0.78, s * 0.88);
+        ctx.stroke();
+      }, 64);
+
+      fillFromHalftone(dots, count, 0.11, 0.92, rand, setPt);
+      break;
+    }
+
+    case "boat": {
+      spinMode = "gentle";
+      // Bold, iconic racing / crew boat silhouette with sails & water wake
+      const dots = sampleCanvasHalftone((ctx, s) => {
+        ctx.fillStyle = "#fff";
+        ctx.strokeStyle = "#fff";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // Hull (sleek tapered boat body)
+        ctx.beginPath();
+        ctx.moveTo(s * 0.12, s * 0.62);
+        ctx.lineTo(s * 0.90, s * 0.62);
+        ctx.lineTo(s * 0.78, s * 0.77);
+        ctx.lineTo(s * 0.22, s * 0.77);
+        ctx.closePath();
+        ctx.fill();
+
+        // Main mast
+        ctx.lineWidth = s * 0.036;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.48, s * 0.62);
+        ctx.lineTo(s * 0.48, s * 0.12);
+        ctx.stroke();
+
+        // Large main sail (left triangular sweep)
+        ctx.beginPath();
+        ctx.moveTo(s * 0.45, s * 0.14);
+        ctx.lineTo(s * 0.45, s * 0.56);
+        ctx.lineTo(s * 0.18, s * 0.56);
+        ctx.closePath();
+        ctx.fill();
+
+        // Front jib sail (right triangular sweep)
+        ctx.beginPath();
+        ctx.moveTo(s * 0.52, s * 0.20);
+        ctx.lineTo(s * 0.52, s * 0.56);
+        ctx.lineTo(s * 0.80, s * 0.56);
+        ctx.closePath();
+        ctx.fill();
+
+        // Clean waterline wave
+        ctx.lineWidth = s * 0.028;
+        ctx.beginPath();
+        ctx.moveTo(s * 0.10, s * 0.84);
+        ctx.quadraticCurveTo(s * 0.30, s * 0.80, s * 0.50, s * 0.84);
+        ctx.quadraticCurveTo(s * 0.70, s * 0.88, s * 0.90, s * 0.84);
+        ctx.stroke();
+      }, 64);
+
+      fillFromHalftone(dots, count, 0.11, 0.95, rand, setPt);
       break;
     }
 

@@ -539,11 +539,10 @@ export default function Beat6Standings({
                   {showWhyTop6 && (
                     <div
                       role="tooltip"
-                      className="absolute left-0 top-full z-30 mt-1.5 w-64 rounded-xl border border-[#f5d77a]/30 bg-zinc-950/95 px-3 py-2 text-[11px] font-normal leading-relaxed tracking-normal text-white/85 normal-case shadow-xl backdrop-blur-md"
+                      className="absolute left-0 top-full z-30 mt-1.5 w-56 rounded-xl border border-[#f5d77a]/30 bg-zinc-950/95 px-3 py-2 text-[11px] font-normal leading-relaxed tracking-normal text-white/85 normal-case shadow-xl backdrop-blur-md"
                     >
-                      Qualification for the 2027 Premier League was awarded to
-                      runners who completed over 50% of their 2026 annual target
-                      or logged more than 500 km in 2026.
+                      Awarded to the runners who hit 50% of their yearly target
+                      or ran 500+ kilometers in 2026.
                     </div>
                   )}
                 </div>

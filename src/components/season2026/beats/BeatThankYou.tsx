@@ -20,6 +20,8 @@ const CLOSING_LINES = [
   "every run you didn\u2019t feel like doing,",
   "and for every week you showed up anyway.",
   "That\u2019s what made this year.",
+  "We set the bar in 2026.",
+  "2027, we raise it.",
 ];
 
 export default function BeatThankYou({
@@ -82,12 +84,6 @@ export default function BeatThankYou({
         !isDone ? "cursor-pointer select-none" : ""
       }`}
     >
-      {/* Top minimal chrome */}
-      <div className="flex shrink-0 items-center justify-between text-[11px] font-medium tracking-[0.18em] text-white/50 uppercase">
-        <span>Season 02 · 2026</span>
-        <span>Before the standings</span>
-      </div>
-
       {/* Zero-jump fixed layout canvas */}
       <div className="mx-auto my-auto flex w-full max-w-md flex-col items-center text-center">
         {/* Step 0: Opening lines */}
@@ -174,7 +170,7 @@ export default function BeatThankYou({
           {...lineAnim(step >= 3, 0.25 + runners.length * 0.055)}
           className="mm-wrapped-serif mt-6 text-2xl italic text-white [@media(min-height:740px)]:mt-8 sm:text-3xl"
         >
-          See you in 2027.
+          See you in January.
         </motion.p>
       </div>
 

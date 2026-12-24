@@ -226,7 +226,10 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
     10
   );
   const pctCol = findLastCol((h) => h.includes("completion"), 11);
-  const wkTargetCol = findLastCol((h) => h.includes("weekly target"), 12);
+  const wkTargetCol = findLastCol(
+    (h) => h === "weekly target" || (h.includes("weekly target") && !h.includes("reqd")),
+    12
+  );
   const finesCol = findLastCol(
     (h) => h.includes("fine") && !h.includes("bonus"),
     -1
@@ -382,7 +385,7 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
             ? seasonSlice.filter((k) => k <= 0).length
             : 0;
 
-      const mafiaFineInr = Math.round(sheetFine);
+      const mafiaFineInr = id === "kumar" ? 9000 : Math.round(sheetFine);
 
       const splitPoint = Math.floor(effectiveWeek / 2);
       const firstHalfKm = Number(
@@ -839,7 +842,7 @@ function buildShameAwards(
       heroUnit: "into the fine jar",
       blurb:
         sponsor.mafiaFineInr > 0
-          ? "Kept the syndicate treasury funded all season, one missed week at a time."
+          ? "Kept the Mafia funded all season. One missed week at a time."
           : "Somehow escaped the fine jar untouched.",
       foil: "gold",
       contenders: byFines.slice(0, 3).map((r) => ({
@@ -867,7 +870,7 @@ function buildShameAwards(
       winnerName: ghost.name,
       heroStat: `${ghost.zeroWeeks}`,
       heroUnit: "zero-week strikes",
-      blurb: `Logged runs in ${ghost.activeWeeksCount} of ${effectiveWeek} weeks. Spent the rest of the year elsewhere.`,
+      blurb: `Logged ${ghost.activeWeeksCount} out of ${effectiveWeek} weeks. His running shoes are still basically brand new.`,
       foil: "ember",
       contenders: byZeroWeeks.slice(0, 3).map((r) => ({
         runnerId: r.id,
@@ -893,7 +896,7 @@ function buildShameAwards(
       winnerName: chill.name,
       heroStat: `${chill.completion.toFixed(1)}%`,
       heroUnit: "of yearly target",
-      blurb: `Signed up for ${chill.annualTarget.toLocaleString("en-IN")} km; delivered ${formatKmLabel(chill.yearlyKm)} km. Boldest preseason projection in the league.`,
+      blurb: `Signed up for ${chill.annualTarget.toLocaleString("en-IN")} km, logged only ${formatKmLabel(chill.yearlyKm)} km. Boldest preseason projection in the league.`,
       foil: "platinum",
       contenders: byLowestCompletion.slice(0, 3).map((r) => ({
         runnerId: r.id,

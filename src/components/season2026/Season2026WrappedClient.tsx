@@ -18,6 +18,7 @@ import Beat1Odometer, {
 import Beat2Quiz from "./beats/Beat2Quiz";
 import Beat3Pedestal from "./beats/Beat3Pedestal";
 import Beat4AwardsStory from "./beats/Beat4AwardsStory";
+import BeatAwardsByWinner from "./beats/BeatAwardsByWinner";
 import Beat5HallOfShame from "./beats/Beat5HallOfShame";
 import Beat5RaceReplay from "./beats/Beat5RaceReplay";
 import Beat6TargetBlueprint from "./beats/Beat6TargetBlueprint";
@@ -92,6 +93,16 @@ const BEAT_META: readonly {
     defaultScene: { shape: "trophy", offsetY: 0.36, scale: 0.4, opacity: 0.96 },
   },
   {
+    title: "Trophy Cabinet",
+    defaultAccent: [0.84, 0.62, 0.24],
+    defaultScene: {
+      shape: "standings_dust",
+      offsetY: 0.32,
+      scale: 0.82,
+      opacity: 0.28,
+    },
+  },
+  {
     title: "Hall of Shame",
     defaultAccent: [0.92, 0.34, 0.16],
     defaultScene: {
@@ -113,7 +124,7 @@ const BEAT_META: readonly {
   },
   {
     title: "2027 Guide",
-    defaultAccent: [0.92, 0.18, 0.24],
+    defaultAccent: [0.06, 0.56, 0.34],
     defaultScene: {
       shape: "standings_dust",
       offsetY: 0.32,
@@ -386,7 +397,7 @@ export default function Season2026WrappedClient({
       <header className="relative z-20 mx-auto w-full max-w-xl shrink-0 px-4 pt-0.5 sm:px-8">
         <nav
           aria-label="2026 Wrapped chapters"
-          className="grid grid-cols-9 gap-1.5"
+          className="flex w-full items-center gap-1.5"
         >
           {BEAT_META.map((meta, idx) => {
             const done = idx < beatIdx;
@@ -398,7 +409,7 @@ export default function Season2026WrappedClient({
                 aria-label={`Chapter ${idx + 1}: ${meta.title}`}
                 aria-current={current ? "step" : undefined}
                 onClick={() => goToBeat(idx)}
-                className="group relative flex h-5 cursor-pointer items-center focus-visible:outline-none"
+                className="group relative flex h-5 min-w-0 flex-1 cursor-pointer items-center focus-visible:outline-none"
               >
                 <span className="relative h-[3px] w-full overflow-hidden rounded-full bg-white/20">
                   <span
@@ -565,6 +576,13 @@ export default function Season2026WrappedClient({
               />
             )}
             {beatIdx === 4 && (
+              <BeatAwardsByWinner
+                awards={awards}
+                onRunnerFocus={setFocusedRunnerId}
+                onAdvance={() => goToBeat(5)}
+              />
+            )}
+            {beatIdx === 5 && (
               <Beat5HallOfShame
                 shameAwards={shameAwards}
                 fineReceipts={fineReceipts}
@@ -572,36 +590,36 @@ export default function Season2026WrappedClient({
                 onRunnerFocus={setFocusedRunnerId}
                 onParticleChange={setParticleScene}
                 registerSubStepper={registerSubStepper}
-                onAdvance={() => goToBeat(5)}
-              />
-            )}
-            {beatIdx === 5 && (
-              <Beat5RaceReplay
-                runners={runners}
-                effectiveWeek={summary.effectiveWeek}
-                onRunnerFocus={setFocusedRunnerId}
                 onAdvance={() => goToBeat(6)}
               />
             )}
             {beatIdx === 6 && (
+              <Beat5RaceReplay
+                runners={runners}
+                effectiveWeek={summary.effectiveWeek}
+                onRunnerFocus={setFocusedRunnerId}
+                onAdvance={() => goToBeat(7)}
+              />
+            )}
+            {beatIdx === 7 && (
               <Beat6TargetBlueprint
                 runners={runners}
                 summary={summary}
                 registrationOpen={registrationOpen}
                 onRunnerFocus={setFocusedRunnerId}
                 onParticleChange={setParticleScene}
-                onAdvance={() => goToBeat(7)}
-              />
-            )}
-            {beatIdx === 7 && (
-              <BeatThankYou
-                runners={runners}
-                onRunnerFocus={setFocusedRunnerId}
-                onParticleChange={setParticleScene}
                 onAdvance={() => goToBeat(8)}
               />
             )}
             {beatIdx === 8 && (
+              <BeatThankYou
+                runners={runners}
+                onRunnerFocus={setFocusedRunnerId}
+                onParticleChange={setParticleScene}
+                onAdvance={() => goToBeat(9)}
+              />
+            )}
+            {beatIdx === 9 && (
               <Beat6Standings
                 runners={runners}
                 effectiveWeek={summary.effectiveWeek}

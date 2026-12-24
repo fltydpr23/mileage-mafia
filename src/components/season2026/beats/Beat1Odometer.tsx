@@ -9,7 +9,7 @@ import type { ParticleShapeId } from "../particles/particleShapes";
 import type { SubStepController } from "../Season2026WrappedClient";
 import { noteSwipe, useSwipeHint } from "../useSwipeHint";
 
-type ScaleLens = "india" | "marathons" | "laps";
+type ScaleLens = "india" | "marathons" | "laps" | "hours";
 
 export type ParticleSceneDirective = {
   shape: ParticleShapeId;
@@ -18,13 +18,93 @@ export type ParticleSceneDirective = {
   opacity?: number;
 };
 
-const LENS_ORDER: readonly ScaleLens[] = ["india", "marathons", "laps"];
+const LENS_ORDER: readonly ScaleLens[] = ["india", "marathons", "laps", "hours"];
 
 const LENS_SHAPES: Record<ScaleLens, ParticleShapeId> = {
   india: "india_map",
   marathons: "marathon_runner",
   laps: "track_oval",
+  hours: "boat",
 };
+
+/**
+ * Tab 4 Visualizer: High-craft 52-Day Calendar Strip (13 × 4 grid)
+ * lighting up sequentially from Jan 01 to Feb 21 for 1,200+ hours on foot.
+ */
+function HoursCalendarVisualizer({
+  totalClubKm,
+  reduceMotion,
+}: {
+  totalClubKm: number;
+  reduceMotion: boolean | null;
+}) {
+  // Estimated time on foot at a steady 7:30 min/km club average pace (~1,252 hrs -> 1,200+)
+  const totalHours = Math.max(1, Math.round((totalClubKm * 7.5) / 60));
+  const roundedHoursDisplay = Math.floor(totalHours / 100) * 100;
+  const totalDays = Math.max(1, Math.round(totalHours / 24));
+
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          <span className="inline-flex items-baseline text-2xl font-bold tracking-tight text-white tabular-nums sm:text-3xl">
+            <SlowRampCounter
+              value={roundedHoursDisplay}
+              startFrom={120}
+              durationMs={1350}
+            />
+            <span>+</span>
+          </span>
+          <span className="mm-wrapped-serif italic text-lg text-white/85 sm:text-xl">
+            Hours on Foot
+          </span>
+        </div>
+        <span className="text-[11px] font-medium text-amber-200 tabular-nums">
+          ~{totalDays} days non-stop
+        </span>
+      </div>
+
+      {/* 52-Day Endurance Horizon Bar */}
+      <div className="mt-3 rounded-[16px] border border-white/10 bg-black/30 px-3.5 py-3.5">
+        <div className="mb-2 flex items-center justify-between text-[10px] font-medium tracking-[0.16em] text-white/50 uppercase">
+          <span>Day 01</span>
+          <span className="text-white/75 tabular-nums">7:30 / km avg</span>
+          <span>Day {totalDays}</span>
+        </div>
+
+        <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+          <motion.div
+            initial={reduceMotion ? { scaleX: 1 } : { scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{
+              duration: 1.15,
+              delay: reduceMotion ? 0 : 0.12,
+              ease: motionTokens.easing.smooth,
+            }}
+            style={{ transformOrigin: "left center" }}
+            className="h-full w-full rounded-full bg-gradient-to-r from-indigo-400 via-emerald-300 to-amber-200 shadow-[0_0_14px_rgba(253,230,138,0.55)]"
+          />
+        </div>
+
+        <div className="mt-2.5 flex items-center justify-between text-[10px] font-medium text-white/45 tabular-nums">
+          <span>0 hrs</span>
+          <span>300</span>
+          <span>600</span>
+          <span>900</span>
+          <span className="font-semibold text-amber-200">1,200+ hrs</span>
+        </div>
+      </div>
+
+      <p className="mt-2.5 text-xs leading-relaxed text-white/70">
+        {totalDays} straight days on foot. Turns out we really are the ones
+        carrying the boats.{" "}
+        <strong className="tracking-wider text-white uppercase">
+          STAY HARD.
+        </strong>
+      </p>
+    </div>
+  );
+}
 
 /**
  * Tab 1 Visualizer: Multi-pass animated Kashmir -> Kanyakumari route bars
@@ -641,6 +721,12 @@ export default function Beat1Odometer({
                         reduceMotion={reduceMotion}
                       />
                     )}
+                    {lens === "hours" && (
+                      <HoursCalendarVisualizer
+                        totalClubKm={summary.totalClubKm}
+                        reduceMotion={reduceMotion}
+                      />
+                    )}
                   </motion.div>
                 </AnimatePresence>
 
@@ -664,7 +750,9 @@ export default function Beat1Odometer({
                               ? "India crossings"
                               : id === "marathons"
                               ? "Marathons"
-                              : "Track laps"
+                              : id === "laps"
+                              ? "Track laps"
+                              : "Hours on foot"
                           }
                           onClick={() => {
                             if (i === lensIdx) return;
