@@ -397,6 +397,13 @@ export default function RegistrationShell({
                 <dt className="font-mono uppercase tracking-wider text-neutral-400">Min target</dt>
                 <dd className="reg-num font-bold text-white">{MIN_PLEDGE_KM} km</dd>
               </div>
+              <span aria-hidden="true" className="hidden text-neutral-700 sm:inline">
+                ·
+              </span>
+              <div className="flex items-center gap-1.5">
+                <dt className="font-mono uppercase tracking-wider text-neutral-400">Takes</dt>
+                <dd className="reg-num font-semibold text-cyan-200">5 min</dd>
+              </div>
             </dl>
           </aside>
         ) : null}
