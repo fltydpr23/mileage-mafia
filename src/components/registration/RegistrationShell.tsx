@@ -275,7 +275,32 @@ export default function RegistrationShell({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Link
+              href="/waiting-room"
+              aria-label="Open Waiting Room to see signed up runners"
+              className="group relative inline-flex items-center gap-2 overflow-hidden rounded-[14px] border border-cyan-300/25 bg-[#070910]/90 px-3 py-1.5 shadow-[0_10px_24px_-10px_rgba(0,0,0,0.85)] backdrop-blur-xl transition-[border-color,transform,box-shadow] duration-200 hover:border-cyan-300/50 hover:shadow-[0_12px_28px_-8px_rgba(34,211,238,0.28)] active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-cyan-300 sm:px-3.5 sm:py-2"
+            >
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-300 shadow-[0_0_8px_rgba(103,232,249,0.9)]"
+              />
+              <span className="flex flex-col items-start text-left leading-none">
+                <span className="font-mono text-[8.5px] font-bold tracking-[0.2em] text-cyan-300 uppercase">
+                  Live List
+                </span>
+                <span className="mt-0.5 whitespace-nowrap text-xs font-bold tracking-tight text-white sm:text-[13px]">
+                  Waiting Room
+                </span>
+              </span>
+              <span
+                aria-hidden="true"
+                className="ml-0.5 text-xs font-semibold text-cyan-300 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-white"
+              >
+                →
+              </span>
+            </Link>
+
             <Link
               href="/2026"
               aria-label="Open 2026 Season Wrapped"
