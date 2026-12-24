@@ -556,10 +556,7 @@ export async function getSeason2026Snapshot(): Promise<Season2026Snapshot> {
     weeklyClubTotals,
   };
 
-  const awards = [
-    ...buildSuperlativeAwards(runners, effectiveWeek),
-    ...buildPbAwards(runners, onboardingRaw ?? []),
-  ];
+  const awards = buildSuperlativeAwards(runners, effectiveWeek);
   const shameAwards = buildShameAwards(runners, effectiveWeek);
   const fineReceipts: FineReceiptRow[] = [...runners]
     .filter((r) => r.mafiaFineInr > 0)

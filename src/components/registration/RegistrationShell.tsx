@@ -50,30 +50,30 @@ function DivisionPreviewDock({
   // Idle (calm slate) -> Challengers / Debutant (electric teal) -> Premier Top 6 (24k brushed gold)
   const theme = isPremier
     ? {
-        accentHex: "#f5d77a",
-        badgeText: "Premier League · Split 01",
-        subText: `2026 Seed #${seed} · Top-6 seat reserved`,
-        cardBg:
-          "radial-gradient(120% 140% at 0% 0%, rgba(245, 215, 122, 0.18) 0%, rgba(212, 175, 55, 0.05) 48%, rgba(8, 10, 14, 0.92) 100%)",
-        rimGradient:
-          "linear-gradient(90deg, rgba(245,215,122,0.12) 0%, rgba(255,251,235,0.88) 26%, rgba(245,215,122,0.22) 75%, transparent 100%)",
-        borderColor: "rgba(245, 215, 122, 0.38)",
-        emblemBg:
-          "linear-gradient(160deg, rgba(254, 240, 138, 0.28) 0%, rgba(161, 98, 7, 0.22) 100%)",
-        emblemBorder: "rgba(254, 240, 138, 0.55)",
-        pillBg: "rgba(245, 215, 122, 0.13)",
-        pillBorder: "rgba(245, 215, 122, 0.34)",
-        glow: "0 14px 36px -14px rgba(245, 215, 122, 0.32), inset 0 1px 0 rgba(255, 251, 235, 0.35)",
-      }
+      accentHex: "#f5d77a",
+      badgeText: "Premier League · Split 01",
+      subText: `2026 Seed #${seed} · Top-6 seat reserved`,
+      cardBg:
+        "radial-gradient(120% 140% at 0% 0%, rgba(245, 215, 122, 0.18) 0%, rgba(212, 175, 55, 0.05) 48%, rgba(8, 10, 14, 0.92) 100%)",
+      rimGradient:
+        "linear-gradient(90deg, rgba(245,215,122,0.12) 0%, rgba(255,251,235,0.88) 26%, rgba(245,215,122,0.22) 75%, transparent 100%)",
+      borderColor: "rgba(245, 215, 122, 0.38)",
+      emblemBg:
+        "linear-gradient(160deg, rgba(254, 240, 138, 0.28) 0%, rgba(161, 98, 7, 0.22) 100%)",
+      emblemBorder: "rgba(254, 240, 138, 0.55)",
+      pillBg: "rgba(245, 215, 122, 0.13)",
+      pillBorder: "rgba(245, 215, 122, 0.34)",
+      glow: "0 14px 36px -14px rgba(245, 215, 122, 0.32), inset 0 1px 0 rgba(255, 251, 235, 0.35)",
+    }
     : hasName
-    ? {
+      ? {
         accentHex: "#5eead4",
         badgeText: "Challengers League · Split 01",
         subText: isSeededChallenger
           ? `2026 Seed #${seed} · Call-up standby`
           : isVeteran
-          ? "Returning veteran · Fighting for promotion"
-          : "Season 03 contender · Opening grid",
+            ? "Returning veteran · Fighting for promotion"
+            : "Season 03 contender · Opening grid",
         cardBg:
           "radial-gradient(120% 140% at 0% 0%, rgba(45, 212, 191, 0.17) 0%, rgba(20, 184, 166, 0.05) 48%, rgba(8, 10, 14, 0.92) 100%)",
         rimGradient:
@@ -86,7 +86,7 @@ function DivisionPreviewDock({
         pillBorder: "rgba(94, 234, 212, 0.32)",
         glow: "0 14px 36px -14px rgba(45, 212, 191, 0.28), inset 0 1px 0 rgba(204, 251, 241, 0.28)",
       }
-    : {
+      : {
         accentHex: "#a5f3fc",
         badgeText: "2027 Starting Grid",
         subText: "Top 6 from 2026 start in Premier · Everyone else battles in Challengers",
@@ -248,10 +248,10 @@ export default function RegistrationShell({
   )
     ? getRunnerAura(typedName).shaderRgb
     : typedSeed !== null && typedSeed <= 6
-    ? [0.95, 0.78, 0.3]
-    : typedName.length > 0
-    ? [0.18, 0.85, 0.76]
-    : [0.24, 0.76, 0.95];
+      ? [0.95, 0.78, 0.3]
+      : typedName.length > 0
+        ? [0.18, 0.85, 0.76]
+        : [0.24, 0.76, 0.95];
 
   return (
     <div
