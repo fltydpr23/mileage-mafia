@@ -67,12 +67,12 @@ const RULE_METADATA: Record<
     highlight: `1 km = 1 pt · +${WEEKLY_BONUS_POINTS} wk bonus`,
     context: `Table points reset to 0 every 4 months for each split. Every runner in both divisions earns +${WEEKLY_BONUS_POINTS} bonus points each week they hit their personal weekly target (Annual Target ÷ 52).`,
   },
-  "Relegation & Playoff Week": {
+  "Relegation & Playoff Shootout": {
     tag: "Promotion / Drop",
     pill: "bg-amber-900/50 text-amber-200 border-amber-700/35",
     highlight: "Chal #1 +₹400 · #2 +₹250 Playoff",
     context:
-      "Challengers League #1 auto-promotes and banks ₹400. Weeks 17, 34, and 52 host a 7-day raw-km shootout between #5 Premier and #2 Challengers League — if #2 Challengers League wins, they promote and bank ₹250 (Premier #5 retains on an exact tie).",
+      "Challengers League #1 auto-promotes and banks ₹400. The final 10 days of each split (Apr 21–30, Aug 22–31, Dec 22–31) host a sudden-death km shootout between #5 Premier and #2 Challengers League — whoever logs more km wins, and if #2 Challengers League wins they promote and bank ₹250 (Premier #5 retains on an exact tie).",
   },
   "Locked 52-week target": {
     tag: "Commitment",
@@ -397,7 +397,7 @@ export default function RulesPage() {
                 </div>
                 <div className="text-sm font-black text-white tabular-nums">
                   Wks {s.regularStartWeek}–{s.regularEndWeek} ·{" "}
-                  <span className="text-amber-200">Playoff Wk {s.playoffWeek}</span>
+                  <span className="text-amber-200">Playoff {s.playoffDateLabel}</span>
                 </div>
                 <div className="text-[10.5px] font-mono text-neutral-500">
                   Deadline Day: {s.auditDateLabel}

@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { LeagueTier } from "@/lib/league2027";
 import type { DataSource } from "@/lib/dataSource";
 import { AUDIT_DATES } from "@/lib/registration";
+import { lockBodyScroll } from "@/lib/scrollLock";
 import DataSourceToggle from "@/components/DataSourceToggle";
 
 interface SyndicateNavProps {
@@ -93,14 +94,13 @@ export default function SyndicateNav({
 
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockBodyScroll();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = prev;
+      unlock();
       window.removeEventListener("keydown", onKey);
     };
   }, [open]);
@@ -114,8 +114,10 @@ export default function SyndicateNav({
         onClick={() => setOpen(true)}
         aria-label="Open navigation menu"
         aria-expanded={open}
-        className={`mm-machined-btn inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.1] text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,transform] duration-150 hover:border-white/20 active:scale-[0.96] ${
-          compact ? "px-3 py-2" : "px-3.5 py-2"
+        className={`mm-machined-btn inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.1] text-xs font-medium text-[#f7f8f8] transition-[background-color,border-color,color,transform] duration-150 hover:border-white/20 hover:text-white active:scale-[0.96] ${
+          compact
+            ? "min-h-[36px] min-w-[36px] px-3 py-1.5"
+            : "min-h-[42px] min-w-[42px] px-3.5 py-2 sm:min-h-[40px]"
         }`}
       >
         <svg

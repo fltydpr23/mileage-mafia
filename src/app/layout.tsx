@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 import { AudioProvider } from "@/components/AudioProvider";
@@ -51,6 +52,7 @@ export default function RootLayout({
     <html lang="en" className="h-full bg-neutral-950">
       <body className={`${geistSans.className} ${geistMono.variable} antialiased bg-neutral-950 text-white min-h-screen`}>
         <AudioRoot>{children}</AudioRoot>
+        <Analytics />
       </body>
     </html>
   );

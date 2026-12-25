@@ -32,8 +32,18 @@ export type SplitDefinition = {
   months: string;
   regularStartWeek: number; // 1-indexed inclusive
   regularEndWeek: number; // 1-indexed inclusive
-  playoffWeek: number; // 1-indexed sudden-death week
+  playoffWeek: number; // 1-indexed final week (playoff settlement week)
+  playoffStartIso: string; // 10-day sudden-death window start (YYYY-MM-DD)
+  playoffEndIso: string; // 10-day sudden-death window end (YYYY-MM-DD)
+  playoffDateLabel: string; // Human-readable 10-day window
   auditDateLabel: string;
+};
+
+export type PlayoffManualOverride = {
+  defenderKm?: number;
+  challengerKm?: number;
+  /** Optional explicit winner name if logged manually in Sheets. */
+  winnerName?: string | null;
 };
 
 export const SPLITS_2027: readonly SplitDefinition[] = [
@@ -45,6 +55,9 @@ export const SPLITS_2027: readonly SplitDefinition[] = [
     regularStartWeek: 1,
     regularEndWeek: 16,
     playoffWeek: 17,
+    playoffStartIso: "2027-04-21",
+    playoffEndIso: "2027-04-30",
+    playoffDateLabel: "Apr 21–30",
     auditDateLabel: "April 30, 2027",
   },
   {
@@ -55,6 +68,9 @@ export const SPLITS_2027: readonly SplitDefinition[] = [
     regularStartWeek: 18,
     regularEndWeek: 33,
     playoffWeek: 34,
+    playoffStartIso: "2027-08-22",
+    playoffEndIso: "2027-08-31",
+    playoffDateLabel: "Aug 22–31",
     auditDateLabel: "August 31, 2027",
   },
   {
@@ -65,6 +81,9 @@ export const SPLITS_2027: readonly SplitDefinition[] = [
     regularStartWeek: 35,
     regularEndWeek: 51,
     playoffWeek: 52,
+    playoffStartIso: "2027-12-22",
+    playoffEndIso: "2027-12-31",
+    playoffDateLabel: "Dec 22–31",
     auditDateLabel: "December 31, 2027",
   },
 ] as const;
@@ -329,7 +348,8 @@ export function evaluateSplit(
   tierMap: ReadonlyMap<string, LeagueTier>,
   incomingBadges: ReadonlyMap<string, MovementBadge>,
   currentWeek: number,
-  challengeBonusByRunner?: ReadonlyMap<string, number>
+  challengeBonusByRunner?: ReadonlyMap<string, number>,
+  playoffOverride?: PlayoffManualOverride
 ): SplitEvaluation {
   const cappedWeek = Math.max(1, Math.min(52, currentWeek));
   const regularWeeksCap = Math.min(cappedWeek, split.regularEndWeek);
@@ -443,7 +463,17 @@ export function evaluateSplit(
 
   let playoff: PlayoffMatchup | null = null;
   if (defenderRow && challengerRow) {
-    const challengerWins = challengerRow.playoffWeekKm > defenderRow.playoffWeekKm;
+    const defenderKm =
+      playoffOverride?.defenderKm !== undefined && Number.isFinite(playoffOverride.defenderKm)
+        ? round1(Math.max(0, playoffOverride.defenderKm))
+        : defenderRow.playoffWeekKm;
+    const challengerKm =
+      playoffOverride?.challengerKm !== undefined && Number.isFinite(playoffOverride.challengerKm)
+        ? round1(Math.max(0, playoffOverride.challengerKm))
+        : challengerRow.playoffWeekKm;
+    const challengerWins = playoffOverride?.winnerName
+      ? matchRunnerNames(playoffOverride.winnerName, challengerRow.name)
+      : challengerKm > defenderKm;
     const status = isSplitCompleted
       ? "COMPLETED"
       : isPlayoffLive
@@ -455,8 +485,8 @@ export function evaluateSplit(
       playoffWeek: split.playoffWeek,
       defenderName: defenderRow.name,
       challengerName: challengerRow.name,
-      defenderKm: defenderRow.playoffWeekKm,
-      challengerKm: challengerRow.playoffWeekKm,
+      defenderKm,
+      challengerKm,
       status,
       winnerName:
         status === "UPCOMING"
@@ -553,7 +583,8 @@ export type SeasonSimulationResult = {
 export function simulateSeason2027(
   runners: readonly RunnerSeasonInput[],
   currentWeek: number,
-  challengeBonusBySplit?: Record<1 | 2 | 3, ReadonlyMap<string, number>>
+  challengeBonusBySplit?: Record<1 | 2 | 3, ReadonlyMap<string, number>>,
+  playoffOverrides?: Partial<Record<1 | 2 | 3, PlayoffManualOverride>>
 ): SeasonSimulationResult {
   const seeded = assignOpeningTiers(runners, { finalizeCallups: true });
 
@@ -585,7 +616,8 @@ export function simulateSeason2027(
       tierMap,
       badgeMap,
       currentWeek,
-      challengeBonusBySplit?.[split.id]
+      challengeBonusBySplit?.[split.id],
+      playoffOverrides?.[split.id]
     );
     evaluations.push(evalResult);
 

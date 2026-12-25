@@ -16,11 +16,17 @@ const ALLOWED_PRE_SEASON_PREFIXES = [
  * Until registration closes on 15 January 2027 (23:59:59 IST),
  * keep the 2027 Season 3 leaderboard and dashboard pages hidden under wraps.
  * Any direct visit to /, /leaderboard, /pot, /challenges, /runners/*, etc.
- * redirects cleanly to /registrations-2027.
+ * redirects cleanly to /welcome.
+ *
+ * Bypassed automatically in local development (`NODE_ENV === "development"`)
+ * or when `UNLOCK_SEASON_SITE=1` is set in the environment.
  */
 export function proxy(request: NextRequest) {
-  // Once 15 Jan 2027 23:59:59 IST passes, automatically unveil the full 2027 app.
-  if (getRegistrationStatus() === "closed") {
+  if (
+    process.env.NODE_ENV === "development" ||
+    process.env.UNLOCK_SEASON_SITE === "1" ||
+    getRegistrationStatus() === "closed"
+  ) {
     return NextResponse.next();
   }
 
@@ -46,8 +52,9 @@ export const config = {
      * Match all page routes except:
      * - /api (API route handlers)
      * - /_next (Next.js internals, chunks, static media)
+     * - /_vercel (Vercel Analytics / Speed Insights beacons)
      * - Static public files with extensions (.png, .jpg, .mp4, .webm, .mp3, .ico, .svg, etc.)
      */
-    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.[a-zA-Z0-9]+$).*)",
+    "/((?!api|_next/static|_next/image|_vercel|favicon.ico|.*\\.[a-zA-Z0-9]+$).*)",
   ],
 };

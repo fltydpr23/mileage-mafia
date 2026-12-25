@@ -212,8 +212,8 @@ export const RULES: RuleItem[] = [
   },
   {
     category: "Two-League Format & Splits",
-    title: "Relegation & Playoff Week",
-    desc: "Every 4 months, #6 in the Premier League is automatically relegated and #1 in Challengers League is promoted (+₹400 split winner bonus). #5 in Premier League faces #2 in Challengers League in a 1-week sudden-death km shootout — if #2 Challengers League wins the playoff, they earn promotion + a ₹250 bonus.",
+    title: "Relegation & Playoff Shootout",
+    desc: "Every 4 months, #6 in the Premier League is automatically relegated and #1 in Challengers League is promoted (+₹400 split winner bonus). #5 in Premier League faces #2 in Challengers League in a 10-day sudden-death km shootout (April 21–30, August 22–31, December 22–31) — whoever logs more km wins, and if #2 Challengers League wins they earn promotion + a ₹250 bonus.",
   },
 
   // III. Registration & Commitment

@@ -21,6 +21,7 @@ interface SleekDropdownProps<T extends string | number> {
   align?: "left" | "right";
   minMenuWidthPx?: number;
   className?: string;
+  buttonClassName?: string;
 }
 
 export default function SleekDropdown<T extends string | number>({
@@ -32,6 +33,7 @@ export default function SleekDropdown<T extends string | number>({
   align = "left",
   minMenuWidthPx = 220,
   className = "",
+  buttonClassName = "",
 }: SleekDropdownProps<T>) {
   const reduceMotion = useReducedMotion();
   const listboxId = useId();
@@ -81,11 +83,11 @@ export default function SleekDropdown<T extends string | number>({
         aria-expanded={open}
         aria-controls={listboxId}
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex min-h-[38px] cursor-pointer items-center justify-between gap-2.5 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-[background-color,border-color,transform] duration-150 active:scale-[0.97] ${
+        className={`inline-flex min-h-[38px] cursor-pointer items-center justify-between gap-2.5 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-[background-color,border-color,transform] duration-150 active:scale-[0.96] ${
           open
             ? "border-white/25 bg-white/[0.08] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
             : "border-white/[0.1] bg-white/[0.035] text-[#f7f8f8] shadow-[inset_0_1px_0_rgba(255,255,255,0.07)] hover:border-white/[0.18] hover:bg-white/[0.06]"
-        }`}
+        } ${buttonClassName}`}
       >
         <span className="flex min-w-0 items-center gap-2">
           {prefixLabel ? (

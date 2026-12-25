@@ -10,6 +10,7 @@ import {
   settleSeasonReserve70_30,
   simulateSeason2027,
   type LeagueTier,
+  type PlayoffManualOverride,
   type RunnerSeasonInput,
   type SeasonReserveSummary,
   type SeasonSimulationResult,
@@ -45,6 +46,20 @@ export type EnrichedRunner = {
   dobIso: string | null;
 };
 
+export type SpeedRecordEntry = {
+  id: string;
+  name: string;
+  seconds: number;
+  timeFormatted: string;
+  paceFormatted: string;
+  division: LeagueTier | null;
+};
+
+export type ClubSpeedRecords = {
+  fastest5k: SpeedRecordEntry[];
+  fastest10k: SpeedRecordEntry[];
+};
+
 export type LeaderboardGlobalStats = {
   totalRunners: number;
   league1Count: number;
@@ -60,6 +75,7 @@ export type LeaderboardGlobalStats = {
   bountiesEarnedTotal: number;
   isManual: boolean;
   dataSource: DataSource;
+  speedRecords?: ClubSpeedRecords;
 };
 
 export type SeasonBundle = {
@@ -79,6 +95,38 @@ function toPercent(v: unknown): number {
   const s = String(v ?? "").trim();
   const n = parseFloat(s.replace("%", "").trim());
   return Number.isFinite(n) ? n : 0;
+}
+
+function parsePbSeconds(raw: unknown, distKm: 5 | 10): number | null {
+  const s = String(raw ?? "").trim().replace(/[^0-9:]/g, "");
+  if (!s) return null;
+  const parts = s.split(":").filter(Boolean).map(Number);
+  if (parts.length < 2 || parts.length > 3 || parts.some((n) => !Number.isFinite(n))) {
+    return null;
+  }
+  const sec =
+    parts.length === 3
+      ? parts[0] * 3600 + parts[1] * 60 + parts[2]
+      : parts[0] * 60 + parts[1];
+  if (distKm === 5 && (sec < 12 * 60 + 30 || sec > 60 * 60)) return null;
+  if (distKm === 10 && (sec < 26 * 60 || sec > 2 * 3600)) return null;
+  return sec;
+}
+
+function formatPbClock(sec: number): string {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.round(sec % 60);
+  return h > 0
+    ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+    : `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function formatImpliedPace(sec: number, distKm: 5 | 10): string {
+  const perKm = Math.round(sec / distKm);
+  const pMin = Math.floor(perKm / 60);
+  const pSec = perKm % 60;
+  return `${pMin}:${String(pSec).padStart(2, "0")}/km`;
 }
 
 function getISTWeekNumber(): number {
@@ -104,12 +152,35 @@ export async function loadSeasonBundle(
   source: DataSource = "sheets"
 ): Promise<SeasonBundle> {
   const isStrava = source === "strava";
-  const [raw, weeklyRaw, onboardingRaw, stravaRaw] = await Promise.all([
+  const [raw, weeklyRaw, onboardingRaw, stravaRaw, playoffsRaw] = await Promise.all([
     getSheet("Leaderboard!A2:ZZ200").catch(() => []),
     isStrava ? Promise.resolve([]) : getSheet("API_Weekly!A2:E4000").catch(() => []),
     getSheet("Onboarding_2027!A2:L500").catch(() => []),
     isStrava ? getSheet("API_Leaderboard!A2:H200").catch(() => []) : Promise.resolve([]),
+    getSheet("Playoffs_2027!A2:H10", { optional: true }).catch(() => []),
   ]);
+
+  // Parse optional manual 10-day playoff shootout totals from `Playoffs_2027!A2:H10`
+  // Columns: A=Split (1|2|3), B=StartDate, C=EndDate, D=Premier #5, E=Challengers #2, F=Prem #5 KM, G=Chal #2 KM, H=Winner
+  const playoffOverrides: Partial<Record<1 | 2 | 3, PlayoffManualOverride>> = {};
+  for (const row of playoffsRaw ?? []) {
+    const splitNum = Math.floor(toNum(row?.[0]));
+    if (splitNum !== 1 && splitNum !== 2 && splitNum !== 3) continue;
+    const defRaw = String(row?.[5] ?? "").trim();
+    const chalRaw = String(row?.[6] ?? "").trim();
+    const winnerRaw = String(row?.[7] ?? "").trim() || null;
+    const override: PlayoffManualOverride = {};
+    if (defRaw !== "") override.defenderKm = toNum(defRaw);
+    if (chalRaw !== "") override.challengerKm = toNum(chalRaw);
+    if (winnerRaw) override.winnerName = winnerRaw;
+    if (
+      override.defenderKm !== undefined ||
+      override.challengerKm !== undefined ||
+      override.winnerName
+    ) {
+      playoffOverrides[splitNum] = override;
+    }
+  }
 
   const dobById = new Map<string, string>();
   for (const row of onboardingRaw ?? []) {
@@ -284,7 +355,12 @@ export async function loadSeasonBundle(
   }));
 
   // Pass 1: Evaluate base splits to determine each runner's tier per split & playoff upsets
-  const baseSimulation = simulateSeason2027(seasonInputs, effectiveWeek);
+  const baseSimulation = simulateSeason2027(
+    seasonInputs,
+    effectiveWeek,
+    undefined,
+    playoffOverrides
+  );
 
   const tierByRunnerSplit = new Map<string, Record<1 | 2 | 3, LeagueTier>>();
   for (const r of seededRows) {
@@ -445,6 +521,67 @@ export async function loadSeasonBundle(
   const totalKm = enriched.reduce((s, r) => s + r.yearlyKm, 0);
   const totalTargetKm = enriched.reduce((s, r) => s + r.annualTarget, 0);
 
+  // Build all-club 5K & 10K speed records across both divisions + registered entrants
+  const activeDivisionById = new Map<string, LeagueTier>();
+  for (const row of simulation.activeSplit.league1) {
+    activeDivisionById.set(resolveCanonicalId(row.name), "LEAGUE_1");
+  }
+  for (const row of simulation.activeSplit.subLeague) {
+    activeDivisionById.set(resolveCanonicalId(row.name), "SUB_LEAGUE");
+  }
+
+  const displayNameById = new Map<string, string>();
+  for (const r of enriched) {
+    displayNameById.set(r.id, r.name);
+  }
+
+  const buildSpeedList = (
+    colIdx: 8 | 9,
+    distKm: 5 | 10,
+    verifiedSeeds: Array<{ canonicalName: string; time: string }>
+  ): SpeedRecordEntry[] => {
+    const bestById = new Map<string, { id: string; name: string; sec: number }>();
+
+    for (const row of onboardingRaw ?? []) {
+      const rawName = String(row?.[1] ?? "").trim();
+      const sec = parsePbSeconds(row?.[colIdx], distKm);
+      if (!rawName || sec === null) continue;
+      const id = resolveCanonicalId(rawName);
+      const matched = enriched.find((r) => matchRunnerNames(r.name, rawName));
+      const name = matched?.name ?? displayNameById.get(id) ?? rawName;
+      const prev = bestById.get(id);
+      if (!prev || sec < prev.sec) {
+        bestById.set(id, { id, name, sec });
+      }
+    }
+
+    for (const seed of verifiedSeeds) {
+      const matched = enriched.find((r) => matchRunnerNames(r.name, seed.canonicalName));
+      const sec = parsePbSeconds(seed.time, distKm);
+      if (!matched || sec === null) continue;
+      const prev = bestById.get(matched.id);
+      if (!prev || sec < prev.sec) {
+        bestById.set(matched.id, { id: matched.id, name: matched.name, sec });
+      }
+    }
+
+    return [...bestById.values()]
+      .sort((a, b) => a.sec - b.sec)
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        seconds: item.sec,
+        timeFormatted: formatPbClock(item.sec),
+        paceFormatted: formatImpliedPace(item.sec, distKm),
+        division: activeDivisionById.get(item.id) ?? null,
+      }));
+  };
+
+  const speedRecords: ClubSpeedRecords = {
+    fastest5k: buildSpeedList(8, 5, [{ canonicalName: "Bhat", time: "21:40" }]),
+    fastest10k: buildSpeedList(9, 10, [{ canonicalName: "Adhi", time: "44:24" }]),
+  };
+
   return {
     runners: enriched,
     simulation,
@@ -465,6 +602,7 @@ export async function loadSeasonBundle(
       bountiesEarnedTotal,
       isManual: !isStrava,
       dataSource: source,
+      speedRecords,
     },
   };
 }

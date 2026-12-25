@@ -97,7 +97,7 @@ async function fetchWithRetry<T>(operation: () => Promise<T>, maxRetries = 3): P
  */
 export async function getSheet(
   rangeA1: string,
-  options?: { bypassCache?: boolean }
+  options?: { bypassCache?: boolean; optional?: boolean }
 ): Promise<any[][]> {
   const now = Date.now();
   const cached = cache.get(rangeA1);
@@ -119,12 +119,20 @@ export async function getSheet(
 
       if (!res.ok) {
         const errText = await res.text();
+        if (options?.optional && res.status === 400 && errText.includes("Unable to parse range")) {
+          return null;
+        }
         throw new Error(`Sheets API Read (${res.status}): ${errText}`);
       }
 
       const json = await res.json();
       return json.values ?? [];
     });
+
+    if (data === null) {
+      cache.set(rangeA1, { data: [], timestamp: now });
+      return [];
+    }
 
     cache.set(rangeA1, { data, timestamp: now });
     return data;

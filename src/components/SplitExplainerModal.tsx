@@ -2,6 +2,7 @@
 
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { lockBodyScroll } from "@/lib/scrollLock";
 import SplitRelayVisual from "@/components/SplitRelayVisual";
 
 export default function SplitExplainerModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -10,12 +11,11 @@ export default function SplitExplainerModal({ open, onClose }: { open: boolean; 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const unlock = lockBodyScroll();
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
+      unlock();
     };
   }, [open, onClose]);
 
