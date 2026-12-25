@@ -98,7 +98,7 @@ export const RUNNER_ALIASES: Record<string, readonly string[]> = {
   adhi: ["adhi", "adhithya", "aditya"],
   boba: ["boba", "boba fett"],
   sai: ["sai"],
-  bhat: ["bhat", "bhatt", "butt"],
+  bhat: ["bhat", "bhatt", "butt", "rohan bhat", "rohan “kipchoge” bhat", 'rohan "kipchoge" bhat', "rohan"],
   sanjay: ["sanjay"],
   rishi: ["rishi"],
   kumar: ["kumar", "kumaran"],
